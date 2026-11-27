@@ -5,19 +5,16 @@ Authors: Markus Himmel
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.LeftExactFunctor
 public import Mathlib.CategoryTheory.Limits.Indization.Category
-public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.CategoryTheory.Preadditive.Transfer
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Preadditive.Opposite
+public import Mathlib.Algebra.Category.Grp.LeftExactFunctor
 
 /-!
 # The category of ind-objects is preadditive
 -/
 
-public section
+@[expose] public section
 
 universe v u
 

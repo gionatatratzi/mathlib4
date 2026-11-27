@@ -5,11 +5,8 @@ Authors: Jeremy Avigad, Leonardo de Moura, Mario Carneiro, Johannes Hölzl
 -/
 module
 
-public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Order.Hom.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Group.Units.Defs
 
 /-!
 # Units in ordered monoids

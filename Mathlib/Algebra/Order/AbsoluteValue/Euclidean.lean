@@ -5,11 +5,8 @@ Authors: Anne Baanen
 -/
 module
 
-public import Mathlib.Algebra.EuclideanDomain.Int
 public import Mathlib.Algebra.Order.AbsoluteValue.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.EuclideanDomain.Int
 
 /-!
 # Euclidean absolute values
@@ -25,7 +22,7 @@ absolute value is compatible with the Euclidean domain structure on its domain.
   mapping negative `x` to `-x`, is Euclidean.
 -/
 
-public section
+@[expose] public section
 
 @[inherit_doc]
 local infixl:50 " ≺ " => EuclideanDomain.r

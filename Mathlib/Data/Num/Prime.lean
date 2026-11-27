@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.Num.ZNum
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Tactic.NormNum.Inv
+public import Mathlib.Tactic.NormNum.Pow
 
 /-!
 # Primality for binary natural numbers
@@ -67,7 +66,7 @@ def minFac : PosNum → PosNum
 theorem minFac_to_nat (n : PosNum) : (minFac n : ℕ) = Nat.minFac n := by
   obtain - | n := n
   · simp [minFac]
-  · rw [minFac, Nat.minFac_eq, ite_eq_right]
+  · rw [minFac, Nat.minFac_eq, if_neg]
     swap
     · simp [← two_mul]
     rw [minFacAux_to_nat]
@@ -78,7 +77,7 @@ theorem minFac_to_nat (n : PosNum) : (minFac n : ℕ) = Nat.minFac n := by
       (n : ℕ) + (n : ℕ) + 1 ≤ (n : ℕ) + (n : ℕ) + (n : ℕ) := by simp
       _ = (n : ℕ) * (1 + 1 + 1) := by simp only [mul_add, mul_one]
       _ < _ := by simp [mul_lt_mul]
-  · rw [minFac, Nat.minFac_eq, ite_eq_left]
+  · rw [minFac, Nat.minFac_eq, if_pos]
     · rfl
     simp [← two_mul]
 

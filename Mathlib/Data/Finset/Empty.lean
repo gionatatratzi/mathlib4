@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Defs
 public import Mathlib.Data.Multiset.ZeroCons
+public import Aesop
 
 /-!
 # Empty and nonempty finite sets
@@ -14,13 +15,13 @@ public import Mathlib.Data.Multiset.ZeroCons
 This file defines the empty finite set ∅ and a predicate for nonempty `Finset`s.
 
 ## Main declarations
-
 * `Finset.Nonempty`: A finset is nonempty if it has elements. This is equivalent to saying `s ≠ ∅`.
 * `Finset.empty`: Denoted by `∅`. The finset associated to any type consisting of no elements.
 
 ## Tags
 
 finite sets, finset
+
 -/
 
 @[expose] public section
@@ -29,11 +30,11 @@ finite sets, finset
 -- Note that we cannot use `List.sublists` itself as that is defined very early.
 assert_not_exists List.sublistsLen Multiset.powerset CompleteLattice IsOrderedMonoid
 
-open Multiset Subtype
+open Multiset Subtype Function
 
 universe u
 
-variable {α : Type*}
+variable {α : Type*} {β : Type*} {γ : Type*}
 
 namespace Finset
 
@@ -73,10 +74,6 @@ theorem Nonempty.forall_const {s : Finset α} (h : s.Nonempty) {p : Prop} : (∀
   let ⟨x, hx⟩ := h
   ⟨fun h => h x hx, fun h _ _ => h⟩
 
-@[simp]
-theorem forall_mem_const {s : Finset α} [Nonempty s] {p : Prop} : (∀ x ∈ s, p) ↔ p :=
-  (nonempty_coe_sort.mp ‹_›).forall_const
-
 theorem Nonempty.to_subtype {s : Finset α} : s.Nonempty → Nonempty s :=
   nonempty_coe_sort.2
 
@@ -100,7 +97,7 @@ instance inhabitedFinset : Inhabited (Finset α) :=
   ⟨∅⟩
 
 @[simp]
-theorem empty_val : (∅ : Finset α).val = 0 :=
+theorem empty_val : (∅ : Finset α).1 = 0 :=
   rfl
 
 @[simp, grind ←]
@@ -117,7 +114,6 @@ theorem mk_zero : (⟨0, nodup_zero⟩ : Finset α) = ∅ :=
 theorem ne_empty_of_mem {a : α} {s : Finset α} (h : a ∈ s) : s ≠ ∅ := fun e =>
   notMem_empty a <| e ▸ h
 
-@[simp]
 theorem Nonempty.ne_empty {s : Finset α} (h : s.Nonempty) : s ≠ ∅ :=
   (Exists.elim h) fun _a => ne_empty_of_mem
 
@@ -131,7 +127,7 @@ theorem eq_empty_of_forall_notMem {s : Finset α} (H : ∀ x, x ∉ s) : s = ∅
 theorem eq_empty_iff_forall_notMem {s : Finset α} : s = ∅ ↔ ∀ x, x ∉ s := by grind
 
 @[simp]
-theorem val_eq_zero {s : Finset α} : s.val = 0 ↔ s = ∅ :=
+theorem val_eq_zero {s : Finset α} : s.1 = 0 ↔ s = ∅ :=
   @val_inj _ s ∅
 
 @[simp] lemma subset_empty : s ⊆ ∅ ↔ s = ∅ := subset_zero.trans val_eq_zero
@@ -142,22 +138,13 @@ theorem not_ssubset_empty (s : Finset α) : ¬s ⊂ ∅ := by grind
 theorem nonempty_of_ne_empty {s : Finset α} (h : s ≠ ∅) : s.Nonempty :=
   exists_mem_of_ne_zero (mt val_eq_zero.1 h)
 
-@[simp, push]
-lemma ne_empty_iff_nonempty {s : Finset α} : s ≠ ∅ ↔ s.Nonempty :=
-  ⟨nonempty_of_ne_empty, Nonempty.ne_empty⟩
-
-@[deprecated ne_empty_iff_nonempty +typeChanged (since := "2026-11-05")]
+@[push ←]
 theorem nonempty_iff_ne_empty {s : Finset α} : s.Nonempty ↔ s ≠ ∅ :=
-  ne_empty_iff_nonempty.symm
-
-/-- Variant of `ne_empty_iff_nonempty` used by `push Not`. -/
-@[simp, push]
-lemma empty_ne_iff_nonempty {s : Finset α} : ∅ ≠ s ↔ s.Nonempty :=
-  ne_comm.trans ne_empty_iff_nonempty
+  ⟨Nonempty.ne_empty, nonempty_of_ne_empty⟩
 
 @[simp, push]
 theorem not_nonempty_iff_eq_empty {s : Finset α} : ¬s.Nonempty ↔ s = ∅ :=
-  ne_empty_iff_nonempty.symm.not.trans not_not
+  nonempty_iff_ne_empty.not.trans not_not
 
 theorem eq_empty_or_nonempty (s : Finset α) : s = ∅ ∨ s.Nonempty :=
   by_cases Or.inl fun h => Or.inr (nonempty_of_ne_empty h)
@@ -166,8 +153,7 @@ theorem eq_empty_or_nonempty (s : Finset α) : s = ∅ ∨ s.Nonempty :=
 theorem coe_empty : ((∅ : Finset α) : Set α) = ∅ := by grind
 
 @[simp, norm_cast]
-theorem coe_eq_empty {s : Finset α} : (s : Set α) = ∅ ↔ s = ∅ := by
-  rw [← coe_empty, coe_inj]
+theorem coe_eq_empty {s : Finset α} : (s : Set α) = ∅ ↔ s = ∅ := by grind
 
 @[simp]
 theorem isEmpty_coe_sort {s : Finset α} : IsEmpty (s : Type _) ↔ s = ∅ := by
@@ -190,7 +176,7 @@ theorem bot_eq_empty : (⊥ : Finset α) = ∅ :=
 
 @[simp]
 theorem empty_ssubset : ∅ ⊂ s ↔ s.Nonempty :=
-  (@bot_lt_iff_ne_bot (Finset α) _ _ _).trans ne_empty_iff_nonempty
+  (@bot_lt_iff_ne_bot (Finset α) _ _ _).trans nonempty_iff_ne_empty.symm
 
 alias ⟨_, Nonempty.empty_ssubset⟩ := empty_ssubset
 
@@ -205,7 +191,7 @@ end Empty
 end Finset
 
 namespace Mathlib.Meta
-open Qq Lean
+open Qq Lean Meta Finset
 
 /-- Attempt to prove that a finset is nonempty using the `finsetNonempty` aesop rule-set.
 

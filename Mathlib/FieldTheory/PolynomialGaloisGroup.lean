@@ -20,19 +20,21 @@ some results about some extension `E` above `p.SplittingField`.
 - `Polynomial.Gal.restrict p E`: the restriction homomorphism `Gal(E/F) → gal p`.
 - `Polynomial.Gal.galAction p E`: the action of `gal p` on the roots of `p` in `E`.
 
-## Main statements
+## Main results
 
 - `Polynomial.Gal.restrict_smul`: `restrict p E` is compatible with `gal_action p E`.
 - `Polynomial.Gal.galActionHom_injective`: `gal p` acting on the roots of `p` in `E` is faithful.
 - `Polynomial.Gal.restrictProd_injective`: `gal (p * q)` embeds as a subgroup of `gal p × gal q`.
 - `Polynomial.Gal.card_of_separable`: For a separable polynomial, its Galois group has cardinality
-  equal to the dimension of its splitting field over `F`.
+equal to the dimension of its splitting field over `F`.
 - `Polynomial.Gal.galActionHom_bijective_of_prime_degree`:
-  An irreducible polynomial of prime degree with two non-real roots has full Galois group.
+An irreducible polynomial of prime degree with two non-real roots has full Galois group.
 
+## Other results
 - `Polynomial.Gal.card_complex_roots_eq_card_real_add_card_not_gal_inv`: The number of complex roots
-  equals the number of real roots plus the number of roots not fixed by complex conjugation
-  (i.e. with some imaginary component).
+equals the number of real roots plus the number of roots not fixed by complex conjugation
+(i.e. with some imaginary component).
+
 -/
 
 @[expose] public section
@@ -47,15 +49,17 @@ open Module
 
 namespace Polynomial
 
-variable {F : Type*} [Field F] (p q : F[X])
-  (E E' : Type*) [Field E] [Field E'] [Algebra F E] [Algebra F E']
+variable {F : Type*} [Field F] (p q : F[X]) (E : Type*) [Field E] [Algebra F E]
 
 /-- The Galois group of a polynomial. -/
 def Gal :=
   p.SplittingField ≃ₐ[F] p.SplittingField
-deriving Group, Fintype, EquivLike, AlgEquivClass, MulSemiringAction _ p.SplittingField
+deriving Group, Fintype, EquivLike, AlgEquivClass
 
 namespace Gal
+
+instance applyMulSemiringAction : MulSemiringAction p.Gal p.SplittingField :=
+  AlgEquiv.applyMulSemiringAction
 
 @[ext]
 theorem ext {σ τ : p.Gal} (h : ∀ x ∈ p.rootSet p.SplittingField, σ x = τ x) : σ = τ := by
@@ -65,9 +69,7 @@ theorem ext {σ τ : p.Gal} (h : ∀ x ∈ p.rootSet p.SplittingField, σ x = τ
         ((SetLike.ext_iff.mp ?_ x).mpr Algebra.mem_top)
   rwa [eq_top_iff, ← SplittingField.adjoin_rootSet, Algebra.adjoin_le_iff]
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- If `p` splits in `F` then the `p.gal` is trivial. -/
-@[instance_reducible]
 def uniqueGalOfSplits (h : p.Splits) : Unique p.Gal where
   default := 1
   uniq f :=
@@ -78,7 +80,7 @@ def uniqueGalOfSplits (h : p.Splits) : Unique p.Gal where
       rw [AlgEquiv.commutes, AlgEquiv.commutes]
 
 instance [h : Fact p.Splits] : Unique p.Gal :=
-  uniqueGalOfSplits _ h.out
+  uniqueGalOfSplits _ h.1
 
 instance uniqueGalZero : Unique (0 : F[X]).Gal :=
   uniqueGalOfSplits _ (by simp)
@@ -99,11 +101,11 @@ instance uniqueGalXPow (n : ℕ) : Unique (X ^ n : F[X]).Gal :=
   uniqueGalOfSplits _ (Splits.X_pow _)
 
 instance [h : Fact ((p.map (algebraMap F E)).Splits)] : Algebra p.SplittingField E :=
-  (IsSplittingField.lift p.SplittingField p h.out).toRingHom.toAlgebra
+  (IsSplittingField.lift p.SplittingField p h.1).toRingHom.toAlgebra
 
 instance [h : Fact ((p.map (algebraMap F E)).Splits)] : IsScalarTower F p.SplittingField E :=
   IsScalarTower.of_algebraMap_eq fun x =>
-    ((IsSplittingField.lift p.SplittingField p h.out).commutes x).symm
+    ((IsSplittingField.lift p.SplittingField p h.1).commutes x).symm
 
 -- The `Algebra p.SplittingField E` instance above behaves badly when
 -- `E := p.SplittingField`, since it may result in a unification problem
@@ -140,18 +142,10 @@ theorem mapRoots_bijective [h : Fact ((p.map (algebraMap F E)).Splits)] :
     rcases hy with ⟨x, hx1, hx2⟩
     exact ⟨⟨x, (@Multiset.mem_toFinset _ (Classical.decEq _) _ _).mpr hx1⟩, Subtype.ext hx2⟩
 
-/-- A bijection between `rootSet p p.SplittingField` and `rootSet p E`. This is an auxiliary
-definition used to define the Galois-equivariant `Polynomial.Gal.rootsEquivRoots`, but we keep
-this definition public to help prove facts about `galAction`. -/
-def rootsEquivRootsAux [Fact ((p.map (algebraMap F E)).Splits)] :
+/-- The bijection between `rootSet p p.SplittingField` and `rootSet p E`. -/
+def rootsEquivRoots [Fact ((p.map (algebraMap F E)).Splits)] :
     rootSet p p.SplittingField ≃ rootSet p E :=
   Equiv.ofBijective (mapRoots p E) (mapRoots_bijective p E)
-
-/-- A bijection between `rootSet p E` and `rootSet p E'` when `p` splits in both `E` and `E'`.
-This bijection is Galois-equivariant, see `smul_rootsEquivRoots`. -/
-noncomputable def rootsEquivRoots [Fact (map (algebraMap F E) p).Splits]
-    [Fact (map (algebraMap F E') p).Splits] : p.rootSet E ≃ p.rootSet E' :=
-  (rootsEquivRootsAux p E).symm.trans (rootsEquivRootsAux p E')
 
 instance galActionAux : MulAction p.Gal (rootSet p p.SplittingField) where
   smul ϕ := Set.MapsTo.restrict ϕ _ _ <| rootSet_mapsTo ϕ.toAlgHom
@@ -159,16 +153,11 @@ instance galActionAux : MulAction p.Gal (rootSet p p.SplittingField) where
   mul_smul _ _ _ := by ext; rfl
 
 instance smul [Fact ((p.map (algebraMap F E)).Splits)] : SMul p.Gal (rootSet p E) where
-  smul ϕ x := rootsEquivRootsAux p E (ϕ • (rootsEquivRootsAux p E).symm x)
+  smul ϕ x := rootsEquivRoots p E (ϕ • (rootsEquivRoots p E).symm x)
 
 theorem smul_def [Fact ((p.map (algebraMap F E)).Splits)] (ϕ : p.Gal) (x : rootSet p E) :
-    ϕ • x = rootsEquivRootsAux p E (ϕ • (rootsEquivRootsAux p E).symm x) :=
+    ϕ • x = rootsEquivRoots p E (ϕ • (rootsEquivRoots p E).symm x) :=
   rfl
-
-theorem smul_rootsEquivRoots [Fact (map (algebraMap F E) p).Splits]
-    [Fact (map (algebraMap F E') p).Splits] (g : p.Gal) (x : p.rootSet E) :
-    g • rootsEquivRoots p E E' x = rootsEquivRoots p E E' (g • x) := by
-  simp [rootsEquivRoots, smul_def]
 
 /-- The action of `gal p` on the roots of `p` in `E`. -/
 instance galAction [Fact ((p.map (algebraMap F E)).Splits)] : MulAction p.Gal (rootSet p E) where
@@ -179,12 +168,10 @@ instance galAction [Fact ((p.map (algebraMap F E)).Splits)] : MulAction p.Gal (r
 lemma galAction_isPretransitive [Fact ((p.map (algebraMap F E)).Splits)] (hp : Irreducible p) :
     MulAction.IsPretransitive p.Gal (p.rootSet E) := by
   refine ⟨fun x y ↦ ?_⟩
-  have hx :=
-    minpoly.eq_of_irreducible hp (mem_rootSet.mp ((rootsEquivRootsAux p E).symm x).property).2
-  have hy :=
-    minpoly.eq_of_irreducible hp (mem_rootSet.mp ((rootsEquivRootsAux p E).symm y).property).2
+  have hx := minpoly.eq_of_irreducible hp (mem_rootSet.mp ((rootsEquivRoots p E).symm x).2).2
+  have hy := minpoly.eq_of_irreducible hp (mem_rootSet.mp ((rootsEquivRoots p E).symm y).2).2
   obtain ⟨g, hg⟩ := (Normal.minpoly_eq_iff_mem_orbit p.SplittingField).mp (hy.symm.trans hx)
-  exact ⟨g, (rootsEquivRootsAux p E).eq_symm_apply.mp (Subtype.ext hg)⟩
+  exact ⟨g, (rootsEquivRoots p E).apply_eq_iff_eq_symm_apply.mpr (Subtype.ext hg)⟩
 
 variable {p E}
 
@@ -195,8 +182,8 @@ theorem restrict_smul [Fact ((p.map (algebraMap F E)).Splits)] (ϕ : Gal(E/F)) (
   let ψ := AlgEquiv.ofInjectiveField (IsScalarTower.toAlgHom F p.SplittingField E)
   change ↑(ψ (ψ.symm _)) = ϕ x
   rw [AlgEquiv.apply_symm_apply ψ]
-  change ϕ (rootsEquivRootsAux p E ((rootsEquivRootsAux p E).symm x)) = ϕ x
-  rw [Equiv.apply_symm_apply (rootsEquivRootsAux p E)]
+  change ϕ (rootsEquivRoots p E ((rootsEquivRoots p E).symm x)) = ϕ x
+  rw [Equiv.apply_symm_apply (rootsEquivRoots p E)]
 
 variable (p E)
 
@@ -214,13 +201,13 @@ theorem galActionHom_injective [Fact ((p.map (algebraMap F E)).Splits)] :
   rw [injective_iff_map_eq_one]
   intro ϕ hϕ
   ext (x hx)
-  have key := Equiv.Perm.ext_iff.mp hϕ (rootsEquivRootsAux p E ⟨x, hx⟩)
+  have key := Equiv.Perm.ext_iff.mp hϕ (rootsEquivRoots p E ⟨x, hx⟩)
   change
-    rootsEquivRootsAux p E (ϕ • (rootsEquivRootsAux p E).symm (rootsEquivRootsAux p E ⟨x, hx⟩)) =
-      rootsEquivRootsAux p E ⟨x, hx⟩
+    rootsEquivRoots p E (ϕ • (rootsEquivRoots p E).symm (rootsEquivRoots p E ⟨x, hx⟩)) =
+      rootsEquivRoots p E ⟨x, hx⟩
     at key
   rw [Equiv.symm_apply_apply] at key
-  exact Subtype.ext_iff.mp (Equiv.injective (rootsEquivRootsAux p E) key)
+  exact Subtype.ext_iff.mp (Equiv.injective (rootsEquivRoots p E) key)
 
 end RootsAction
 
@@ -245,9 +232,9 @@ theorem restrictDvd_def [Decidable (q = 0)] (hpq : p ∣ q) :
 theorem restrictDvd_surjective (hpq : p ∣ q) (hq : q ≠ 0) :
     Function.Surjective (restrictDvd hpq) := by
   classical
-  have := Fact.mk <|
+  haveI := Fact.mk <|
     (SplittingField.splits q).of_dvd (map_ne_zero hq) ((map_dvd_map' _).mpr hpq)
-  simpa only [restrictDvd_def, dite_eq_right hq] using! restrict_surjective _ _
+  simpa only [restrictDvd_def, dif_neg hq] using restrict_surjective _ _
 
 variable (p q)
 
@@ -255,7 +242,6 @@ variable (p q)
 def restrictProd : (p * q).Gal →* p.Gal × q.Gal :=
   MonoidHom.prod (restrictDvd (dvd_mul_right p q)) (restrictDvd (dvd_mul_left q p))
 
-set_option backward.isDefEq.respectTransparency false in
 /-- `Polynomial.Gal.restrictProd` is actually a subgroup embedding. -/
 theorem restrictProd_injective : Function.Injective (restrictProd p q) := by
   by_cases hpq : p * q = 0
@@ -264,30 +250,30 @@ theorem restrictProd_injective : Function.Injective (restrictProd p q) := by
   intro f g hfg
   classical
   simp only [restrictProd, restrictDvd_def] at hfg
-  simp only [dite_eq_right hpq, MonoidHom.prod_apply, Prod.mk_inj] at hfg
+  simp only [dif_neg hpq, MonoidHom.prod_apply, Prod.mk_inj] at hfg
   ext (x hx)
   rw [rootSet_def, aroots_mul hpq] at hx
   rcases Multiset.mem_add.mp (Multiset.mem_toFinset.mp hx) with h | h
-  · have : Fact ((p.map (algebraMap F (p * q).SplittingField)).Splits) :=
+  · haveI : Fact ((p.map (algebraMap F (p * q).SplittingField)).Splits) :=
       ⟨(SplittingField.splits (p * q)).of_dvd (map_ne_zero hpq)
         ((map_dvd_map' _).mpr (dvd_mul_right p q))⟩
     have key :
       x =
         algebraMap p.SplittingField (p * q).SplittingField
-          ((rootsEquivRootsAux p _).invFun
+          ((rootsEquivRoots p _).invFun
             ⟨x, (@Multiset.mem_toFinset _ (Classical.decEq _) _ _).mpr h⟩) :=
-      Subtype.ext_iff.mp (Equiv.apply_symm_apply (rootsEquivRootsAux p _) ⟨x, _⟩).symm
+      Subtype.ext_iff.mp (Equiv.apply_symm_apply (rootsEquivRoots p _) ⟨x, _⟩).symm
     rw [key, ← AlgEquiv.restrictNormal_commutes, ← AlgEquiv.restrictNormal_commutes]
     exact congr_arg _ (AlgEquiv.ext_iff.mp hfg.1 _)
-  · have : Fact ((q.map (algebraMap F (p * q).SplittingField)).Splits) :=
+  · haveI : Fact ((q.map (algebraMap F (p * q).SplittingField)).Splits) :=
       ⟨(SplittingField.splits (p * q)).of_dvd (map_ne_zero hpq)
         ((map_dvd_map' _).mpr (dvd_mul_left q p))⟩
     have key :
       x =
         algebraMap q.SplittingField (p * q).SplittingField
-          ((rootsEquivRootsAux q _).invFun
+          ((rootsEquivRoots q _).invFun
             ⟨x, (@Multiset.mem_toFinset _ (Classical.decEq _) _ _).mpr h⟩) :=
-      Subtype.ext_iff.mp (Equiv.apply_symm_apply (rootsEquivRootsAux q _) ⟨x, _⟩).symm
+      Subtype.ext_iff.mp (Equiv.apply_symm_apply (rootsEquivRoots q _) ⟨x, _⟩).symm
     rw [key, ← AlgEquiv.restrictNormal_commutes, ← AlgEquiv.restrictNormal_commutes]
     exact congr_arg _ (AlgEquiv.ext_iff.mp hfg.2 _)
 
@@ -350,9 +336,9 @@ def restrictComp (hq : q.natDegree ≠ 0) : (p.comp q).Gal →* p.Gal :=
 
 theorem restrictComp_surjective (hq : q.natDegree ≠ 0) :
     Function.Surjective (restrictComp p q hq) := by
-  have : Fact (Splits (p.map (algebraMap F (SplittingField (comp p q))))) :=
+  haveI : Fact (Splits (p.map (algebraMap F (SplittingField (comp p q))))) :=
     ⟨splits_in_splittingField_of_comp p q hq⟩
-  simpa only [restrictComp] using! restrict_surjective _ _
+  simpa only [restrictComp] using restrict_surjective _ _
 
 variable {p q}
 
@@ -374,7 +360,7 @@ theorem prime_degree_dvd_card [CharZero F] (p_irr : Irreducible p) (p_deg : p.na
   have hα : IsIntegral F α := .of_finite F α
   use Module.finrank F⟮α⟯ p.SplittingField
   suffices (minpoly F α).natDegree = p.natDegree by
-    let _ : AddCommGroup F⟮α⟯ := Ring.toAddCommGroup
+    letI _ : AddCommGroup F⟮α⟯ := Ring.toAddCommGroup
     rw [← Module.finrank_mul_finrank F F⟮α⟯ p.SplittingField,
       IntermediateField.adjoin.finrank hα, this]
   suffices minpoly F α ∣ p by

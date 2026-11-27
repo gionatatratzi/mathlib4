@@ -35,18 +35,14 @@ a monoidal structure.
 
 
 ## References
-
 - [nLab page: Day convolution](https://ncatlab.org/nlab/show/Day+convolution)
 
-## TODO (@robin-carlier)
-
+## TODOs (@robin-carlier)
 - Type alias for `C ⥤ V` with a `LawfulDayConvolutionMonoidalCategoryStruct`.
 - Characterization of lax monoidal functors out of a Day convolution monoidal category.
 - Case `V = Type u` and its universal property.
-- Fix the abuse of functor associativity that causes `erw [id_apply]` in a few places in this file.
--/
 
-set_option backward.defeqAttrib.useBackward true
+-/
 
 @[expose] public section
 
@@ -77,7 +73,7 @@ class DayConvolution (F G : C ⥤ V) where
 
 namespace DayConvolution
 
-open scoped CategoryTheory.Prod
+open scoped Prod
 
 section
 
@@ -113,9 +109,6 @@ section unit
 
 variable {x x' y y' : C}
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc (attr := simp)]
 lemma unit_naturality (f : x ⟶ x') (g : y ⟶ y') :
     (F.map f ⊗ₘ G.map g) ≫ (unit F G).app (x', y') =
@@ -129,9 +122,6 @@ lemma whiskerRight_comp_unit_app (f : x ⟶ x') :
     (unit F G).app (x, y) ≫ (F ⊛ G).map (f ▷ y) := by
   simpa [tensorHom_def] using (unit F G).naturality (f ×ₘ 𝟙 _)
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 variable (x) in
 @[reassoc (attr := simp)]
 lemma whiskerLeft_comp_unit_app (g : y ⟶ y') :
@@ -154,12 +144,11 @@ def map (f : F ⟶ F') (g : G ⟶ G') : F ⊛ G ⟶ F' ⊛ G' :=
 
 variable (f : F ⟶ F') (g : G ⟶ G') (x y : C)
 
-set_option backward.isDefEq.respectTransparency false in -- Needed in DayConvolution.lean
 @[reassoc (attr := simp)]
 lemma unit_app_map_app :
     (unit F G).app (x, y) ≫ (map f g).app (x ⊗ y : C) =
     (f.app x ⊗ₘ g.app y) ≫ (unit F' G').app (x, y) := by
-  simpa [tensorHom_def] using!
+  simpa [tensorHom_def] using
     (Functor.descOfIsLeftKanExtension_fac_app (F ⊛ G) (unit F G) (F' ⊛ G') <|
       (externalProductBifunctor C C V).map (f ×ₘ g) ≫ unit F' G') (x, y)
 
@@ -186,7 +175,7 @@ theorem convolution_hom_ext_at (c : C) {v : V} {f g : (F ⊛ G).obj c ⟶ v}
 
 section associator
 
-open CategoryTheory.Functor
+open Functor
 
 variable (H : C ⥤ V) [DayConvolution G H] [DayConvolution F (G ⊛ H)] [DayConvolution (F ⊛ G) H]
     [∀ (v : V) (d : C), Limits.PreservesColimitsOfShape
@@ -232,14 +221,11 @@ def corepresentableBy₂' :
       Functor.homEquivOfIsLeftKanExtension _ (extensionUnitLeft (F ⊛ G) (unit F G) H) _
   homEquiv_comp := by aesop
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The isomorphism of functors between
 `((F ⊠ G) ⊠ H ⟶ (tensor C).prod (𝟭 C) ⋙ tensor C ⋙ -)` and
 `(F ⊠ G ⊠ H ⟶ (𝟭 C).prod (tensor C) ⋙ tensor C ⋙ -)` that corresponds to the associator
 isomorphism for Day convolution through `corepresentableBy₂` and `corepresentableBy₂`. -/
-@[simps! +dsimpLhs]
+@[simps!]
 def associatorCorepresentingIso :
     (whiskeringLeft _ _ _).obj (tensor C) ⋙
       (whiskeringLeft _ _ _).obj ((tensor C).prod (𝟭 C)) ⋙
@@ -253,7 +239,7 @@ def associatorCorepresentingIso :
           (whiskeringLeft _ _ _).obj (prod.associativity C C C).inverse ⋙
           coyoneda.obj (.op <| (prod.associativity C C C).inverse ⋙ (F ⊠ G) ⊠ H) :=
       isoWhiskerLeft _ (isoWhiskerLeft _
-        (NatIso.ofComponents fun _ ↦ Equiv.toIso
+        (NatIso.ofComponents fun _ ↦ Equiv.toIso <|
           (prod.associativity C C C).congrLeft.fullyFaithfulFunctor.homEquiv))
     _ ≅ (whiskeringLeft _ _ _).obj
             ((prod.associativity C C C).inverse ⋙ (tensor C).prod (𝟭 C) ⋙ tensor C) ⋙
@@ -272,7 +258,6 @@ def associator : (F ⊛ G) ⊛ H ≅ F ⊛ G ⊛ H :=
   corepresentableBy₂' F G H |>.ofIso (associatorCorepresentingIso F G H) |>.uniqueUpToIso <|
     corepresentableBy₂ F G H
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Characterizing the forward direction of the associator isomorphism
 with respect to the unit transformations. -/
 @[reassoc (attr := simp)]
@@ -285,7 +270,7 @@ lemma associator_hom_unit_unit (x y z : C) :
       (unit F (G ⊛ H)).app (x, y ⊗ z) ≫
       (F ⊛ G ⊛ H).map (α_ _ _ _).inv := by
   have := congrArg (fun t ↦ t.app ((x, y), z)) <|
-      (corepresentableBy₂' F G H).homEquiv.rightInverse_symm
+      (corepresentableBy₂' F G H).homEquiv.rightInverse_symm <|
         (corepresentableBy₂ F G H |>.ofIso
           (associatorCorepresentingIso F G H).symm |>.homEquiv (𝟙 _))
   dsimp [associator, Coyoneda.fullyFaithful, corepresentableBy₂,
@@ -293,12 +278,8 @@ lemma associator_hom_unit_unit (x y z : C) :
     Functor.corepresentableByEquiv, associatorCorepresentingIso] at this ⊢
   simp only [whiskerLeft_id, Category.comp_id, Category.assoc] at this
   simp only [Category.assoc, this]
-  dsimp [Functor.FullyFaithful.homEquiv, Equivalence.fullyFaithfulFunctor, prod.associativity]
-  erw [id_apply] -- TODO: remove this `erw` (introduced in #36613)
-  simp
+  simp [Functor.FullyFaithful.homEquiv, Equivalence.fullyFaithfulFunctor, prod.associativity]
 
-
-set_option backward.isDefEq.respectTransparency false in
 /-- Characterizing the inverse direction of the associator
 with respect to the unit transformations -/
 @[reassoc (attr := simp)]
@@ -310,7 +291,7 @@ lemma associator_inv_unit_unit (x y z : C) :
       (unit (F ⊛ G) H).app (x ⊗ y, z) ≫
       ((F ⊛ G) ⊛ H).map (α_ x y z).hom := by
   have := congrArg (fun t ↦ t.app (x, y, z)) <|
-      (corepresentableBy₂ F G H).homEquiv.rightInverse_symm
+      (corepresentableBy₂ F G H).homEquiv.rightInverse_symm <|
         (corepresentableBy₂' F G H |>.ofIso
           (associatorCorepresentingIso F G H) |>.homEquiv (𝟙 _))
   dsimp [associator, Coyoneda.fullyFaithful, corepresentableBy₂,
@@ -318,10 +299,7 @@ lemma associator_inv_unit_unit (x y z : C) :
     Functor.corepresentableByEquiv, associatorCorepresentingIso] at this ⊢
   simp only [whiskerRight_tensor, id_whiskerRight, Category.id_comp, Iso.inv_hom_id] at this
   simp only [this]
-  dsimp [Functor.FullyFaithful.homEquiv, Equivalence.fullyFaithfulFunctor, prod.associativity]
-  erw [id_apply] -- TODO: remove this `erw` (introduced in #36613)
-  simp
-
+  simp [Functor.FullyFaithful.homEquiv, Equivalence.fullyFaithfulFunctor, prod.associativity]
 
 variable {F G H} in
 theorem associator_naturality {F' G' H' : C ⥤ V}
@@ -383,7 +361,7 @@ lemma pentagon (H K : C ⥤ V)
         (unit F (G ⊛ H ⊛ K)).app (i, (j ⊗ k ⊗ l)) ≫ (F ⊛ G ⊛ H ⊛ K).map (α_ i j (k ⊗ l)).inv ≫
         (associator F G (H ⊛ K)).inv.app ((i ⊗ j) ⊗ k ⊗ l) := by
     conv_rhs => simp only [Functor.comp_obj, tensor_obj, NatTrans.naturality,
-      associator_inv_unit_unit_assoc, externalProductBifunctor_obj_obj, Iso.hom_inv_id_map,
+      associator_inv_unit_unit_assoc, externalProductBifunctor_obj_obj, Iso.map_hom_inv_id,
       Category.comp_id]
     simp only [tensor_whiskerLeft_symm, Category.assoc, Iso.hom_inv_id_assoc,
     ← tensorHom_def'_assoc]
@@ -418,7 +396,7 @@ class DayConvolutionUnit (F : C ⥤ V) where
   /-- A "canonical" structure map `𝟙_ V ⟶ F.obj (𝟙_ C)` that defines a natural transformation
   `fromPUnit (𝟙_ V) ⟶ fromPUnit (𝟙_ C) ⋙ F`. -/
   can : 𝟙_ V ⟶ F.obj (𝟙_ C)
-  /-- The canonical map `𝟙_ V ⟶ F.obj (𝟙_ C)` exhibits `F` as a pointwise left Kan extension
+  /-- The canonical map `𝟙_ V ⟶ F.obj (𝟙_ C)` exhibits `F` as a pointwise left kan extension
   of `fromPUnit.{0} 𝟙_ V` along `fromPUnit.{0} 𝟙_ C`. -/
   isPointwiseLeftKanExtensionCan : Functor.LeftExtension.mk F
     ({ app _ := can } : Functor.fromPUnit.{0} (𝟙_ V) ⟶
@@ -428,12 +406,12 @@ namespace DayConvolutionUnit
 
 variable (U : C ⥤ V) [DayConvolutionUnit U]
 open scoped DayConvolution
-open ExternalProduct CategoryTheory.Functor
+open ExternalProduct Functor
 
 /-- A shorthand for the natural transformation of functors out of PUnit defined by
 the canonical morphism `𝟙_ V ⟶ U.obj (𝟙_ C)` when `U` is a unit for Day convolution. -/
 abbrev φ : Functor.fromPUnit.{0} (𝟙_ V) ⟶ Functor.fromPUnit.{0} (𝟙_ C) ⋙ U where
-  app _ := can (F := U)
+  app _ := can
 
 /-- Since a convolution unit is a pointwise left Kan extension, maps out of it at
 any object are uniquely characterized. -/
@@ -482,17 +460,14 @@ def corepresentableByRight [DayConvolution F U] :
       Functor.homEquivOfIsLeftKanExtension _ (extensionUnitRight U (φ U) F) _
   homEquiv_comp := by aesop
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The isomorphism of corepresentable functors that defines the left unitor for
 Day convolution. -/
-@[simps! +dsimpLhs]
+@[simps!]
 def leftUnitorCorepresentingIso :
     (whiskeringLeft _ _ _).obj (tensor C) ⋙
       (whiskeringLeft _ _ _).obj ((Functor.fromPUnit.{0} (𝟙_ C)).prod (𝟭 C)) ⋙
       coyoneda.obj (.op <| Functor.fromPUnit.{0} (𝟙_ V) ⊠ F) ≅
-    coyoneda.obj (.op F) := by
+    coyoneda.obj (.op <| F) := by
   calc
     _ ≅ (whiskeringLeft _ _ _).obj (tensor C) ⋙
           (whiskeringLeft _ _ _).obj ((Functor.fromPUnit.{0} (𝟙_ C)).prod (𝟭 C)) ⋙
@@ -500,7 +475,7 @@ def leftUnitorCorepresentingIso :
           coyoneda.obj (.op <|
            (prod.leftUnitorEquivalence C).inverse ⋙ Functor.fromPUnit.{0} (𝟙_ V) ⊠ F) :=
       isoWhiskerLeft _ (isoWhiskerLeft _
-        (NatIso.ofComponents fun _ ↦ Equiv.toIso
+        (NatIso.ofComponents fun _ ↦ Equiv.toIso <|
           (prod.leftUnitorEquivalence C).congrLeft.fullyFaithfulFunctor.homEquiv))
     _ ≅ (whiskeringLeft _ _ _).obj
             ((prod.leftUnitorEquivalence C).inverse ⋙ (Functor.fromPUnit.{0} (𝟙_ C)).prod (𝟭 C) ⋙
@@ -513,17 +488,14 @@ def leftUnitorCorepresentingIso :
       isoWhiskerRight ((whiskeringLeft _ _ _).mapIso <| NatIso.ofComponents fun _ ↦ λ_ _) _
     _ ≅ _ := coyoneda.mapIso <| Iso.op <| NatIso.ofComponents fun _ ↦ (λ_ _).symm
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The isomorphism of corepresentable functors that defines the right unitor for
 Day convolution. -/
-@[simps! +dsimpLhs]
+@[simps!]
 def rightUnitorCorepresentingIso :
     (whiskeringLeft _ _ _).obj (tensor C) ⋙
       (whiskeringLeft _ _ _).obj ((𝟭 C).prod (Functor.fromPUnit.{0} (𝟙_ C))) ⋙
       coyoneda.obj (.op <| F ⊠ Functor.fromPUnit.{0} (𝟙_ V)) ≅
-    coyoneda.obj (.op F) := by
+    coyoneda.obj (.op <| F) := by
   calc
     _ ≅ (whiskeringLeft _ _ _).obj (tensor C) ⋙
           (whiskeringLeft _ _ _).obj ((𝟭 C).prod (Functor.fromPUnit.{0} (𝟙_ C))) ⋙
@@ -531,7 +503,7 @@ def rightUnitorCorepresentingIso :
           coyoneda.obj (.op <|
            (prod.rightUnitorEquivalence C).inverse ⋙ F ⊠ Functor.fromPUnit.{0} (𝟙_ V)) :=
       isoWhiskerLeft _ (isoWhiskerLeft _
-        (NatIso.ofComponents fun _ ↦ Equiv.toIso
+        (NatIso.ofComponents fun _ ↦ Equiv.toIso <|
           (prod.rightUnitorEquivalence C).congrLeft.fullyFaithfulFunctor.homEquiv))
     _ ≅ (whiskeringLeft _ _ _).obj
             ((prod.rightUnitorEquivalence C).inverse ⋙
@@ -560,7 +532,6 @@ omit [∀ (v : V) (d : C), Limits.PreservesColimitsOfShape
   (CostructuredArrow (Functor.fromPUnit.{0} (𝟙_ C)) d) (tensorLeft v)]
 variable [DayConvolution U F]
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Characterizing the forward direction of `leftUnitor` via the universal maps. -/
 @[reassoc (attr := simp)]
 lemma leftUnitor_hom_unit_app (y : C) :
@@ -577,9 +548,7 @@ lemma leftUnitor_hom_unit_app (y : C) :
   simp only [Category.comp_id, this]
   simp [prod.leftUnitorEquivalence, Equivalence.congrLeft, Equivalence.fullyFaithfulFunctor,
     Functor.FullyFaithful.homEquiv]
-  rfl
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp, reassoc]
 lemma leftUnitor_inv_app (x : C) :
     (leftUnitor U F).inv.app x =
@@ -588,10 +557,8 @@ lemma leftUnitor_inv_app (x : C) :
   dsimp [leftUnitor, Coyoneda.fullyFaithful, corepresentableByLeft,
     leftUnitorCorepresentingIso, Functor.CorepresentableBy.ofIso,
     Functor.corepresentableByEquiv]
-  dsimp [prod.leftUnitorEquivalence, Equivalence.congrLeft, Equivalence.fullyFaithfulFunctor,
+  simp [prod.leftUnitorEquivalence, Equivalence.congrLeft, Equivalence.fullyFaithfulFunctor,
     Functor.FullyFaithful.homEquiv]
-  erw [id_apply] -- TODO: remove this `erw` (introduced in #36613)
-  simp
 
 variable {F} in
 @[reassoc (attr := simp)]
@@ -611,7 +578,6 @@ omit [∀ (v : V) (d : C), Limits.PreservesColimitsOfShape
   (CostructuredArrow (Functor.fromPUnit.{0} (𝟙_ C)) d) (tensorRight v)]
 variable [DayConvolution F U]
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Characterizing the forward direction of `rightUnitor` via the universal maps. -/
 @[reassoc (attr := simp)]
 lemma rightUnitor_hom_unit_app (x : C) :
@@ -629,9 +595,7 @@ lemma rightUnitor_hom_unit_app (x : C) :
   simp only [Category.comp_id, this]
   simp [prod.rightUnitorEquivalence, Equivalence.congrLeft, Equivalence.fullyFaithfulFunctor,
     Functor.FullyFaithful.homEquiv]
-  rfl
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp, reassoc]
 lemma rightUnitor_inv_app (x : C) :
     (rightUnitor U F).inv.app x =
@@ -639,11 +603,9 @@ lemma rightUnitor_inv_app (x : C) :
       (F ⊛ U).map (ρ_ x).hom := by
   dsimp [rightUnitor, Coyoneda.fullyFaithful, corepresentableByRight,
     rightUnitorCorepresentingIso, Functor.CorepresentableBy.ofIso,
-    Functor.corepresentableByEquiv, Iso.toEquiv, Equiv.toIso]
-  dsimp [prod.rightUnitorEquivalence, Equivalence.congrLeft, Equivalence.fullyFaithfulFunctor,
+    Functor.corepresentableByEquiv]
+  simp [prod.rightUnitorEquivalence, Equivalence.congrLeft, Equivalence.fullyFaithfulFunctor,
     Functor.FullyFaithful.homEquiv]
-  erw [id_apply] -- TODO: remove this `erw` (introduced in #36613)
-  simp
 
 variable {F} in
 @[reassoc (attr := simp)]
@@ -796,7 +758,6 @@ open scoped DayConvolution
 
 /-- In a `LawfulDayConvolutionMonoidalCategoryStruct`, `ι.obj (d ⊗ d')` is a
 Day convolution of `(ι C V).obj d` and `(ι C V).d'`. -/
-@[instance_reducible]
 def convolution (d d' : D) :
     DayConvolution (ι C V D |>.obj d) (ι C V D |>.obj d') where
   convolution := (ι C V D).obj (d ⊗ d')
@@ -809,7 +770,6 @@ attribute [local instance] convolution
 /-- In a `LawfulDayConvolutionMonoidalCategoryStruct`, `ι.obj (d ⊗ d' ⊗ d'')`
 is a (triple) Day convolution of `(ι C V).obj d`, `(ι C V).obj d'` and
 `(ι C V).obj d''`. -/
-@[instance_reducible]
 def convolution₂ (d d' d'' : D) :
     DayConvolution (ι C V D |>.obj d) ((ι C V D |>.obj d') ⊛ (ι C V D |>.obj d'')) :=
   convolution C V D _ _
@@ -817,7 +777,6 @@ def convolution₂ (d d' d'' : D) :
 /-- In a `LawfulDayConvolutionMonoidalCategoryStruct`, `ι.obj ((d ⊗ d') ⊗ d'')`
 is a (triple) Day convolution of `(ι C V).obj d`, `(ι C V).obj d'` and
 `(ι C V).obj d''`. -/
-@[instance_reducible]
 def convolution₂' (d d' d'' : D) :
     DayConvolution ((ι C V D |>.obj d) ⊛ (ι C V D |>.obj d')) (ι C V D |>.obj d'') :=
   convolution C V D _ _
@@ -860,7 +819,6 @@ lemma ι_map_associator_hom_eq_associator_hom (d d' d'')
 
 /-- In a `LawfulDayConvolutionMonoidalCategoryStruct`, `ι.obj (𝟙_ D)`
 is a Day convolution unit. -/
-@[instance_reducible]
 def convolutionUnit : DayConvolutionUnit (ι C V D |>.obj <| 𝟙_ D) where
   can := unitUnit _ _ _
   isPointwiseLeftKanExtensionCan := isPointwiseLeftKanExtensionUnitUnit _ _ _
@@ -907,7 +865,6 @@ open DayConvolution DayConvolutionUnit in
 /-- We can promote a `LawfulDayConvolutionMonoidalCategoryStruct` to a monoidal category,
 note that every non-prop data is already here, so this is just about showing that they
 satisfy the axioms of a monoidal category. -/
-@[instance_reducible]
 def monoidalOfLawfulDayConvolutionMonoidalCategoryStruct
     (D : Type u₃) [Category.{v₃} D]
     [MonoidalCategoryStruct D]
@@ -994,23 +951,23 @@ def monoidalOfLawfulDayConvolutionMonoidalCategoryStruct
       simp only [Functor.map_comp, Functor.map_id, ι_map_tensorHom_hom_eq_tensorHom,
         ι_map_associator_hom_eq_associator_hom]
       -- this is a bit painful...
-      let : DayConvolution
+      letI : DayConvolution
           (((ι C V D |>.obj a) ⊛ (ι C V D |>.obj b)) ⊛ (ι C V D |>.obj c))
           (ι C V D |>.obj d) :=
         convolution C V D _ _
-      let : DayConvolution
+      letI : DayConvolution
           ((ι C V D |>.obj a) ⊛ (ι C V D |>.obj b))
           ((ι C V D |>.obj c) ⊛ (ι C V D |>.obj d)) :=
         convolution C V D _ _
-      let : DayConvolution
+      letI : DayConvolution
           ((ι C V D |>.obj a) ⊛ ((ι C V D |>.obj b) ⊛ (ι C V D |>.obj c)))
           (ι C V D |>.obj d) :=
         convolution C V D _ _
-      let : DayConvolution
+      letI : DayConvolution
           (ι C V D |>.obj a)
           ((ι C V D |>.obj b) ⊛ ((ι C V D |>.obj c) ⊛ (ι C V D |>.obj d))) :=
         convolution C V D _ _
-      let : DayConvolution
+      letI : DayConvolution
           (ι C V D |>.obj a)
           (((ι C V D |>.obj b) ⊛ (ι C V D |>.obj c)) ⊛ (ι C V D |>.obj d)) :=
         convolution C V D _ _
@@ -1043,7 +1000,7 @@ class InducedLawfulDayConvolutionMonoidalCategoryStructCore
   /-- A functor that interprets elements of `D` as functors `C ⥤ V`. -/
   ι (C V D) : D ⥤ C ⥤ V
   /-- The functor `ι` is fully faithful. -/
-  fullyFaithfulι : ι.FullyFaithful
+  fullyFaithulι : ι.FullyFaithful
   /-- Candidate function for the tensor product of objects. -/
   tensorObj (C) (V) : D → D → D
   /-- First candidate Day convolutions between objects.
@@ -1074,7 +1031,7 @@ class InducedLawfulDayConvolutionMonoidalCategoryStructCore
   tensorHom :
       ∀ {d₁ d₂ : D} {d₁' d₂' : D},
         (d₁ ⟶ d₂) → (d₁' ⟶ d₂') → (tensorObj d₁ d₁' ⟶ tensorObj d₂ d₂') :=
-    fun {d₁ d₂} {d₁' d₂' : D} f f' => fullyFaithfulι.preimage <|
+    fun {d₁ d₂} {d₁' d₂' : D} f f' => fullyFaithulι.preimage <|
       (tensorObjIsoConvolution d₁ d₁').hom ≫
         (DayConvolution.map (ι.map f) (ι.map f')) ≫ (tensorObjIsoConvolution d₂ d₂').inv
   /-- Lawfulness of `tensorHom`. -/
@@ -1091,10 +1048,7 @@ class InducedLawfulDayConvolutionMonoidalCategoryStructCore
 
 namespace InducedLawfulDayConvolutionMonoidalCategoryStructCore
 
-attribute [instance_reducible, local instance] tensorUnitConvolutionUnit
-
-@[deprecated (since := "2026-09-17")]
-alias fullyFaithulι := fullyFaithfulι
+attribute [local instance] tensorUnitConvolutionUnit
 
 section
 
@@ -1107,7 +1061,6 @@ and provably equal unit maps through these isomorphisms,
 we can transform a given family of Day convolutions to one with
 convolutions definitionally equals to the given objects, and component of units
 definitionally equal to the provided map family. -/
-@[instance_reducible]
 def convolutions (d d' : D) :
     DayConvolution ((ι C V D).obj d) ((ι C V D).obj d') where
   convolution := (ι C V D).obj (tensorObj C V d d')
@@ -1158,17 +1111,17 @@ abbrev mkMonoidalCategoryStruct : MonoidalCategoryStruct D where
       convolutions C V _ _
     letI : DayConvolution ((ι C V D |>.obj x) ⊛ (ι C V D |>.obj y)) (ι C V D |>.obj z) :=
       convolutions C V _ _
-    fullyFaithfulι.preimageIso <|
+    fullyFaithulι.preimageIso <|
       DayConvolution.associator (ι C V D |>.obj x) (ι C V D |>.obj y) (ι C V D |>.obj z)
   leftUnitor x :=
     letI : DayConvolution (ι C V D |>.obj <| tensorUnit C V D) (ι C V D |>.obj x) :=
       convolutions C V _ _
-    fullyFaithfulι.preimageIso <|
+    fullyFaithulι.preimageIso <|
       DayConvolutionUnit.leftUnitor (ι C V D |>.obj <| tensorUnit C V D) (ι C V D |>.obj x)
   rightUnitor x :=
     letI : DayConvolution (ι C V D |>.obj x) (ι C V D |>.obj <| tensorUnit C V D) :=
       convolutions C V _ _
-    fullyFaithfulι.preimageIso <|
+    fullyFaithulι.preimageIso <|
       DayConvolutionUnit.rightUnitor (ι C V D |>.obj <| tensorUnit C V D) (ι C V D |>.obj x)
 
 lemma id_tensorHom (x : D) {y y' : D} (f : y ⟶ y') :
@@ -1185,24 +1138,23 @@ lemma ι_map_tensorHom_eq {d₁ d₁' d₂ d₂' : D} (f : d₁ ⟶ d₂) (f' : 
     letI := mkMonoidalCategoryStruct C V D
     (ι C V D).map (f ⊗ₘ f') =
     DayConvolution.map ((ι C V D).map f) ((ι C V D).map f') := by
-  dsimp +instances [mkMonoidalCategoryStruct]
+  dsimp [mkMonoidalCategoryStruct]
   rw [tensorHom_eq]
   apply (convolutions C V d₁ d₁').corepresentableBy.homEquiv.injective
   dsimp
   ext ⟨u₁, u₂⟩
   dsimp
   simp only [DayConvolution.unit_app_map_app, Functor.comp_obj, tensor_obj]
-  simp +instances [convolutions, convolutionUnitApp_eq]
+  simp [convolutions, convolutionUnitApp_eq]
 
 /-- The monoidal category struct constructed in `DayConvolution.mkMonoidalCategoryStruct` extends
 to a `LawfulDayConvolutionMonoidalCategoryStruct`. -/
-@[instance_reducible]
 def mkLawfulDayConvolutionMonoidalCategoryStruct :
     letI : MonoidalCategoryStruct D := mkMonoidalCategoryStruct C V D
     LawfulDayConvolutionMonoidalCategoryStruct C V D :=
   letI : MonoidalCategoryStruct D := mkMonoidalCategoryStruct C V D
   { ι := ι C V D
-    faithful_ι := fullyFaithfulι.faithful
+    faithful_ι := fullyFaithulι.faithful
     convolutionExtensionUnit d d' :=
       (convolutions C V d d').unit
     isPointwiseLeftKanExtensionConvolutionExtensionUnit d d' :=
@@ -1222,9 +1174,9 @@ def mkLawfulDayConvolutionMonoidalCategoryStruct :
     associator_hom_unit_unit d₁ d₂ d₃ x₁ x₂ x₃ := by
       simp only [externalProductBifunctor_obj_obj, Functor.comp_obj, tensor_obj, associator,
         Functor.FullyFaithful.preimageIso_hom, Functor.FullyFaithful.map_preimage]
-      let : DayConvolution (ι C V D |>.obj d₁) ((ι C V D |>.obj d₂) ⊛ (ι C V D |>.obj d₃)) :=
+      letI : DayConvolution (ι C V D |>.obj d₁) ((ι C V D |>.obj d₂) ⊛ (ι C V D |>.obj d₃)) :=
         convolutions C V _ _
-      let : DayConvolution ((ι C V D |>.obj d₁) ⊛ (ι C V D |>.obj d₂)) (ι C V D |>.obj d₃) :=
+      letI : DayConvolution ((ι C V D |>.obj d₁) ⊛ (ι C V D |>.obj d₂)) (ι C V D |>.obj d₃) :=
         convolutions C V _ _
       apply DayConvolution.associator_hom_unit_unit
     leftUnitor_hom_unit_app _ _ := by
@@ -1243,7 +1195,6 @@ variable {C V} in
 `ι.obj d` and `ι.obj d'` such that the convolution remains in the essential image of `ι`,
 construct an `InducedLawfulDayConvolutionMonoidalCategoryStructCore` by letting all other
 data be the generic ones from the `HasPointwiseLeftKanExtension` API. -/
-@[instance_reducible]
 noncomputable def ofHasDayConvolutions
     {D : Type u₃} [Category.{v₃} D]
     (ι : D ⥤ C ⥤ V)
@@ -1261,7 +1212,7 @@ noncomputable def ofHasDayConvolutions
           (Functor.fromPUnit.{0} <| 𝟙_ V)) :
     InducedLawfulDayConvolutionMonoidalCategoryStructCore C V D where
   ι := ι
-  fullyFaithfulι := ffι
+  fullyFaithulι := ffι
   tensorObj := fun d d' ↦ essImageDayConvolution d d' |>.witness
   convolutions' := fun d d' ↦
     { convolution := (tensor C).pointwiseLeftKanExtension (ι.obj d ⊠ ι.obj d')
@@ -1322,7 +1273,6 @@ variable {C V}
 of relevant colimits by the tensor product of `V`, we can define a `MonoidalCategory D`
 from the data of a fully faithful functor `ι : D ⥤ C ⥤ V` whose essential image
 contains a Day convolution unit and is stable under binary Day convolutions. -/
-@[instance_reducible]
 noncomputable def monoidalOfHasDayConvolutions : MonoidalCategory D :=
   letI induced : InducedLawfulDayConvolutionMonoidalCategoryStructCore C V D :=
     .ofHasDayConvolutions ι ffι essImageDayConvolution essImageDayConvolutionUnit
@@ -1334,7 +1284,6 @@ noncomputable def monoidalOfHasDayConvolutions : MonoidalCategory D :=
 open InducedLawfulDayConvolutionMonoidalCategoryStructCore in
 /-- The monoidal category constructed via `monoidalOfHasDayConvolutions` has a canonical
 `LawfulDayConvolutionMonoidalCategoryStruct C V D`. -/
-@[instance_reducible]
 noncomputable def lawfulDayConvolutionMonoidalCategoryStructOfHasDayConvolutions :
     letI := monoidalOfHasDayConvolutions
       ι ffι essImageDayConvolution essImageDayConvolutionUnit

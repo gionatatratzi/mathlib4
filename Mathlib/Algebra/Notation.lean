@@ -5,7 +5,8 @@ Authors: Jireh Loreaux
 -/
 module
 
-import Mathlib.Tactic.Translate.ToAdditive
+public import Mathlib.Tactic.TypeStar
+public import Mathlib.Tactic.Translate.ToAdditive
 
 /-!
 # Notations for operations involving order and algebraic structure
@@ -18,7 +19,7 @@ import Mathlib.Tactic.Translate.ToAdditive
 * `a⁻ = (-a) ⊔ 0`: *Negative component* of an element `a` of a lattice ordered group
 -/
 
-public section
+@[expose] public section
 
 /-- A notation class for the *positive part* function: `a⁺`. -/
 class PosPart (α : Type*) where

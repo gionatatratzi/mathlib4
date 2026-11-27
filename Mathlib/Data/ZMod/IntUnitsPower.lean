@@ -5,11 +5,9 @@ Authors: Eric Wieser
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Divisibility
 public import Mathlib.Data.Int.Order.Units
 public import Mathlib.Data.ZMod.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # The power operator on `ℤˣ` by `ZMod 2`, `ℕ`, and `ℤ`
@@ -18,7 +16,7 @@ See also the related `negOnePow`.
 
 ## TODO
 
-* Generalize this to `Pow G (ZMod n)` where `orderOf g = n`.
+* Generalize this to `Pow G (Zmod n)` where `orderOf g = n`.
 
 ## Implementation notes
 
@@ -27,7 +25,7 @@ by using `Module R (Additive M)` in its place, especially since this already has
 `R = ℕ` and `R = ℤ`.
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists Ideal TwoSidedIdeal
 
@@ -66,8 +64,9 @@ instance Int.instUnitsPow : Pow ℤˣ R where
   pow u r := (r • Additive.ofMul u).toMul
 
 -- The above instances form no typeclass diamonds with the standard power operators
-example : Int.instUnitsPow = NPow.toPow := by with_implicit rfl
-example : Int.instUnitsPow = ZPow.toPow := by with_implicit rfl
+-- but we will need `reducible_and_instances` which currently fails https://github.com/leanprover-community/mathlib4/issues/10906
+example : Int.instUnitsPow = Monoid.toNatPow := rfl
+example : Int.instUnitsPow = DivInvMonoid.toZPow := rfl
 
 @[simp] lemma ofMul_uzpow (u : ℤˣ) (r : R) : Additive.ofMul (u ^ r) = r • Additive.ofMul u := rfl
 

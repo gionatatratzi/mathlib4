@@ -6,13 +6,9 @@ Authors: Ching-Tsun Chou, Chris Wong, Yaël Dillies
 module
 
 public import Mathlib.Data.Finset.Density
+public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Data.Nat.Choose.Cast
-
-import Mathlib.Data.Fintype.Prod
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # The Katona circle method
@@ -46,7 +42,7 @@ lemma IsPrefix.subset_of_card_le_card (hs : IsPrefix f s) (ht : IsPrefix f t) (h
 
 variable [DecidableEq X]
 
-instance : Decidable (IsPrefix f s) := inferInstanceAs <| Decidable (∀ _, _)
+instance : Decidable (IsPrefix f s) := by unfold IsPrefix; infer_instance
 
 /-- The set of numberings of which `s` is a prefix. -/
 def prefixed (s : Finset X) : Finset (Numbering X) := {f | IsPrefix f s}
@@ -57,22 +53,22 @@ def prefixed (s : Finset X) : Finset (Numbering X) := {f | IsPrefix f s}
 -/
 def prefixedEquiv (s : Finset X) : prefixed s ≃ Numbering s × Numbering ↑(sᶜ) where
   toFun f :=
-    { fst.toFun x := ⟨f.val x, by simp [← mem_prefixed.1 f.property x]⟩
+    { fst.toFun x := ⟨f.1 x, by simp [← mem_prefixed.1 f.2 x]⟩
       fst.invFun n :=
-        ⟨f.val.symm ⟨n, n.isLt.trans_le <| by simpa using s.card_le_univ⟩, by
-          rw [mem_prefixed.1 f.property]; simpa using n.isLt⟩
+        ⟨f.1.symm ⟨n, n.2.trans_le <| by simpa using s.card_le_univ⟩, by
+          rw [mem_prefixed.1 f.2]; simpa using n.2⟩
       fst.left_inv x := by simp
       fst.right_inv n := by simp
-      snd.toFun x := ⟨f.val x - #s, by
-        have := (mem_prefixed.1 f.property x).not.1 (Finset.mem_compl.1 x.property)
+      snd.toFun x := ⟨f.1 x - #s, by
+        have := (mem_prefixed.1 f.2 x).not.1 (Finset.mem_compl.1 x.2)
         simp at this ⊢
-        lia⟩
+        omega⟩
       snd.invFun n :=
-        ⟨f.val.symm ⟨n + #s, Nat.add_lt_of_lt_sub <| by simpa using n.isLt⟩, by
-          rw [s.mem_compl, mem_prefixed.1 f.property]; simp⟩
+        ⟨f.1.symm ⟨n + #s, Nat.add_lt_of_lt_sub <| by simpa using n.2⟩, by
+          rw [s.mem_compl, mem_prefixed.1 f.2]; simp⟩
       snd.left_inv := by
         rintro ⟨x, hx⟩
-        rw [s.mem_compl, mem_prefixed.1 f.property, not_lt] at hx
+        rw [s.mem_compl, mem_prefixed.1 f.2, not_lt] at hx
         simp [Nat.sub_add_cancel hx]
       snd.right_inv := by rintro ⟨n, hn⟩; simp }
   invFun := fun (g, g') ↦
@@ -85,14 +81,14 @@ def prefixedEquiv (s : Finset X) : prefixed s ≃ Numbering s × Numbering ↑(s
         if hn : n < #s then
           g.symm ⟨n, by simpa using hn⟩
         else
-          g'.symm ⟨n - #s, by simp; lia⟩
+          g'.symm ⟨n - #s, by simp; omega⟩
       val.left_inv x := by
         by_cases hx : x ∈ s
-        · have : g ⟨x, hx⟩ < #s := by simpa using (g ⟨x, hx⟩).isLt
+        · have : g ⟨x, hx⟩ < #s := by simpa using (g ⟨x, hx⟩).2
           simp [hx, this]
         · simp [hx]
       val.right_inv n := by
-        obtain hns | hsn := lt_or_ge n.val #s
+        obtain hns | hsn := lt_or_ge n.1 #s
         · simp [hns]
         · simp [hsn.not_gt, hsn, mem_compl.1 <| Subtype.prop _]
       property := mem_prefixed.2 fun x ↦ by
@@ -104,7 +100,7 @@ def prefixedEquiv (s : Finset X) : prefixed s ≃ Numbering s × Numbering ↑(s
     ext x
     by_cases hx : x ∈ s
     · simp [hx]
-    · rw [mem_prefixed.1 f.property, not_lt] at hx
+    · rw [mem_prefixed.1 f.2, not_lt] at hx
       simp [hx]
   right_inv g := by simp +contextual [Prod.ext_iff, DFunLike.ext_iff]
 

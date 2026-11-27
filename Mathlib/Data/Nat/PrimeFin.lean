@@ -5,13 +5,10 @@ Authors: Leonardo de Moura, Jeremy Avigad, Mario Carneiro
 -/
 module
 
-public import Mathlib.Basic.Countable.Defs
+public import Mathlib.Data.Countable.Defs
 public import Mathlib.Data.Nat.Factors
 public import Mathlib.Data.Nat.Prime.Infinite
 public import Mathlib.Data.Set.Finite.Lattice
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Prime numbers
@@ -27,17 +24,14 @@ namespace Nat
 variable {a b k m n p : ℕ}
 
 /-- A version of `Nat.exists_infinite_primes` using the `Set.Infinite` predicate. -/
-theorem infinite_setOfPred_prime : { p | Prime p }.Infinite :=
-  Set.infinite_of_not_bddAbove not_bddAbove_setOfPred_prime
+theorem infinite_setOf_prime : { p | Prime p }.Infinite :=
+  Set.infinite_of_not_bddAbove not_bddAbove_setOf_prime
 
-@[deprecated (since := "2026-07-09")] alias infinite_setOf_prime := infinite_setOfPred_prime
-
-instance Primes.infinite : Infinite Primes := infinite_setOfPred_prime.to_subtype
+instance Primes.infinite : Infinite Primes := infinite_setOf_prime.to_subtype
 
 instance Primes.countable : Countable Primes := ⟨⟨coeNat.coe, coe_nat_injective⟩⟩
 
 /-- The prime factors of a natural number as a finset. -/
-@[oeis A027748 "starting from the 2nd element"]
 def primeFactors (n : ℕ) : Finset ℕ := n.primeFactorsList.toFinset
 
 @[simp] lemma toFinset_factors (n : ℕ) : n.primeFactorsList.toFinset = n.primeFactors := rfl
@@ -125,7 +119,7 @@ lemma primeFactors_pow_succ (n k : ℕ) : (n ^ (k + 1)).primeFactors = n.primeFa
   · simp
   induction k with
   | zero => simp
-  | succ k ih => rw [pow_succ', primeFactors_mul hn (pow_ne_zero _ hn), ih, Finset.union_self]
+  | succ k ih => rw [pow_succ', primeFactors_mul hn (pow_ne_zero _ hn), ih, Finset.union_idempotent]
 
 lemma primeFactors_pow (n : ℕ) (hk : k ≠ 0) : (n ^ k).primeFactors = n.primeFactors := by
   cases k

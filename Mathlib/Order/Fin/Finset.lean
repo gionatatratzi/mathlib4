@@ -5,12 +5,9 @@ Authors: Joël Riou
 -/
 module
 
-public import Mathlib.Data.Finset.Insert
 public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.Hom.Set
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.Finset.Insert
 
 /-!
 # Order isomorphisms from Fin to finsets
@@ -24,6 +21,7 @@ to the finset `{a, b, c}` when `a < b` and `b < c`.
 * Provide a definition which would take as an input an order
   isomorphism `e : Fin (n + 1) ≃o s` (with `s : Set α` (or `Finset α`)) and
   extend it to an order isomorphism `Fin (n + 2) ≃o Finset.insert i s` when `i < e 0` (TODO).
+
 -/
 
 @[expose] public section

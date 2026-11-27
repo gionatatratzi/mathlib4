@@ -5,15 +5,16 @@ Authors: Yaël Dillies, Patrick Luo
 -/
 module
 
+public import Mathlib.GroupTheory.Finiteness
+public import Mathlib.GroupTheory.FreeAbelianGroup
 public import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
-public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.GroupTheory.MonoidLocalization.Finite
+import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FreeModule.PID
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.LinearAlgebra.Dimension.Free
 
 /-!
 # Affine monoids embed into `ℤⁿ`
@@ -26,7 +27,7 @@ public section
 
 open Algebra AddLocalization Function
 
-variable {M : Type*} [AddCancelCommMonoid M] [AddMonoid.FG M] [HasUniqueDiv M]
+variable {M : Type*} [AddCancelCommMonoid M] [AddMonoid.FG M] [IsAddTorsionFree M]
 
 namespace AffineAddMonoid
 
@@ -36,12 +37,12 @@ noncomputable abbrev dim := Module.finrank ℤ <| GrothendieckAddGroup M
 
 variable (M) in
 /-- An arbitrary embedding of an affine monoid `M` into `ℤ ^ dim M`. -/
-noncomputable def embedding : M →+ FreeAddCommGroup (Fin (dim M)) :=
-  .comp (FreeAddCommGroup.equivFinsupp _).symm.toAddMonoidHom <|
+noncomputable def embedding : M →+ FreeAbelianGroup (Fin (dim M)) :=
+  .comp (FreeAbelianGroup.equivFinsupp _).symm.toAddMonoidHom <|
     .comp (Module.finBasis ℤ _).repr.toAddMonoidHom
       (addMonoidOf ⊤).toAddMonoidHom
 
 lemma embedding_injective : Injective (embedding M) := by
-  simpa [embedding] using! mk_left_injective 0
+  simpa [embedding] using mk_left_injective 0
 
 end AffineAddMonoid

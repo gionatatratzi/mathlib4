@@ -18,7 +18,7 @@ This file contains the commutative semiring instance on the natural numbers.
 See note [foundational algebra order theory].
 -/
 
-public section
+@[expose] public section
 
 namespace Nat
 

@@ -6,8 +6,7 @@ Authors: Jireh Loreaux
 module
 
 public import Mathlib.Topology.MetricSpace.Antilipschitz
-
-import Mathlib.Topology.MetricSpace.Lipschitz
+public import Mathlib.Topology.MetricSpace.Lipschitz
 
 /-! # Bilipschitz equivalence
 
@@ -30,13 +29,13 @@ choose to use these convenience lemmas. This encourages good hygiene in the deve
 synonyms.
 -/
 
-public section
+@[expose] public section
 
 open NNReal
 
 section Uniformity
 
-open scoped Uniformity
+open Uniformity
 
 variable {α β : Type*} [PseudoEMetricSpace α] [PseudoEMetricSpace β]
 variable {K₁ K₂ : ℝ≥0} {f : α → β}

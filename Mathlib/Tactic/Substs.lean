@@ -7,31 +7,24 @@ module
 
 public import Mathlib.Init
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The `substs` macro
 
-The `substs` macro is a deprecated version of the `subst` tactic that allowed for more than one
-hypothesis. Since `subst` now also supports multiple hypotheses, `substs` is deprecated.
+The `substs` macro applies the `subst` tactic to a list of hypothesis, in left to right order.
 -/
 
 public meta section
 
 namespace Mathlib.Tactic.Substs
 
-/-- Deprecated: this functionality exists in `subst` now. -/
+
+/--
+Applies the `subst` tactic to all given hypotheses from left to right.
+-/
 syntax (name := substs) "substs" (colGt ppSpace ident)* : tactic
 
-open Lean Meta Elab.Tactic Meta.Tactic.TryThis in
-elab_rules : tactic
-| `(tactic| substs%$tk $xs:ident*) => withMainContext do
-  let stx ← getRef
-  let tac ← `(tactic| subst $[$xs]*)
-  Lean.logWarningAt tk m!"Deprecation warning: `substs` can be replaced with `subst`."
-  Lean.Meta.Tactic.TryThis.addSuggestion tk tac (origSpan? := stx)
-  evalTactic tac
+macro_rules
+| `(tactic| substs $xs:ident*) => `(tactic| ($[subst $xs]*))
 
 end Substs
 

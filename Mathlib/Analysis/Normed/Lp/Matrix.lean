@@ -7,10 +7,6 @@ Authors: Eric Wieser
 module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
-public import Mathlib.LinearAlgebra.Determinant
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Matrices are isomorphic with linear maps between Lp spaces
@@ -37,11 +33,11 @@ def toLpLin : Matrix m n R ≃ₗ[R] WithLp p (n → R) →ₗ[R] WithLp q (m �
 
 @[simp]
 lemma toLpLin_toLp (A : Matrix m n R) (x : n → R) :
-    toLpLin p q A (toLp _ x) = toLp _ (A *ᵥ x) := rfl
+    toLpLin p q A (toLp _ x) = toLp _ (Matrix.toLin' A x) := rfl
 
 @[simp]
 theorem ofLp_toLpLin (A : Matrix m n R) (x : WithLp p (n → R)) :
-    ofLp (toLpLin p q A x) = A *ᵥ ofLp x :=
+    ofLp (toLpLin p q A x) = Matrix.toLin' A (ofLp x) :=
   rfl
 
 theorem toLpLin_apply (M : Matrix m n R) (v : WithLp p (n → R)) :
@@ -79,7 +75,7 @@ theorem toLpLin_symm_comp [Fintype o] [DecidableEq o]
 /-- `Matrix.toLinAlgEquiv'` adapted for `PiLp R _`. -/
 @[simps!]
 def toLpLinAlgEquiv : Matrix n n R ≃ₐ[R] Module.End R (WithLp p (n → R)) :=
-  .ofLinearEquiv (toLpLin p p) (toLpLin_mul p p p)
+  .ofLinearEquiv (toLpLin p p) (toLpLin_one p) (toLpLin_mul p p p)
 
 @[simp]
 theorem toLpLin_pow (A : Matrix n n R) (k : ℕ) : toLpLin p p (A ^ k) = toLpLin p p A ^ k :=
@@ -91,8 +87,3 @@ theorem toLpLin_symm_pow (A : Module.End R (WithLp p (n → R))) (k : ℕ) :
   map_pow (toLpLinAlgEquiv p).symm A k
 
 end Matrix
-
-@[simp]
-theorem LinearMap.det_toLpLin {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] (p : ℝ≥0∞)
-    (m : Matrix ι ι R) : (m.toLpLin p p).det = m.det := by
-  simp [Matrix.toLpLin_eq_toLin]

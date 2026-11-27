@@ -5,13 +5,12 @@ Authors: Mario Carneiro, Emily Riehl, Joël Riou
 -/
 module
 
+public import Mathlib.AlgebraicTopology.SimplexCategory.MorphismProperty
 public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
 public import Mathlib.CategoryTheory.Category.Cat.CartesianClosed
-
-import Mathlib.AlgebraicTopology.SimplexCategory.MorphismProperty
-import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
-import Mathlib.CategoryTheory.Monoidal.Closed.Cartesian
-import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
+public import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
+public import Mathlib.CategoryTheory.Limits.Presheaf
+public import Mathlib.CategoryTheory.Monoidal.Closed.Cartesian
 
 /-!
 # The adjunction between the nerve and the homotopy category functor
@@ -34,16 +33,15 @@ reflective. Since the category of simplicial sets is cocomplete, we conclude in
 
 Finally we show that `hoFunctor : SSet.{u} ⥤ Cat.{u, u}` preserves finite cartesian products; note
 that it fails to preserve infinite products.
+
 -/
 
 @[expose] public section
 
 universe u
 
-open CategoryTheory Nerve SimplicialObject.Truncated
+open CategoryTheory Nerve Simplicial SimplicialObject.Truncated
   SimplexCategory.Truncated Opposite Limits
-
-open scoped Simplicial
 
 namespace SSet
 
@@ -73,7 +71,7 @@ def f₂ (x : X _⦋2⦌₂) : Y _⦋2⦌₂ :=
       (Y.spine 1 (by simp) (f₁ (X.map (δ₂ 0).op x))) (by
         simp only [spine_vertex]
         rw [← δ₂_one_eq_const, ← δ₂_zero_eq_const, ← hδ₁, ← hδ₀]
-        simp only [← Functor.map_comp_apply, ← op_comp, δ₂_zero_comp_δ₂_two]))
+        simp only [← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_zero_comp_δ₂_two]))
 
 @[simp]
 lemma spineEquiv_f₂_arrow_zero (x : X _⦋2⦌₂) :
@@ -109,14 +107,14 @@ lemma hσ'₀ (x : X _⦋1⦌₂) :
   · dsimp
     rw [spineEquiv_f₂_arrow_zero]
     dsimp [StrictSegal.spineEquiv]
-    rw [← Functor.map_comp_apply, ← op_comp, δ₂_two_comp_σ₂_zero, op_comp,
-      Functor.map_comp_apply, hσ, SimplexCategory.mkOfSucc_zero_eq_δ,
-      ← Functor.map_comp_apply, ← op_comp, δ₂_two_comp_σ₂_zero,
-      op_comp, Functor.map_comp_apply, hδ₁]
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_two_comp_σ₂_zero, op_comp,
+      FunctorToTypes.map_comp_apply, hσ, SimplexCategory.mkOfSucc_zero_eq_δ,
+      ← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_two_comp_σ₂_zero,
+      op_comp, FunctorToTypes.map_comp_apply, hδ₁]
   · dsimp
     rw [spineEquiv_f₂_arrow_one]
     simp [StrictSegal.spineEquiv, SimplexCategory.mkOfSucc_one_eq_δ,
-      ← Functor.map_comp_apply, ← op_comp]
+      ← FunctorToTypes.map_comp_apply, ← op_comp]
 
 include hσ in
 lemma hσ'₁ (x : X _⦋1⦌₂) :
@@ -127,24 +125,25 @@ lemma hσ'₁ (x : X _⦋1⦌₂) :
   · dsimp
     rw [spineEquiv_f₂_arrow_zero]
     simp [StrictSegal.spineEquiv, SimplexCategory.mkOfSucc_zero_eq_δ,
-      ← Functor.map_comp_apply, ← op_comp]
+      ← FunctorToTypes.map_comp_apply, ← op_comp]
   · dsimp
     rw [spineEquiv_f₂_arrow_one]
     dsimp [StrictSegal.spineEquiv]
-    rw [← Functor.map_comp_apply, ← op_comp, δ₂_zero_comp_σ₂_one, op_comp,
-      Functor.map_comp_apply, hσ, SimplexCategory.mkOfSucc_one_eq_δ,
-      ← Functor.map_comp_apply, ← op_comp, δ₂_zero_comp_σ₂_one,
-      op_comp, Functor.map_comp_apply, hδ₀]
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_zero_comp_σ₂_one, op_comp,
+      FunctorToTypes.map_comp_apply, hσ, SimplexCategory.mkOfSucc_one_eq_δ,
+      ← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_zero_comp_σ₂_one,
+      op_comp, FunctorToTypes.map_comp_apply, hδ₀]
 
 /-- Auxiliary definition for `SSet.Truncated.liftOfStrictSegal`. -/
 def app (n : (SimplexCategory.Truncated 2)ᵒᵖ) : X.obj n ⟶ Y.obj n := by
-  obtain ⟨⟨n⟩, hn⟩ := n
+  obtain ⟨n, hn⟩ := n
+  induction n using SimplexCategory.rec with | _ n
   match n with
-  | 0 => exact ↾f₀
-  | 1 => exact ↾f₁
-  | 2 => exact ↾(f₂ f₀ f₁ hδ₁ hδ₀ hY)
+  | 0 => exact f₀
+  | 1 => exact f₁
+  | 2 => exact f₂ f₀ f₁ hδ₁ hδ₀ hY
 
-/-- The property of morphisms in `SimplexCategory.Truncated 2` for
+/-- The property of morphims in `SimplexCategory.Truncated 2` for
 which `liftOfStrictSegal.app` is natural. -/
 abbrev naturalityProperty : MorphismProperty (SimplexCategory.Truncated 2) :=
   (MorphismProperty.naturalityProperty (app f₀ f₁ hδ₁ hδ₀ hY)).unop
@@ -184,11 +183,11 @@ def liftOfStrictSegal : X ⟶ Y where
 
 @[simp]
 lemma liftOfStrictSegal_app_0 :
-    (liftOfStrictSegal f₀ f₁ hδ₁ hδ₀ H hσ hY).app (op ⦋0⦌₂) = ↾f₀ := rfl
+    (liftOfStrictSegal f₀ f₁ hδ₁ hδ₀ H hσ hY).app (op ⦋0⦌₂) = f₀ := rfl
 
 @[simp]
 lemma liftOfStrictSegal_app_1 :
-    (liftOfStrictSegal f₀ f₁ hδ₁ hδ₀ H hσ hY).app (op ⦋1⦌₂) = ↾f₁ := rfl
+    (liftOfStrictSegal f₀ f₁ hδ₁ hδ₀ H hσ hY).app (op ⦋1⦌₂) = f₁ := rfl
 
 end liftOfStrictSegal
 
@@ -202,7 +201,7 @@ a morphism `X ⟶ (truncation 2).obj (nerve C)`. -/
 def descOfTruncation (φ : X ⟶ (truncation 2).obj (nerve C)) :
     X.HomotopyCategory ⥤ C :=
   lift (fun x ↦ nerveEquiv (φ.app _ x)) (fun e ↦ nerve.homEquiv (e.map φ))
-    (fun x ↦ by simpa using! nerve.homEquiv_id (φ.app _ x))
+    (fun x ↦ by simpa using nerve.homEquiv_id (φ.app _ x))
       (fun h ↦ nerve.homEquiv_comp (h.map φ))
 
 @[simp]
@@ -215,13 +214,11 @@ lemma descOfTruncation_map_homMk (φ : X ⟶ (truncation 2).obj (nerve C))
     (descOfTruncation φ).map (homMk e) = nerve.homEquiv (e.map φ) :=
   Category.id_comp _
 
-set_option backward.isDefEq.respectTransparency.types false in
 lemma descOfTruncation_comp {X' : Truncated.{u} 2} (ψ : X ⟶ X')
     (φ : X' ⟶ (truncation 2).obj (nerve C)) :
     descOfTruncation (ψ ≫ φ) = mapHomotopyCategory ψ ⋙ descOfTruncation φ :=
   functor_ext (fun _ ↦ by simp) (by cat_disch)
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- Given a `2`-truncated simplicial set `X` and a category `C`,
 this is the morphism `X ⟶ (truncation 2).obj (nerve C)` corresponding
 to a functor `X.HomotopyCategory ⥤ C`. -/
@@ -235,7 +232,7 @@ def homToNerveMk (F : X.HomotopyCategory ⥤ C) : X ⟶ (truncation 2).obj (nerv
           ComposableArrows.mk₁ (F.map (homMk (Edge.mk' e.edge))) =
             ComposableArrows.mk₁ (F.map (homMk e)) :=
         ComposableArrows.arrowEquiv.injective
-          congr(F.mapArrow.obj $(congr_arrowMk_homMk (Edge.mk' e.edge) e rfl))
+          (congr_arg F.mapArrow.obj (congr_arrowMk_homMk (Edge.mk' e.edge) e rfl))
       obtain ⟨x₀, x₁, x₂, e₀₁, e₁₂, e₀₂, h, rfl⟩ := Edge.CompStruct.exists_of_simplex x
       dsimp at h₀ h₂ ⊢
       have : ComposableArrows.mk₂ (F.map (homMk e₀₁)) (F.map (homMk e₁₂)) = y := by
@@ -273,9 +270,8 @@ lemma homToNerveMk_app_edge (F : X.HomotopyCategory ⥤ C) {x y : X _⦋0⦌₂}
       ComposableArrows.mk₁ (F.map (homMk e)) := by
   rw [homToNerveMk_app_one]
   exact ComposableArrows.arrowEquiv.injective
-    congr(F.mapArrow.obj $(congr_arrowMk_homMk (Edge.mk' e.edge) e rfl))
+    (congr_arg F.mapArrow.obj (congr_arrowMk_homMk (Edge.mk' e.edge) e rfl))
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Given a `2`-truncated simplicial set `X` and a category `C`,
 this is the bijection between morphism `X.HomotopyCategory ⥤ C`
 and `X ⟶ (truncation 2).obj (nerve C)` which is part of the adjunction
@@ -298,13 +294,12 @@ def functorEquiv :
         descOfTruncation_map_homMk]
       refine ComposableArrows.ext₁ ?_ ?_ rfl
       · dsimp [nerveEquiv, ComposableArrows.right]
-        simp only [← f.src_eq, NatTrans.naturality_apply]
+        simp only [← f.src_eq, FunctorToTypes.naturality]
         rfl
       · dsimp [nerveEquiv, ComposableArrows.right]
-        simp only [← f.tgt_eq, NatTrans.naturality_apply]
+        simp only [← f.tgt_eq, FunctorToTypes.naturality]
         rfl)
 
-set_option backward.isDefEq.respectTransparency false in
 @[reassoc]
 lemma homToNerveMk_comp {D : Type u} [SmallCategory D]
     (F : X.HomotopyCategory ⥤ C) (G : C ⥤ D) :
@@ -312,7 +307,7 @@ lemma homToNerveMk_comp {D : Type u} [SmallCategory D]
   IsStrictSegal.hom_ext (fun s ↦ by
     obtain ⟨x₀, x₁, f, rfl⟩ := Edge.exists_of_simplex s
     dsimp
-    simp only [homToNerveMk_app_edge, Functor.comp_map]
+    simp only [homToNerveMk_app_edge, Functor.comp_obj, Functor.comp_map]
     exact ComposableArrows.ext₁ rfl rfl (by aesop))
 
 end HomotopyCategory
@@ -335,11 +330,10 @@ namespace nerve
 
 variable {C D : Type u} [SmallCategory C] [SmallCategory D]
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The functor `C ⥤ D` that is reconstructed for a morphism
 between the `2`-truncated nerves. -/
 @[simps]
-def functorOfNerveMap (φ : nerveFunctor₂.obj ↧C ⟶ nerveFunctor₂.obj ↧D) :
+def functorOfNerveMap (φ : nerveFunctor₂.obj (.of C) ⟶ nerveFunctor₂.obj (.of D)) :
     C ⥤ D where
   obj x := nerveEquiv (φ.app (op ⟨⦋0⦌, by simp⟩) (nerveEquiv.symm x))
   map f := nerve.homEquiv ((nerve.edgeMk f).toTruncated.map φ)
@@ -351,7 +345,7 @@ def functorOfNerveMap (φ : nerveFunctor₂.obj ↧C ⟶ nerveFunctor₂.obj ↧
     exact (nerve.homEquiv_comp (h.toTruncated.map φ)).symm
 
 lemma nerveFunctor₂_map_functorOfNerveMap
-    (φ : nerveFunctor₂.obj ↧C ⟶ nerveFunctor₂.obj ↧D) :
+    (φ : nerveFunctor₂.obj (.of C) ⟶ nerveFunctor₂.obj (.of D)) :
     nerveFunctor₂.map (functorOfNerveMap φ).toCatHom = φ :=
   SSet.Truncated.IsStrictSegal.hom_ext (fun f ↦ by
     obtain ⟨x, y, f, rfl⟩ := ComposableArrows.mk₁_surjective f
@@ -414,7 +408,7 @@ section
 
 instance (C D : Type u) [Category.{u} C] [Category.{u} D] :
     IsIso (prodComparison (nerveFunctor ⋙ hoFunctor ⋙ nerveFunctor)
-      ↧C ↧D) := by
+      (Cat.of C) (Cat.of D)) := by
   let iso : nerveFunctor ⋙ hoFunctor ⋙ nerveFunctor ≅ nerveFunctor :=
     (nerveFunctor.associator hoFunctor nerveFunctor).symm ≪≫
       Functor.isoWhiskerRight nerveFunctorCompHoFunctorIso nerveFunctor ≪≫
@@ -425,20 +419,19 @@ namespace hoFunctor
 
 instance : hoFunctor.IsLeftAdjoint := nerveAdjunction.isLeftAdjoint
 
-set_option backward.isDefEq.respectTransparency false in
 instance (C D : Type u) [Category.{u} C] [Category.{u} D] :
     IsIso (prodComparison hoFunctor (nerve C) (nerve D)) := by
   have : IsIso (nerveFunctor.map (prodComparison hoFunctor (nerve C) (nerve D))) := by
     have : IsIso (prodComparison (hoFunctor ⋙ nerveFunctor) (nerve C) (nerve D)) :=
       IsIso.of_isIso_fac_left
         (prodComparison_comp nerveFunctor (hoFunctor ⋙ nerveFunctor)
-          (A := ↧C) (B := ↧D)).symm
+          (A := Cat.of C) (B := Cat.of D)).symm
     exact IsIso.of_isIso_fac_right (prodComparison_comp hoFunctor nerveFunctor).symm
   exact isIso_of_fully_faithful nerveFunctor _
 
 instance isIso_prodComparison_stdSimplex.{w} (n m : ℕ) :
     IsIso (prodComparison hoFunctor (Δ[n] : SSet.{w}) Δ[m]) :=
-  IsIso.of_isIso_fac_right (prodComparison_natural.{w}
+  IsIso.of_isIso_fac_right (prodComparison_natural
     hoFunctor (stdSimplex.isoNerve n).hom (stdSimplex.isoNerve m).hom).symm
 
 lemma isIso_prodComparison_of_stdSimplex {D : SSet.{u}} (X : SSet.{u})
@@ -449,13 +442,13 @@ lemma isIso_prodComparison_of_stdSimplex {D : SSet.{u}} (X : SSet.{u})
     rw [NatTrans.isIso_iff_isIso_app]
     exact fun x ↦ H (x.left).len
   exact isIso_app_coconePt_of_preservesColimit _ (prodComparisonNatTrans hoFunctor _) _
-    (denseAtUliftYoneda X)
+    (Presheaf.isColimitTautologicalCocone' X)
 
-instance isIso_prodComparison (X Y : SSet.{u}) :
+instance isIso_prodComparison (X Y : SSet) :
     IsIso (prodComparison hoFunctor X Y) := isIso_prodComparison_of_stdSimplex _ fun m ↦ by
   convert_to IsIso (hoFunctor.map (prod.braiding _ _).hom ≫
     prodComparison hoFunctor Δ[m] X ≫ (prod.braiding _ _).hom)
-  · simp [↓map_braiding_hom_comp_prodComparison_assoc]
+  · ext <;> simp [← Functor.map_comp]
   suffices IsIso (prodComparison hoFunctor Δ[m] X) by infer_instance
   exact isIso_prodComparison_of_stdSimplex _ (isIso_prodComparison_stdSimplex _)
 

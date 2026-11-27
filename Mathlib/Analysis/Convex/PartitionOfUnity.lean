@@ -5,11 +5,8 @@ Authors: Yury Kudryashov
 -/
 module
 
-public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Topology.PartitionOfUnity
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Analysis.Convex.Combination
 
 /-!
 # Partition of unity and convex sets
@@ -34,7 +31,7 @@ public section
 
 open Set Function
 
-open scoped Topology
+open Topology
 
 variable {ι X E : Type*} [TopologicalSpace X] [AddCommGroup E] [Module ℝ E]
 

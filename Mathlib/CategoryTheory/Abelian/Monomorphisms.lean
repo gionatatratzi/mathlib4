@@ -5,11 +5,8 @@ Authors: Joël Riou
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Abelian.Basic
 
 /-!
 # Monomorphisms are stable under cobase change
@@ -17,9 +14,10 @@ set_option doc.verso.suggestions false
 In an abelian category `C`, the class of morphisms
 `monomorphisms C` is stable under cobase change and
 `epimorphisms C` is stable under base change.
+
 -/
 
-public section
+@[expose] public section
 
 universe v u
 

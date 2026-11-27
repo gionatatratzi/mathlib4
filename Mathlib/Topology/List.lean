@@ -5,18 +5,15 @@ Authors: Johannes Hölzl
 -/
 module
 
-public import Mathlib.Data.Vector.Basic
+public import Mathlib.Topology.Constructions
+public import Mathlib.Order.Filter.ListTraverse
+public import Mathlib.Tactic.AdaptationNote
 public import Mathlib.Topology.Algebra.Monoid.Defs
-
-import Mathlib.Order.Filter.ListTraverse
-import Mathlib.Tactic.AdaptationNote
-import Mathlib.Topology.Constructions
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.Vector.Basic
 
 /-!
 # Topology on lists and vectors
+
 -/
 
 @[expose] public section
@@ -24,7 +21,7 @@ set_option doc.verso.suggestions false
 
 open TopologicalSpace Set Filter
 
-open scoped Topology
+open Topology
 
 variable {α : Type*} {β : Type*} [TopologicalSpace α] [TopologicalSpace β]
 
@@ -38,7 +35,7 @@ theorem nhds_list (as : List α) : 𝓝 as = traverse 𝓝 as := by
     | nil => exact le_rfl
     | cons a l ih =>
       suffices List.cons <$> pure a <*> pure l ≤ List.cons <$> 𝓝 a <*> traverse 𝓝 l by
-        simpa only [functor_norm] using! this
+        simpa only [functor_norm] using this
       exact Filter.seq_mono (Filter.map_mono <| pure_le_nhds a) ih
   · intro l s hs
     rcases (mem_traverse_iff _ _).1 hs with ⟨u, hu, hus⟩
@@ -56,16 +53,16 @@ theorem nhds_list (as : List α) : 𝓝 as = traverse 𝓝 as := by
           ⟨u::v, List.Forall₂.cons hu hv,
             Subset.trans (Set.seq_mono (Set.image_mono hut) hvss) hus⟩
     rcases this with ⟨v, hv, hvs⟩
-    have : ∀ᶠ y in traverse 𝓝 l, y ∈ sequence v :=
+    have : sequence v ∈ traverse 𝓝 l :=
       mem_traverse _ _ <| hv.imp fun a s ⟨hs, ha⟩ => IsOpen.mem_nhds hs ha
-    refine Eventually.mono this fun u hu ↦ ?_
+    refine mem_of_superset this fun u hu ↦ ?_
     have hu := (List.mem_traverse _ _).1 hu
     have : List.Forall₂ (fun a s => IsOpen s ∧ a ∈ s) u v := by
       refine List.Forall₂.flip ?_
       replace hv := hv.flip
       simp only [List.forall₂_and_left, Function.flip_def] at hv ⊢
       exact ⟨hv.1, hu.flip⟩
-    grw [← hvs]
+    refine mem_of_superset ?_ hvs
     exact mem_traverse _ _ (this.imp fun a s ⟨hs, ha⟩ => IsOpen.mem_nhds hs ha)
 
 @[simp]
@@ -176,16 +173,13 @@ end List
 
 namespace List.Vector
 
-instance (n : ℕ) : TopologicalSpace (Vector α n) :=
-  inferInstanceAs <| TopologicalSpace (Subtype _)
+instance (n : ℕ) : TopologicalSpace (Vector α n) := by unfold Vector; infer_instance
 
-set_option backward.isDefEq.respectTransparency false in
 theorem tendsto_cons {n : ℕ} {a : α} {l : Vector α n} :
     Tendsto (fun p : α × Vector α n => p.1 ::ᵥ p.2) (𝓝 a ×ˢ 𝓝 l) (𝓝 (a ::ᵥ l)) := by
   rw [tendsto_subtype_rng, Vector.cons_val]
-  exact tendsto_fst.cons (Tendsto.comp continuousAt_subtypeVal tendsto_snd)
+  exact tendsto_fst.cons (Tendsto.comp continuousAt_subtype_val tendsto_snd)
 
-set_option backward.isDefEq.respectTransparency false in
 theorem tendsto_insertIdx {n : ℕ} {i : Fin (n + 1)} {a : α} :
     ∀ {l : Vector α n},
       Tendsto (fun p : α × Vector α n => insertIdx p.1 i p.2) (𝓝 a ×ˢ 𝓝 l)
@@ -193,7 +187,7 @@ theorem tendsto_insertIdx {n : ℕ} {i : Fin (n + 1)} {a : α} :
   | ⟨l, hl⟩ => by
     rw [insertIdx, tendsto_subtype_rng]
     simp only [insertIdx_val]
-    exact List.tendsto_insertIdx tendsto_fst (Tendsto.comp continuousAt_subtypeVal tendsto_snd : _)
+    exact List.tendsto_insertIdx tendsto_fst (Tendsto.comp continuousAt_subtype_val tendsto_snd : _)
 
 /-- Continuity of `Vector.insertIdx`. -/
 theorem continuous_insertIdx' {n : ℕ} {i : Fin (n + 1)} :
@@ -205,13 +199,12 @@ theorem continuous_insertIdx {n : ℕ} {i : Fin (n + 1)} {f : β → α} {g : β
     (hf : Continuous f) (hg : Continuous g) : Continuous fun b => Vector.insertIdx (f b) i (g b) :=
   continuous_insertIdx'.comp (hf.prodMk hg)
 
-set_option backward.isDefEq.respectTransparency false in
 theorem continuousAt_eraseIdx {n : ℕ} {i : Fin (n + 1)} :
     ∀ {l : Vector α (n + 1)}, ContinuousAt (Vector.eraseIdx i) l
   | ⟨l, hl⟩ => by
     rw [ContinuousAt, Vector.eraseIdx, tendsto_subtype_rng]
     simp only [Vector.eraseIdx_val]
-    exact Tendsto.comp List.tendsto_eraseIdx continuousAt_subtypeVal
+    exact Tendsto.comp List.tendsto_eraseIdx continuousAt_subtype_val
 
 theorem continuous_eraseIdx {n : ℕ} {i : Fin (n + 1)} :
     Continuous (Vector.eraseIdx i : Vector α (n + 1) → Vector α n) :=

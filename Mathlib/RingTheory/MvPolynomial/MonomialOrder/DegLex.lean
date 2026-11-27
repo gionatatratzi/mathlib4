@@ -5,11 +5,8 @@ Authors: Antoine Chambert-Loir
 -/
 module
 
-public import Mathlib.Data.Finsupp.MonomialOrder.DegLex
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.Finsupp.MonomialOrder.DegLex
 
 /-! # Some lemmas about the degree lexicographic monomial order on multivariate polynomials -/
 

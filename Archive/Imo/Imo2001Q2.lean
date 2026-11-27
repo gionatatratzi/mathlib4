@@ -3,9 +3,7 @@ Copyright (c) 2021 Tian Chen. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Tian Chen
 -/
-module
-
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # IMO 2001 Q2
@@ -24,9 +22,9 @@ $$
 \frac{a}{\sqrt{a^2 + 8bc}} ≥
 \frac{a^{\frac43}}{a^{\frac43} + b^{\frac43} + c^{\frac43}}.
 $$
+
 -/
 
-public section
 
 open Real
 

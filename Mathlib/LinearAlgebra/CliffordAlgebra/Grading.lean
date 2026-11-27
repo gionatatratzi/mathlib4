@@ -8,9 +8,6 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Results about the grading structure of the clifford algebra
 
@@ -138,7 +135,7 @@ theorem iSup_ι_range_eq_top : ⨆ i : ℕ, LinearMap.range (ι Q) ^ i = ⊤ := 
 theorem evenOdd_isCompl : IsCompl (evenOdd Q 0) (evenOdd Q 1) :=
   (DirectSum.Decomposition.isInternal (evenOdd Q)).isCompl zero_ne_one <| by
     have : (Finset.univ : Finset (ZMod 2)) = {0, 1} := rfl
-    simpa using congr(($this : Set (ZMod 2)))
+    simpa using congr_arg ((↑) : Finset (ZMod 2) → Set (ZMod 2)) this
 
 /-- To show a property is true on the even or odd part, it suffices to show it is true on the
 scalars or vectors (respectively), closed under addition, and under left-multiplication by a pair

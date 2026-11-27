@@ -1,6 +1,4 @@
-module
-
-public import Mathlib.AlgebraicGeometry.Restrict
+import Mathlib.AlgebraicGeometry.Restrict
 
 universe u
 

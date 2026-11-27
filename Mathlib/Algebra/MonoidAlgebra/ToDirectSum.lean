@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Algebra
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Data.Finsupp.ToDFinsupp
 
 /-!
 # Conversion between `AddMonoidAlgebra` and homogeneous `DirectSum`
@@ -66,7 +67,7 @@ section Defs
 
 /-- Interpret an `AddMonoidAlgebra` as a homogeneous `DirectSum`. -/
 def AddMonoidAlgebra.toDirectSum [Semiring M] (f : AddMonoidAlgebra M ι) : ⨁ _ : ι, M :=
-  f.coeff.toDFinsupp
+  Finsupp.toDFinsupp f
 
 section
 
@@ -79,16 +80,18 @@ lemma AddMonoidAlgebra.toDirectSum_single (i : ι) (m : M) : toDirectSum (single
 variable [∀ m : M, Decidable (m ≠ 0)]
 
 /-- Interpret a homogeneous `DirectSum` as an `AddMonoidAlgebra`. -/
-def DirectSum.toAddMonoidAlgebra (f : ⨁ _ : ι, M) : AddMonoidAlgebra M ι := .ofCoeff f.toFinsupp
+def DirectSum.toAddMonoidAlgebra (f : ⨁ _ : ι, M) : AddMonoidAlgebra M ι :=
+  DFinsupp.toFinsupp f
 
 @[simp]
 theorem DirectSum.toAddMonoidAlgebra_of (i : ι) (m : M) :
-    (DirectSum.of _ i m : ⨁ _ : ι, M).toAddMonoidAlgebra = .single i m := by
-  ext : 1; exact DFinsupp.toFinsupp_single i m
+    (DirectSum.of _ i m : ⨁ _ : ι, M).toAddMonoidAlgebra = .single i m :=
+  DFinsupp.toFinsupp_single i m
 
 @[simp]
 theorem AddMonoidAlgebra.toDirectSum_toAddMonoidAlgebra (f : AddMonoidAlgebra M ι) :
-    f.toDirectSum.toAddMonoidAlgebra = f := by ext : 1; exact Finsupp.toDFinsupp_toFinsupp _
+    f.toDirectSum.toAddMonoidAlgebra = f :=
+  Finsupp.toDFinsupp_toFinsupp f
 
 @[simp]
 theorem DirectSum.toAddMonoidAlgebra_toDirectSum (f : ⨁ _ : ι, M) :
@@ -166,43 +169,44 @@ variable [DecidableEq ι]
 
 @[simp]
 theorem toAddMonoidAlgebra_zero [Semiring M] [∀ m : M, Decidable (m ≠ 0)] :
-    toAddMonoidAlgebra 0 = (0 : AddMonoidAlgebra M ι) := by simp [toAddMonoidAlgebra]
+    toAddMonoidAlgebra 0 = (0 : AddMonoidAlgebra M ι) :=
+  DFinsupp.toFinsupp_zero
 
 @[simp]
 theorem toAddMonoidAlgebra_add [Semiring M] [∀ m : M, Decidable (m ≠ 0)] (f g : ⨁ _ : ι, M) :
-    (f + g).toAddMonoidAlgebra = toAddMonoidAlgebra f + toAddMonoidAlgebra g := by
-  ext; simp [toAddMonoidAlgebra]
+    (f + g).toAddMonoidAlgebra = toAddMonoidAlgebra f + toAddMonoidAlgebra g :=
+  DFinsupp.toFinsupp_add _ _
 
 @[simp]
 theorem toAddMonoidAlgebra_natCast [AddMonoid ι] [Semiring M] [∀ m : M, Decidable (m ≠ 0)] (n : ℕ) :
-    (n : ⨁ _ : ι, M).toAddMonoidAlgebra = n := by
-  ext : 1; exact DFinsupp.toFinsupp_single ..
+    (n : ⨁ _ : ι, M).toAddMonoidAlgebra = n :=
+  DFinsupp.toFinsupp_single _ _
 
 @[simp]
 theorem toAddMonoidAlgebra_ofNat [AddMonoid ι] [Semiring M] [∀ m : M, Decidable (m ≠ 0)] (n : ℕ)
     [n.AtLeastTwo] :
     (ofNat(n) : ⨁ _ : ι, M).toAddMonoidAlgebra = ofNat(n) :=
-  toAddMonoidAlgebra_natCast _
+  DFinsupp.toFinsupp_single _ _
 
 @[simp]
 theorem toAddMonoidAlgebra_sub [Ring M] [∀ m : M, Decidable (m ≠ 0)] (f g : ⨁ _ : ι, M) :
-    (f - g).toAddMonoidAlgebra = toAddMonoidAlgebra f - toAddMonoidAlgebra g := by
-  ext : 1; exact DFinsupp.toFinsupp_sub ..
+    (f - g).toAddMonoidAlgebra = toAddMonoidAlgebra f - toAddMonoidAlgebra g :=
+  DFinsupp.toFinsupp_sub _ _
 
 @[simp]
 theorem toAddMonoidAlgebra_neg [Ring M] [∀ m : M, Decidable (m ≠ 0)] (f : ⨁ _ : ι, M) :
-    (-f).toAddMonoidAlgebra = -toAddMonoidAlgebra f := by
-  ext : 1; exact DFinsupp.toFinsupp_neg ..
+    (-f).toAddMonoidAlgebra = - toAddMonoidAlgebra f :=
+  DFinsupp.toFinsupp_neg _
 
 @[simp]
 theorem toAddMonoidAlgebra_intCast [AddMonoid ι] [Ring M] [∀ m : M, Decidable (m ≠ 0)] (z : ℤ) :
-    (z : ⨁ _ : ι, M).toAddMonoidAlgebra = z := by
-  ext : 1; exact DFinsupp.toFinsupp_single ..
+    (z : ⨁ _ : ι, M).toAddMonoidAlgebra = z :=
+  DFinsupp.toFinsupp_single _ _
 
 @[simp]
 theorem toAddMonoidAlgebra_one [Zero ι] [Semiring M] [∀ m : M, Decidable (m ≠ 0)] :
-    (1 : ⨁ _ : ι, M).toAddMonoidAlgebra = 1 := by
-  ext : 1; exact DFinsupp.toFinsupp_single ..
+    (1 : ⨁ _ : ι, M).toAddMonoidAlgebra = 1 :=
+  DFinsupp.toFinsupp_single _ _
 
 @[simp]
 theorem toAddMonoidAlgebra_mul [AddMonoid ι] [Semiring M]
@@ -226,16 +230,19 @@ section Equivs
 equiv. -/
 @[simps -fullyApplied]
 def addMonoidAlgebraEquivDirectSum [DecidableEq ι] [Semiring M] [∀ m : M, Decidable (m ≠ 0)] :
-    AddMonoidAlgebra M ι ≃ ⨁ _ : ι, M where
-  toFun := AddMonoidAlgebra.toDirectSum
-  invFun := DirectSum.toAddMonoidAlgebra
+    AddMonoidAlgebra M ι ≃ ⨁ _ : ι, M :=
+  { finsuppEquivDFinsupp with
+    toFun := AddMonoidAlgebra.toDirectSum
+    invFun := DirectSum.toAddMonoidAlgebra }
 
 /-- The additive version of `AddMonoidAlgebra.addMonoidAlgebraEquivDirectSum`. -/
-@[simps! -fullyApplied]
+@[simps -fullyApplied]
 def addMonoidAlgebraAddEquivDirectSum [DecidableEq ι] [Semiring M] [∀ m : M, Decidable (m ≠ 0)] :
-    AddMonoidAlgebra M ι ≃+ ⨁ _ : ι, M where
-  toEquiv := addMonoidAlgebraEquivDirectSum
-  map_add' := AddMonoidAlgebra.toDirectSum_add
+    AddMonoidAlgebra M ι ≃+ ⨁ _ : ι, M :=
+  { addMonoidAlgebraEquivDirectSum with
+    toFun := AddMonoidAlgebra.toDirectSum
+    invFun := DirectSum.toAddMonoidAlgebra
+    map_add' := AddMonoidAlgebra.toDirectSum_add }
 
 /-- The ring version of `AddMonoidAlgebra.addMonoidAlgebraEquivDirectSum`. -/
 @[simps -fullyApplied]
@@ -248,14 +255,12 @@ def addMonoidAlgebraRingEquivDirectSum [DecidableEq ι] [AddMonoid ι] [Semiring
 
 /-- The algebra version of `AddMonoidAlgebra.addMonoidAlgebraEquivDirectSum`. -/
 @[simps -fullyApplied]
-noncomputable def addMonoidAlgebraAlgEquivDirectSum [DecidableEq ι] [AddMonoid ι] [CommSemiring R]
-    [Semiring A] [Algebra R A] [∀ m : A, Decidable (m ≠ 0)] :
-    AddMonoidAlgebra A ι ≃ₐ[R] ⨁ _ : ι, A where
-  __ := AlgEquiv.ofCommutes
-    (addMonoidAlgebraRingEquivDirectSum : AddMonoidAlgebra A ι ≃+* ⨁ _ : ι, A)
-    fun _r => AddMonoidAlgebra.toDirectSum_single _ _
-  toFun := AddMonoidAlgebra.toDirectSum
-  invFun := DirectSum.toAddMonoidAlgebra
+def addMonoidAlgebraAlgEquivDirectSum [DecidableEq ι] [AddMonoid ι] [CommSemiring R] [Semiring A]
+    [Algebra R A] [∀ m : A, Decidable (m ≠ 0)] : AddMonoidAlgebra A ι ≃ₐ[R] ⨁ _ : ι, A :=
+  { (addMonoidAlgebraRingEquivDirectSum : AddMonoidAlgebra A ι ≃+* ⨁ _ : ι, A) with
+    toFun := AddMonoidAlgebra.toDirectSum
+    invFun := DirectSum.toAddMonoidAlgebra
+    commutes' := fun _r => AddMonoidAlgebra.toDirectSum_single _ _ }
 
 @[simp]
 theorem AddMonoidAlgebra.toDirectSum_pow [DecidableEq ι] [AddMonoid ι] [Semiring M]
@@ -266,7 +271,7 @@ theorem AddMonoidAlgebra.toDirectSum_pow [DecidableEq ι] [AddMonoid ι] [Semiri
 @[simp]
 theorem DirectSum.toAddMonoidAlgebra_pow [DecidableEq ι] [AddMonoid ι] [Semiring M]
     [∀ m : M, Decidable (m ≠ 0)] (f : ⨁ _ : ι, M) (n : ℕ) :
-    (f ^ n).toAddMonoidAlgebra = toAddMonoidAlgebra f ^ n :=
-  map_pow addMonoidAlgebraRingEquivDirectSum.symm f n
+    (f ^ n).toAddMonoidAlgebra = toAddMonoidAlgebra f ^ n := by
+  classical exact map_pow addMonoidAlgebraRingEquivDirectSum.symm f n
 
 end Equivs

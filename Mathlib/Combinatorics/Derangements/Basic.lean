@@ -5,10 +5,11 @@ Authors: Henry Swanson
 -/
 module
 
-public import Mathlib.Dynamics.FixedPoints.Defs
+public import Mathlib.Dynamics.FixedPoints.Basic
 public import Mathlib.GroupTheory.Perm.Option
-
-import Mathlib.Tactic.ApplyFun
+public import Mathlib.Logic.Equiv.Defs
+public import Mathlib.Logic.Equiv.Option
+public import Mathlib.Tactic.ApplyFun
 
 /-!
 # Derangements on types
@@ -38,8 +39,8 @@ def derangements (α : Type*) : Set (Perm α) :=
 variable {α β : Type*}
 
 theorem mem_derangements_iff_fixedPoints_eq_empty {f : Perm α} :
-    f ∈ derangements α ↔ fixedPoints f = ∅ := by
-  simp [derangements, Set.eq_empty_iff_forall_notMem, IsFixedPt]
+    f ∈ derangements α ↔ fixedPoints f = ∅ :=
+  Set.eq_empty_iff_forall_notMem.symm
 
 /-- If `α` is equivalent to `β`, then `derangements α` is equivalent to `derangements β`. -/
 def Equiv.derangementsCongr (e : α ≃ β) : derangements α ≃ derangements β :=
@@ -119,7 +120,6 @@ theorem RemoveNone.mem_fiber (a : Option α) (f : Perm α) :
       ∃ F : Perm (Option α), F ∈ derangements (Option α) ∧ F none = a ∧ removeNone F = f := by
   simp [RemoveNone.fiber, derangements]
 
-@[simp]
 theorem RemoveNone.fiber_none : RemoveNone.fiber (@none α) = ∅ := by
   rw [Set.eq_empty_iff_forall_notMem]
   intro f hyp
@@ -171,12 +171,15 @@ variable [DecidableEq α]
 of "permutations with `a` the only possible fixed point". -/
 def derangementsOptionEquivSigmaAtMostOneFixedPoint :
     derangements (Option α) ≃ Σ a : α, { f : Perm α | fixedPoints f ⊆ {a} } := by
+  have fiber_none_is_false : Equiv.RemoveNone.fiber (@none α) → False := by
+    rw [Equiv.RemoveNone.fiber_none]
+    exact IsEmpty.false
   calc
     derangements (Option α) ≃ Equiv.Perm.decomposeOption '' derangements (Option α) :=
       Equiv.image _ _
     _ ≃ Σ a : Option α, ↥(Equiv.RemoveNone.fiber a) := setProdEquivSigma _
     _ ≃ Σ a : α, ↥(Equiv.RemoveNone.fiber (some a)) :=
-      sigmaOptionEquivOfSome _ <| by simp
+      sigmaOptionEquivOfSome _ fiber_none_is_false
     _ ≃ Σ a : α, { f : Perm α | fixedPoints f ⊆ {a} } := by
       simp_rw [Equiv.RemoveNone.fiber_some]
       rfl

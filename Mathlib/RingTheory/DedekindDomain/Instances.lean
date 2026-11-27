@@ -5,14 +5,12 @@ Authors: Riccardo Brasca
 -/
 module
 
-public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.DedekindDomain.PID
-
-import Mathlib.RingTheory.Localization.Finiteness
+public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.RingHom.Finite
 
 /-!
 # Instances for Dedekind domains
-
 This file contains various instances to work with localization of a ring extension.
 
 A very common situation in number theory is to have an extension of (say) Dedekind domains `R` and
@@ -23,14 +21,14 @@ structures and various properties of the rings involved. Another situation is wh
 tower extension `R ⊆ S ⊆ T` and thus we work with `Rₚ ⊆ Sₚ ⊆ Tₚ` where
 `Tₚ` is the localization of `T` at `P`. This file contains a collection of such instances.
 
-## Implementation notes
-
+## Implementation details
 In general one wants all the results below for any algebra satisfying `IsLocalization`, but those
 cannot be instances (since Lean has no way of guessing the submonoid). Having the instances in the
 special case of *the* localization at a prime ideal is useful in working with Dedekind domains.
+
 -/
 
-public section
+@[expose] public section
 
 open nonZeroDivisors IsLocalization Algebra Module IsFractionRing IsScalarTower
 
@@ -57,7 +55,6 @@ variable (Rₘ Sₘ : Type*) [CommRing Rₘ] [CommRing Sₘ] [Algebra R Rₘ] [I
     [Algebra (FractionRing Rₘ) (FractionRing Sₘ)]
     [IsScalarTower Rₘ (FractionRing Rₘ) (FractionRing Sₘ)]
 
-set_option backward.isDefEq.respectTransparency false in
 include R S in
 theorem FractionRing.isSeparable_of_isLocalization (hM : M ≤ R⁰) :
     Algebra.IsSeparable (FractionRing Rₘ) (FractionRing Sₘ) := by
@@ -76,10 +73,10 @@ theorem FractionRing.isSeparable_of_isLocalization (hM : M ≤ R⁰) :
     (FractionRing.algEquiv Sₘ L).symm.toRingEquiv
   apply ringHom_ext R⁰
   ext
-  simp only [RingHom.coe_comp,
+  simp only [AlgEquiv.toRingEquiv_eq_coe, RingHom.coe_comp,
       RingHom.coe_coe, Function.comp_apply, ← algebraMap_apply]
-  rw [algebraMap_apply R Rₘ (FractionRing R), AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes,
-    algebraMap_apply R S L, algebraMap_apply S Sₘ L, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes]
+  rw [algebraMap_apply R Rₘ (FractionRing R), AlgEquiv.coe_ringEquiv, AlgEquiv.commutes,
+    algebraMap_apply R S L, algebraMap_apply S Sₘ L, AlgEquiv.coe_ringEquiv, AlgEquiv.commutes]
   simp only [← algebraMap_apply]
   rw [algebraMap_apply R Rₘ (FractionRing Rₘ), ← algebraMap_apply Rₘ, ← algebraMap_apply]
 
@@ -146,15 +143,13 @@ instance : IsScalarTower Rₚ Sₚ L := by
     RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq,
     ← IsScalarTower.algebraMap_eq]
 
-set_option linter.overlappingInstances false in
 instance [IsDedekindDomain S] : IsDedekindDomain Sₚ :=
   isDedekindDomain S
     (algebraMapSubmonoid_le_nonZeroDivisors_of_faithfulSMul _ P.primeCompl_le_nonZeroDivisors) _
 
-set_option linter.overlappingInstances false in
 instance [IsDedekindDomain R] [IsDedekindDomain S] [Module.Finite R S] [hP : NeZero P] :
     IsPrincipalIdealRing Sₚ :=
-  IsDedekindDomain.isPrincipalIdealRing_localization_over_prime S P (fun h ↦ hP.out h)
+  IsDedekindDomain.isPrincipalIdealRing_localization_over_prime S P (fun h ↦ hP.1 h)
 
 instance [Algebra.IsSeparable K L] :
     -- Without the following line there is a timeout
@@ -198,14 +193,14 @@ instance [IsTorsionFree S T] : IsTorsionFree Sₚ Tₚ :=
     Ideal.primeCompl_le_nonZeroDivisors P
 
 instance [Algebra.IsIntegral R S] : Algebra.IsIntegral Rₚ Sₚ :=
-  Algebra.isIntegral_def.mpr (algebraMap_eq_map_map_submonoid P.primeCompl S Rₚ Sₚ ▸
+  Algebra.isIntegral_def.mpr <| (algebraMap_eq_map_map_submonoid P.primeCompl S Rₚ Sₚ ▸
     isIntegral_localization : (algebraMap Rₚ Sₚ).IsIntegral)
 
 variable [IsTorsionFree R T]
 
 instance : IsScalarTower Rₚ Sₚ Tₚ := by
   refine ⟨fun a b c ↦ a.ind fun ⟨a₁, a₂⟩ ↦ ?_⟩
-  have : a₂.val ≠ 0 := nonZeroDivisors.ne_zero <| Ideal.primeCompl_le_nonZeroDivisors P a₂.prop
+  have : a₂.val ≠ 0 := nonZeroDivisors.ne_zero <| Ideal.primeCompl_le_nonZeroDivisors P <| a₂.prop
   rw [← smul_right_inj this, ← _root_.smul_assoc (M := R) (N := Sₚ), ← _root_.smul_assoc (M := R)
     (α := Sₚ), ← _root_.smul_assoc (M := R) (α := Tₚ), Localization.smul_mk, smul_eq_mul,
     Localization.mk_eq_mk', IsLocalization.mk'_mul_cancel_left, algebraMap_smul, algebraMap_smul,

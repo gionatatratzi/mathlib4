@@ -5,16 +5,12 @@ Authors: Anne Baanen
 -/
 module
 
-public import Mathlib.Algebra.Order.AbsoluteValue.Euclidean
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Real.Basic
 public import Mathlib.Combinatorics.Pigeonhole
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Order.AbsoluteValue.Euclidean
 
 /-!
 # Admissible absolute values
-
 This file defines a structure `AbsoluteValue.IsAdmissible` which we use to show the class number
 of the ring of integers of a global field is finite.
 
@@ -33,7 +29,7 @@ of the ring of integers of a global field is finite.
   mapping `p : Polynomial 𝔽_q` to `q ^ degree p`, is admissible
 -/
 
-public section
+@[expose] public section
 
 local infixl:50 " ≺ " => EuclideanDomain.r
 
@@ -66,16 +62,15 @@ theorem exists_partition {ι : Type*} [Finite ι] {ε : ℝ} (hε : 0 < ε) {b :
   rcases Finite.exists_equiv_fin ι with ⟨n, ⟨e⟩⟩
   obtain ⟨t, ht⟩ := h.exists_partition' n hε hb (A ∘ e.symm)
   refine ⟨t ∘ e, fun i₀ i₁ h ↦ ?_⟩
-  convert (config := { transparency := .default }) ht (e i₀) (e i₁) h <;>
-    simp only [e.symm_apply_apply]
+  convert (config := { transparency := .default })
+    ht (e i₀) (e i₁) h <;> simp only [e.symm_apply_apply]
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Any large enough family of vectors in `R^n` has a pair of elements
 whose remainders are close together, pointwise. -/
 theorem exists_approx_aux (n : ℕ) (h : abv.IsAdmissible) :
     ∀ {ε : ℝ} (_hε : 0 < ε) {b : R} (_hb : b ≠ 0) (A : Fin (h.card ε ^ n).succ → Fin n → R),
       ∃ i₀ i₁, i₀ ≠ i₁ ∧ ∀ k, (abv (A i₁ k % b - A i₀ k % b) : ℝ) < abv b • ε := by
-  have := Classical.decEq R
+  haveI := Classical.decEq R
   induction n with
   | zero =>
     intro ε _hε b _hb A

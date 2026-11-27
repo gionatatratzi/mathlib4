@@ -21,7 +21,7 @@ definition more commonly encountered in the literature. The reason is that in ou
 neighborhood `v` of `x` can depend on the entourage `u`; so our condition is *a priori* weaker than
 the usual one, although the two conditions are equivalent if the domain is locally compact. See
 `tendstoLocallyUniformlyOn_of_forall_exists_nhds` for the one-way implication; the equivalence
-assuming local compactness is part of `tendstoLocallyUniformlyOn_tfae`.
+assuming local compactness is part of `tendstoLocallyUniformlyOn_TFAE`.
 
 We adopt this weaker condition because it is more general but appears to be sufficient for
 the standard applications of locally-uniform convergence (in particular, for proving that a
@@ -39,9 +39,7 @@ Uniform limit, uniform convergence, tends uniformly to
 
 noncomputable section
 
-open Filter Set
-
-open scoped Topology Uniformity
+open Topology Uniformity Filter Set Uniform
 
 variable {α β γ ι : Type*} [TopologicalSpace α] [UniformSpace β]
 variable {F : ι → α → β} {f : α → β} {s s' : Set α} {x : α} {p : Filter ι}
@@ -65,7 +63,7 @@ theorem tendstoLocallyUniformlyOn_univ :
 theorem tendstoLocallyUniformlyOn_iff_forall_tendsto :
     TendstoLocallyUniformlyOn F f p s ↔
       ∀ x ∈ s, Tendsto (fun y : ι × α => (f y.2, F y.1 y.2)) (p ×ˢ 𝓝[s] x) (𝓤 β) :=
-  forall₂_comm.trans <| forall₄_congr fun _ _ _ _ => by
+  forall₂_swap.trans <| forall₄_congr fun _ _ _ _ => by
     simp_rw [mem_map, mem_prod_iff_right, mem_preimage]
 
 nonrec theorem IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto (hs : IsOpen s) :
@@ -83,7 +81,7 @@ theorem tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe :
     TendstoLocallyUniformlyOn F f p s ↔
       TendstoLocallyUniformly (fun i (x : s) => F i x) (f ∘ (↑)) p := by
   simp only [tendstoLocallyUniformly_iff_forall_tendsto, Subtype.forall', tendsto_map'_iff,
-    tendstoLocallyUniformlyOn_iff_forall_tendsto, ← map_nhds_subtypeVal, prod_map_right]; rfl
+    tendstoLocallyUniformlyOn_iff_forall_tendsto, ← map_nhds_subtype_val, prod_map_right]; rfl
 
 protected theorem TendstoUniformlyOn.tendstoLocallyUniformlyOn (h : TendstoUniformlyOn F f p s) :
     TendstoLocallyUniformlyOn F f p s := fun u hu _ _ =>
@@ -143,7 +141,7 @@ theorem tendstoLocallyUniformly_iff_tendstoUniformly_of_compactSpace [CompactSpa
 /-- For a compact set `s`, locally uniform convergence on `s` is just uniform convergence on `s`. -/
 theorem tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact (hs : IsCompact s) :
     TendstoLocallyUniformlyOn F f p s ↔ TendstoUniformlyOn F f p s := by
-  have : CompactSpace s := isCompact_iff_compactSpace.mp hs
+  haveI : CompactSpace s := isCompact_iff_compactSpace.mp hs
   refine ⟨fun h => ?_, TendstoUniformlyOn.tendstoLocallyUniformlyOn⟩
   rwa [tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe,
     tendstoLocallyUniformly_iff_tendstoUniformly_of_compactSpace, ←
@@ -210,7 +208,7 @@ theorem TendstoLocallyUniformlyOn.prodMk [UniformSpace γ] {G : ι → α → γ
 
 theorem TendstoLocallyUniformlyOn.piProd [UniformSpace γ] {G : ι → α → γ} {g : α → γ}
     (hF : TendstoLocallyUniformlyOn F f p s) (hG : TendstoLocallyUniformlyOn G g p s) :
-    TendstoLocallyUniformlyOn (fun n ↦ Function.prod (F n) (G n)) (Function.prod f g) p s :=
+    TendstoLocallyUniformlyOn (fun n ↦ Pi.prod (F n) (G n)) (Pi.prod f g) p s :=
   hF.prodMk hG
 
 theorem TendstoLocallyUniformly.prodMk [UniformSpace γ] {G : ι → α → γ} {g : α → γ}
@@ -221,7 +219,7 @@ theorem TendstoLocallyUniformly.prodMk [UniformSpace γ] {G : ι → α → γ} 
 
 theorem TendstoLocallyUniformly.piProd [UniformSpace γ] {G : ι → α → γ} {g : α → γ}
     (hF : TendstoLocallyUniformly F f p) (hG : TendstoLocallyUniformly G g p) :
-    TendstoLocallyUniformly (fun n ↦ Function.prod (F n) (G n)) (Function.prod f g) p :=
+    TendstoLocallyUniformly (fun n ↦ Pi.prod (F n) (G n)) (Pi.prod f g) p :=
   hF.prodMk hG
 
 /-- If every `x ∈ s` has a neighbourhood within `s` on which `F i` tends uniformly to `f`, then
@@ -229,7 +227,7 @@ theorem TendstoLocallyUniformly.piProd [UniformSpace γ] {G : ι → α → γ} 
 
 Note this is **not** a tautology, since our definition of `TendstoLocallyUniformlyOn` is slightly
 more general (although the conditions are equivalent if `β` is locally compact and `s` is open,
-see `tendstoLocallyUniformlyOn_tfae`). -/
+see `tendstoLocallyUniformlyOn_TFAE`). -/
 lemma tendstoLocallyUniformlyOn_of_forall_exists_nhds
     (h : ∀ x ∈ s, ∃ t ∈ 𝓝[s] x, TendstoUniformlyOn F f p t) :
     TendstoLocallyUniformlyOn F f p s := by
@@ -247,7 +245,7 @@ lemma tendstoLocallyUniformly_of_forall_exists_nhds
   tendstoLocallyUniformlyOn_univ.mp
     <| tendstoLocallyUniformlyOn_of_forall_exists_nhds (by simpa using h)
 
-theorem tendstoLocallyUniformlyOn_tfae [LocallyCompactSpace α] (G : ι → α → β) (g : α → β)
+theorem tendstoLocallyUniformlyOn_TFAE [LocallyCompactSpace α] (G : ι → α → β) (g : α → β)
     (p : Filter ι) (hs : IsOpen s) :
     List.TFAE [
       TendstoLocallyUniformlyOn G g p s,
@@ -266,12 +264,9 @@ theorem tendstoLocallyUniformlyOn_tfae [LocallyCompactSpace α] (G : ι → α �
     exact ⟨v, hv1, hv2 u hu⟩
   tfae_finish
 
-@[deprecated (since := "2026-10-27")]
-alias tendstoLocallyUniformlyOn_TFAE := tendstoLocallyUniformlyOn_tfae
-
 theorem tendstoLocallyUniformlyOn_iff_forall_isCompact [LocallyCompactSpace α] (hs : IsOpen s) :
     TendstoLocallyUniformlyOn F f p s ↔ ∀ K, K ⊆ s → IsCompact K → TendstoUniformlyOn F f p K :=
-  (tendstoLocallyUniformlyOn_tfae F f p hs).out 1 2
+  (tendstoLocallyUniformlyOn_TFAE F f p hs).out 0 1
 
 lemma tendstoLocallyUniformly_iff_forall_isCompact [LocallyCompactSpace α] :
     TendstoLocallyUniformly F f p ↔ ∀ K : Set α, IsCompact K → TendstoUniformlyOn F f p K := by
@@ -287,7 +282,7 @@ theorem tendstoLocallyUniformlyOn_iff_filter :
     exact ⟨_, hs2, _, eventually_of_mem hs1 fun x => id, fun hi y hy => hi y hy⟩
   · rintro h u hu x hx
     obtain ⟨pa, hpa, pb, hpb, h⟩ := h x hx u hu
-    exact ⟨{a | pb a}, hpb, eventually_of_mem hpa fun i hi y hy => h hi hy⟩
+    exact ⟨pb, hpb, eventually_of_mem hpa fun i hi y hy => h hi hy⟩
 
 theorem tendstoLocallyUniformly_iff_filter :
     TendstoLocallyUniformly F f p ↔ ∀ x, TendstoUniformlyOnFilter F f p (𝓝 x) := by

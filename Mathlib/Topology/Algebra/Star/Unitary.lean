@@ -6,8 +6,9 @@ Authors: Jireh Loreaux, Bhavik Mehta
 module
 
 public import Mathlib.Algebra.Star.Unitary
-public import Mathlib.Topology.Algebra.Monoid
+public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Algebra.Star
+public import Mathlib.Topology.Algebra.Monoid
 
 /-! # Topological properties of the unitary (sub)group
 
@@ -15,12 +16,12 @@ public import Mathlib.Topology.Algebra.Star
 * In a topological star monoid `R` which is T1, `unitary R` is closed as a subset of `R`.
 -/
 
-public section
+@[expose] public section
 
 variable {R : Type*} [Monoid R] [StarMul R] [TopologicalSpace R]
 
 instance [ContinuousStar R] : ContinuousStar (unitary R) where
-  continuous_star := continuous_induced_rng.mpr continuous_subtypeVal.star
+  continuous_star := continuous_induced_rng.mpr continuous_subtype_val.star
 
 instance [ContinuousStar R] : ContinuousInv (unitary R) where
   continuous_inv := continuous_star

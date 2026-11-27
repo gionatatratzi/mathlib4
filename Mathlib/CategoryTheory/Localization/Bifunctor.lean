@@ -6,9 +6,7 @@ Authors: Joël Riou
 module
 
 public import Mathlib.CategoryTheory.Localization.Prod
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Functor.Currying
 
 /-!
 # Lifting of bifunctors
@@ -28,13 +26,14 @@ If `L₁ : C₁ ⥤ D₁` and `L₂ : C₂ ⥤ D₂` are localization functors f
 respectively, and `F : C₁ ⥤ C₂ ⥤ E` satisfies `MorphismProperty.IsInvertedBy₂ W₁ W₂ F`,
 we introduce `Localization.lift₂ F hF L₁ L₂ : D₁ ⥤ D₂ ⥤ E` which is a bifunctor
 which lifts `F`.
+
 -/
 
 @[expose] public section
 
 namespace CategoryTheory
 
-open Category CategoryTheory.Functor
+open Category Functor
 
 variable {C₁ C₂ D₁ D₂ E E' : Type*} [Category* C₁] [Category* C₂]
   [Category* D₁] [Category* D₂] [Category* E] [Category* E']
@@ -68,9 +67,10 @@ class Lifting₂ (L₁ : C₁ ⥤ D₁) (L₂ : C₂ ⥤ D₂) (W₁ : MorphismP
 variable (W₁ : MorphismProperty C₁) (W₂ : MorphismProperty C₂)
   (F : C₁ ⥤ C₂ ⥤ E) (F' : D₁ ⥤ D₂ ⥤ E) [Lifting₂ L₁ L₂ W₁ W₂ F F']
 
+@[deprecated (since := "2025-08-22")] alias Lifting₂.iso' := Lifting.iso
+
 /-- If `Lifting₂ L₁ L₂ W₁ W₂ F F'` holds, then `Lifting L₂ W₂ (F.obj X₁) (F'.obj (L₁.obj X₁))`
 holds for any `X₁ : C₁`. -/
-@[instance_reducible]
 noncomputable def Lifting₂.fst (X₁ : C₁) :
     Lifting L₂ W₂ (F.obj X₁) (F'.obj (L₁.obj X₁)) where
   iso := ((evaluation _ _).obj X₁).mapIso (Lifting₂.iso L₁ L₂ W₁ W₂ F F')
@@ -80,7 +80,6 @@ noncomputable instance Lifting₂.flip : Lifting₂ L₂ L₁ W₂ W₁ F.flip F
 
 /-- If `Lifting₂ L₁ L₂ W₁ W₂ F F'` holds, then
 `Lifting L₁ W₁ (F.flip.obj X₂) (F'.flip.obj (L₂.obj X₂))` holds for any `X₂ : C₂`. -/
-@[instance_reducible]
 noncomputable def Lifting₂.snd (X₂ : C₂) :
     Lifting L₁ W₁ (F.flip.obj X₂) (F'.flip.obj (L₂.obj X₂)) :=
   Lifting₂.fst L₂ L₁ W₂ W₁ F.flip F'.flip X₂
@@ -103,7 +102,6 @@ variable (F : C₁ ⥤ C₂ ⥤ E) {W₁ : MorphismProperty C₁} {W₂ : Morphi
 to `W₁ : MorphismProperty C₁` and `W₂ : MorphismProperty C₂` respectively,
 and a bifunctor `F : C₁ ⥤ C₂ ⥤ E` which inverts `W₁` and `W₂`, this is
 the induced localized bifunctor `D₁ ⥤ D₂ ⥤ E`. -/
-@[implicit_reducible]
 noncomputable def lift₂ : D₁ ⥤ D₂ ⥤ E :=
   curry.obj (lift (uncurry.obj F) hF (L₁.prod L₂))
 
@@ -161,7 +159,6 @@ variable (L₁ : C₁ ⥤ D₁) (L₂ : C₂ ⥤ D₂)
 /-- The natural transformation `F₁' ⟶ F₂'` of bifunctors induced by a
 natural transformation `τ : F₁ ⟶ F₂` when `Lifting₂ L₁ L₂ W₁ W₂ F₁ F₁'`
 and `Lifting₂ L₁ L₂ W₁ W₂ F₂ F₂'` hold. -/
-@[implicit_reducible]
 noncomputable def lift₂NatTrans (τ : F₁ ⟶ F₂) : F₁' ⟶ F₂' :=
   fullyFaithfulUncurry.preimage
     (liftNatTrans (L₁.prod L₂) (W₁.prod W₂) (uncurry.obj F₁)
@@ -186,7 +183,7 @@ theorem natTrans₂_ext {τ τ' : F₁' ⟶ F₂'}
 /-- The natural isomorphism `F₁' ≅ F₂'` of bifunctors induced by a
 natural isomorphism `e : F₁ ≅ F₂` when `Lifting₂ L₁ L₂ W₁ W₂ F₁ F₁'`
 and `Lifting₂ L₁ L₂ W₁ W₂ F₂ F₂'` hold. -/
-@[simps, implicit_reducible]
+@[simps]
 noncomputable def lift₂NatIso (e : F₁ ≅ F₂) : F₁' ≅ F₂' where
   hom := lift₂NatTrans L₁ L₂ W₁ W₂ F₁ F₂ F₁' F₂' e.hom
   inv := lift₂NatTrans L₁ L₂ W₁ W₂ F₂ F₁ F₂' F₁' e.inv

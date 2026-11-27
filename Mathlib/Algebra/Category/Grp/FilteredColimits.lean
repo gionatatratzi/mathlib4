@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Algebra.Category.MonCat.FilteredColimits
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The forgetful functor from (commutative) (additive) groups preserves filtered colimits.
 
@@ -23,6 +20,7 @@ group,
 thereby showing that the forgetful functor `forget₂ GrpCat MonCat` preserves filtered colimits.
 In particular, this implies that `forget GrpCat` preserves filtered colimits.
 Similarly for `AddGrpCat`, `CommGrpCat` and `AddCommGrpCat`.
+
 -/
 
 @[expose] public section
@@ -76,10 +74,7 @@ theorem colimit_mul_mk_eq (x y : Σ j, F.obj j) (k : J) (f : x.1 ⟶ k) (g : y.1
 @[to_additive]
 lemma colimit_mul_mk_eq' {j : J} (x y : F.obj j) :
     G.mk.{v, u} F ⟨j, x⟩ * G.mk.{v, u} F ⟨j, y⟩ = G.mk.{v, u} F ⟨j, x * y⟩ := by
-  #adaptation_note /-- Prior to leanprover/lean4#12564, this was just
-  `simpa using colimit_mul_mk_eq F ⟨j, x⟩ ⟨j, y⟩ j (𝟙 _) (𝟙 _)` -/
-  have := colimit_mul_mk_eq F ⟨j, x⟩ ⟨j, y⟩ j (𝟙 _) (𝟙 _)
-  simpa using this
+  simpa using colimit_mul_mk_eq F ⟨j, x⟩ ⟨j, y⟩ j (𝟙 _) (𝟙 _)
 
 /-- The "unlifted" version of taking inverses in the colimit. -/
 @[to_additive /-- The "unlifted" version of negation in the colimit. -/]
@@ -123,7 +118,7 @@ noncomputable instance colimitGroup : Group (G.{v, u} F) :=
 /-- The bundled group giving the filtered colimit of a diagram. -/
 @[to_additive /-- The bundled additive group giving the filtered colimit of a diagram. -/]
 noncomputable def colimit : GrpCat.{max v u} :=
-  ↧(G.{v, u} F)
+  GrpCat.of (G.{v, u} F)
 
 /-- The cocone over the proposed colimit group. -/
 @[to_additive /-- The cocone over the proposed colimit additive group. -/]
@@ -132,7 +127,7 @@ noncomputable def colimitCocone : Cocone F where
   ι.app J := GrpCat.ofHom ((MonCat.FilteredColimits.colimitCocone
     (F ⋙ forget₂ GrpCat MonCat)).ι.app J).hom
   ι.naturality _ _ f := (forget₂ _ MonCat).map_injective
-    ((MonCat.FilteredColimits.colimitCocone (F ⋙ forget₂ GrpCat MonCat)).ι.naturality f)
+    ((MonCat.FilteredColimits.colimitCocone _).ι.naturality f)
 
 /-- The proposed colimit cocone is a colimit in `GrpCat`. -/
 @[to_additive /-- The proposed colimit cocone is a colimit in `AddGroup`. -/]
@@ -184,7 +179,7 @@ noncomputable instance colimitCommGroup : CommGroup.{max v u} (G.{v, u} F) :=
 @[to_additive
 /-- The bundled additive commutative group giving the filtered colimit of a diagram. -/]
 noncomputable def colimit : CommGrpCat :=
-  ↧(G.{v, u} F)
+  CommGrpCat.of (G.{v, u} F)
 
 /-- The cocone over the proposed colimit commutative group. -/
 @[to_additive /-- The cocone over the proposed colimit additive commutative group. -/]
@@ -193,7 +188,7 @@ noncomputable def colimitCocone : Cocone F where
   ι.app J := CommGrpCat.ofHom
     ((GrpCat.FilteredColimits.colimitCocone (F ⋙ forget₂ CommGrpCat GrpCat)).ι.app J).hom
   ι.naturality _ _ f := (forget₂ _ GrpCat).map_injective
-    ((GrpCat.FilteredColimits.colimitCocone (F ⋙ forget₂ CommGrpCat GrpCat)).ι.naturality f)
+    ((GrpCat.FilteredColimits.colimitCocone _).ι.naturality f)
 
 /-- The proposed colimit cocone is a colimit in `CommGrpCat`. -/
 @[to_additive /-- The proposed colimit cocone is a colimit in `AddCommGroup`. -/]

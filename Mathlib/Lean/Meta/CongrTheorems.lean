@@ -5,10 +5,9 @@ Authors: Kyle Miller
 -/
 module
 
-public meta import Lean.Meta.CongrTheorems
+public import Lean.Meta.Tactic.Cleanup
 public meta import Lean.Meta.Tactic.Refl
-public meta import Mathlib.Basic.IsEmpty.Defs
-public import Mathlib.Basic.IsEmpty.Defs
+public import Mathlib.Logic.IsEmpty.Defs
 
 /-!
 # Additions to `Lean.Meta.CongrTheorems`

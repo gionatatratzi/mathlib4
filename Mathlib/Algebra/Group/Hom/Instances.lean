@@ -6,12 +6,10 @@ Authors: Patrick Massot, Kevin Buzzard, Kim Morrison, Johan Commelin, Chris Hugh
 -/
 module
 
-public import Mathlib.Algebra.Group.FunLike
 public import Mathlib.Algebra.Group.Hom.Basic
+public import Mathlib.Algebra.Group.InjSurj
+public import Mathlib.Algebra.Group.Pi.Basic
 public import Mathlib.Tactic.FastInstance
-
-import Mathlib.Algebra.Group.InjSurj
-import Mathlib.Algebra.Group.Pi.Basic
 
 /-!
 # Instances on spaces of monoid and group morphisms
@@ -34,29 +32,32 @@ universe uM uN uP uQ
 
 variable {M : Type uM} {N : Type uN} {P : Type uP} {Q : Type uQ}
 
-@[to_additive]
+instance ZeroHom.instNatSMul [Zero M] [AddMonoid N] : SMul ℕ (ZeroHom M N) where
+  smul a f :=
+    { toFun := a • f
+      map_zero' := by simp }
+
+instance AddMonoidHom.instNatSMul [AddZeroClass M] [AddCommMonoid N] : SMul ℕ (M →+ N) where
+  smul a f :=
+    { toFun := a • f
+      map_zero' := by simp
+      map_add' x y := by simp [nsmul_add] }
+
+@[to_additive existing ZeroHom.instNatSMul]
 instance OneHom.instPow [One M] [Monoid N] : Pow (OneHom M N) ℕ where
   pow f n :=
     { toFun := f ^ n
       map_one' := by simp }
 
-@[to_additive]
-instance [One M] [Monoid N] : IsPowApply ℕ (OneHom M N) where
-
-@[to_additive]
+@[to_additive existing AddMonoidHom.instNatSMul]
 instance MonoidHom.instPow [MulOneClass M] [CommMonoid N] : Pow (M →* N) ℕ where
   pow f n :=
     { toFun := f ^ n
       map_one' := by simp
       map_mul' x y := by simp [mul_pow] }
 
-@[deprecated smul_apply +typeChanged (since := "2026-11-10")]
-lemma ZeroHom.nsmul_apply [Zero M] [AddMonoid N] (f : ZeroHom M N) (n : ℕ) (x : M) :
-    (n • f) x = n • f x :=
-  rfl
-
-@[to_additive existing, deprecated pow_apply +typeChanged (since := "2026-11-10")]
-protected lemma OneHom.pow_apply [One M] [Monoid N] (f : OneHom M N) (n : ℕ) (x : M) :
+@[to_additive (attr := simp)]
+lemma OneHom.pow_apply [One M] [Monoid N] (f : OneHom M N) (n : ℕ) (x : M) :
     (f ^ n) x = f x ^ n :=
   rfl
 
@@ -68,12 +69,14 @@ lemma MonoidHom.pow_apply [MulOneClass M] [CommMonoid N] (f : M →* N) (n : ℕ
 /-- `OneHom M N` is a `Monoid` if `N` is. -/
 @[to_additive /-- `ZeroHom M N` is an `AddMonoid` if `N` is. -/]
 instance OneHom.instMonoid [One M] [Monoid N] : Monoid (OneHom M N) :=
-  fast_instance% FunLike.monoid
+  fast_instance%
+    DFunLike.coe_injective.monoid DFunLike.coe rfl (fun _ _ => rfl) (fun _ _ => rfl)
 
 /-- `OneHom M N` is a `CommMonoid` if `N` is commutative. -/
 @[to_additive /-- `ZeroHom M N` is an `AddCommMonoid` if `N` is commutative. -/]
 instance OneHom.instCommMonoid [One M] [CommMonoid N] : CommMonoid (OneHom M N) :=
-  fast_instance% FunLike.commMonoid
+  fast_instance%
+    DFunLike.coe_injective.commMonoid DFunLike.coe rfl (fun _ _ => rfl) (fun _ _ => rfl)
 
 /-- `(M →* N)` is a `CommMonoid` if `N` is commutative. -/
 @[to_additive /-- `(M →+ N)` is an `AddCommMonoid` if `N` is commutative. -/]
@@ -81,28 +84,31 @@ instance MonoidHom.instCommMonoid [MulOneClass M] [CommMonoid N] : CommMonoid (M
   fast_instance%
     DFunLike.coe_injective.commMonoid DFunLike.coe rfl (fun _ _ => rfl) (fun _ _ => rfl)
 
-@[to_additive]
-instance OneHom.instZPow [One M] [Group N] : Pow (OneHom M N) ℤ where
+instance ZeroHom.instIntSMul [Zero M] [AddGroup N] : SMul ℤ (ZeroHom M N) where
+  smul a f :=
+    { toFun := a • f
+      map_zero' := by simp [zsmul_zero] }
+
+instance AddMonoidHom.instIntSMul [AddZeroClass M] [AddCommGroup N] : SMul ℤ (M →+ N) where
+  smul a f :=
+    { toFun := a • f
+      map_zero' := by simp [zsmul_zero]
+      map_add' x y := by simp [zsmul_add] }
+
+@[to_additive existing ZeroHom.instIntSMul]
+instance OneHom.instIntPow [One M] [Group N] : Pow (OneHom M N) ℤ where
   pow f n :=
     { toFun := f ^ n
       map_one' := by simp }
 
-@[to_additive]
-instance [One M] [Group N] : IsPowApply ℤ (OneHom M N) where
-
-@[to_additive]
-instance MonoidHom.instZPow [MulOneClass M] [CommGroup N] : Pow (M →* N) ℤ where
+@[to_additive existing AddMonoidHom.instIntSMul]
+instance MonoidHom.instIntPow [MulOneClass M] [CommGroup N] : Pow (M →* N) ℤ where
   pow f n :=
     { toFun := f ^ n
       map_one' := by simp
       map_mul' x y := by simp [mul_zpow] }
 
-@[deprecated smul_apply +typeChanged (since := "2026-11-10")]
-lemma ZeroHom.zsmul_apply [Zero M] [AddGroup N] (f : ZeroHom M N) (z : ℤ) (x : M) :
-    (z • f) x = z • f x :=
-  rfl
-
-@[to_additive existing, deprecated pow_apply +typeChanged (since := "2026-11-10")]
+@[to_additive (attr := simp)]
 lemma OneHom.zpow_apply [One M] [Group N] (f : OneHom M N) (z : ℤ) (x : M) :
     (f ^ z) x = f x ^ z :=
   rfl
@@ -115,12 +121,16 @@ lemma MonoidHom.zpow_apply [MulOneClass M] [CommGroup N] (f : M →* N) (z : ℤ
 /-- If `G` is a group, then so is `OneHom M G`. -/
 @[to_additive /-- If `G` is an additive group, then so is `ZeroHom M G`. -/]
 instance OneHom.instGroup [One M] [Group N] : Group (OneHom M N) :=
-  fast_instance% FunLike.group
+  fast_instance%
+    DFunLike.coe_injective.group DFunLike.coe
+      rfl (fun _ _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
 
 /-- If `G` is a commutative group, then so is `OneHom M G`. -/
 @[to_additive /-- If `G` is an additive commutative group, then so is `ZeroHom M G`. -/]
 instance OneHom.instCommGroup [One M] [CommGroup N] : CommGroup (OneHom M N) :=
-  fast_instance% FunLike.commGroup
+  fast_instance%
+    DFunLike.coe_injective.commGroup DFunLike.coe
+      rfl (fun _ _ => rfl) (fun _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
 
 /-- If `G` is a commutative group, then `M →* G` is a commutative group too. -/
 @[to_additive /-- If `G` is an additive commutative group, then `M →+ G` is an additive commutative
@@ -132,7 +142,7 @@ instance MonoidHom.instCommGroup [MulOneClass M] [CommGroup N] : CommGroup (M �
 
 @[to_additive]
 instance [One M] [MulOneClass N] [IsLeftCancelMul N] : IsLeftCancelMul (OneHom M N) :=
-  FunLike.isLeftCancelMul
+  DFunLike.coe_injective.isLeftCancelMul _ fun _ _ => rfl
 
 @[to_additive]
 instance [MulOneClass M] [CommMonoid N] [IsLeftCancelMul N] : IsLeftCancelMul (M →* N) :=
@@ -140,7 +150,7 @@ instance [MulOneClass M] [CommMonoid N] [IsLeftCancelMul N] : IsLeftCancelMul (M
 
 @[to_additive]
 instance [One M] [MulOneClass N] [IsRightCancelMul N] : IsRightCancelMul (OneHom M N) :=
-  FunLike.isRightCancelMul
+  DFunLike.coe_injective.isRightCancelMul _ fun _ _ => rfl
 
 @[to_additive]
 instance [MulOneClass M] [CommMonoid N] [IsRightCancelMul N] : IsRightCancelMul (M →* N) :=
@@ -155,7 +165,7 @@ instance [MulOneClass M] [CommMonoid N] [IsCancelMul N] : IsCancelMul (M →* N)
 section End
 
 instance AddMonoid.End.instAddCommMonoid [AddCommMonoid M] : AddCommMonoid (AddMonoid.End M) :=
-  inferInstanceAs <| AddCommMonoid (M →+ M)
+  AddMonoidHom.instAddCommMonoid
 
 @[simp]
 theorem AddMonoid.End.zero_apply [AddCommMonoid M] (m : M) : (0 : AddMonoid.End M) m = 0 :=
@@ -166,10 +176,10 @@ theorem AddMonoid.End.one_apply [AddZeroClass M] (m : M) : (1 : AddMonoid.End M)
   rfl
 
 instance AddMonoid.End.instAddCommGroup [AddCommGroup M] : AddCommGroup (AddMonoid.End M) :=
-  inferInstanceAs <| AddCommGroup (M →+ M)
+  AddMonoidHom.instAddCommGroup
 
-instance AddMonoid.End.instIntCast [AddCommGroup M] : IntCast (AddMonoid.End M) where
-  intCast := fun z => z • 1
+instance AddMonoid.End.instIntCast [AddCommGroup M] : IntCast (AddMonoid.End M) :=
+  { intCast := fun z => z • (1 : AddMonoid.End M) }
 
 /-- See also `AddMonoid.End.intCast_def`. -/
 @[simp]

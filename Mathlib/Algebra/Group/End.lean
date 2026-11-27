@@ -20,7 +20,6 @@ This file defines
 * the endomorphism monoid structure on `Monoid.End M := M →* M` and `AddMonoid.End M := M →+ M`
 * the automorphism group structure on `Equiv.Perm α := α ≃ α`
 * the automorphism group structure on `MulAut M := M ≃* M` and `AddAut M := M ≃+ M`.
-* `Equiv.Perm.IsSwap`: `f = swap x y` for `x ≠ y`.
 
 ## Implementation notes
 
@@ -105,15 +104,20 @@ theorem mul_apply (f g : Perm α) (x) : (f * g) x = f (g x) :=
 theorem one_apply (x) : (1 : Perm α) x = x :=
   rfl
 
-@[pull_end, push_end ←]
+@[deprecated symm_apply_apply (since := "2025-08-16")]
+theorem inv_apply_self (f : Perm α) (x) : f⁻¹ (f x) = x :=
+  f.symm_apply_apply x
+
+@[deprecated apply_symm_apply (since := "2025-08-16")]
+theorem apply_inv_self (f : Perm α) (x) : f (f⁻¹ x) = x :=
+  f.apply_symm_apply x
+
 theorem one_def : (1 : Perm α) = Equiv.refl α :=
   rfl
 
-@[pull_end, push_end ←]
 theorem mul_def (f g : Perm α) : f * g = g.trans f :=
   rfl
 
-@[pull_end, push_end ←]
 theorem inv_def (f : Perm α) : f⁻¹ = f.symm :=
   rfl
 
@@ -125,8 +129,7 @@ theorem inv_def (f : Perm α) : f⁻¹ = f.symm :=
 
 @[norm_cast] lemma coe_pow (f : Perm α) (n : ℕ) : ⇑(f ^ n) = f^[n] := rfl
 
-@[pull_end ←, push_end]
-lemma iterate_eq_pow (f : Perm α) (n : ℕ) : f^[n] = ⇑(f ^ n) := rfl
+@[simp] lemma iterate_eq_pow (f : Perm α) (n : ℕ) : f^[n] = ⇑(f ^ n) := rfl
 
 theorem eq_inv_iff_eq {f : Perm α} {x y : α} : x = f⁻¹ y ↔ f x = y :=
   f.eq_symm_apply
@@ -134,92 +137,53 @@ theorem eq_inv_iff_eq {f : Perm α} {x y : α} : x = f⁻¹ y ↔ f x = y :=
 theorem inv_eq_iff_eq {f : Perm α} {x y : α} : f⁻¹ x = y ↔ x = f y :=
   f.symm_apply_eq
 
-section PowApply
-
-variable {f : Perm α}
-
-theorem pow_apply_eq_self_of_apply_eq_self {x : α} (hfx : f x = x) : ∀ n : ℕ, (f ^ n) x = x
-  | 0 => rfl
-  | n + 1 => by rw [pow_succ, mul_apply, hfx, pow_apply_eq_self_of_apply_eq_self hfx n]
-
-theorem zpow_apply_eq_self_of_apply_eq_self {x : α} (hfx : f x = x) : ∀ n : ℤ, (f ^ n) x = x
-  | (n : ℕ) => pow_apply_eq_self_of_apply_eq_self hfx n
-  | Int.negSucc n => by rw [zpow_negSucc, inv_eq_iff_eq, pow_apply_eq_self_of_apply_eq_self hfx]
-
-theorem pow_apply_eq_of_apply_apply_eq_self {x : α} (hffx : f (f x) = x) :
-    ∀ n : ℕ, (f ^ n) x = x ∨ (f ^ n) x = f x
-  | 0 => Or.inl rfl
-  | n + 1 =>
-    (pow_apply_eq_of_apply_apply_eq_self hffx n).elim
-      (fun h => Or.inr (by rw [pow_succ', mul_apply, h]))
-      fun h => Or.inl (by rw [pow_succ', mul_apply, h, hffx])
-
-theorem zpow_apply_eq_of_apply_apply_eq_self {x : α} (hffx : f (f x) = x) :
-    ∀ i : ℤ, (f ^ i) x = x ∨ (f ^ i) x = f x
-  | (n : ℕ) => pow_apply_eq_of_apply_apply_eq_self hffx n
-  | Int.negSucc n => by
-    rw [zpow_negSucc, inv_eq_iff_eq, ← f.injective.eq_iff, ← mul_apply, ← pow_succ', eq_comm,
-      inv_eq_iff_eq, ← mul_apply, ← pow_succ, @eq_comm _ x, or_comm]
-    exact pow_apply_eq_of_apply_apply_eq_self hffx _
-
-@[simp]
-theorem apply_pow_apply_eq_iff (f : Perm α) (n : ℕ) {x : α} :
-    f ((f ^ n) x) = (f ^ n) x ↔ f x = x := by
-  rw [← mul_apply, Commute.self_pow f, mul_apply, apply_eq_iff_eq]
-
-@[simp]
-theorem apply_zpow_apply_eq_iff (f : Perm α) (n : ℤ) {x : α} :
-    f ((f ^ n) x) = (f ^ n) x ↔ f x = x := by
-  rw [← mul_apply, Commute.self_zpow f, mul_apply, apply_eq_iff_eq]
-
 theorem zpow_apply_comm {α : Type*} (σ : Perm α) (m n : ℤ) {x : α} :
     (σ ^ m) ((σ ^ n) x) = (σ ^ n) ((σ ^ m) x) := by
   rw [← Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply, zpow_mul_comm]
-
-end PowApply
 
 /-! Lemmas about mixing `Perm` with `Equiv`. Because we have multiple ways to express
 `Equiv.refl`, `Equiv.symm`, and `Equiv.trans`, we want simp lemmas for every combination.
 The assumption made here is that if you're using the group structure, you want to preserve it after
 simp. -/
 
-@[deprecated "use `pull_end` simpset instead" (since := "2026-05-13")]
+
+@[simp]
 theorem trans_one {α : Sort*} {β : Type*} (e : α ≃ β) : e.trans (1 : Perm β) = e :=
   Equiv.trans_refl e
 
-@[deprecated "use `pull_end` simpset instead" (since := "2026-05-13")]
+@[simp]
 theorem mul_refl (e : Perm α) : e * Equiv.refl α = e :=
   Equiv.trans_refl e
 
-@[deprecated "use `pull_end` simpset instead" (since := "2026-05-13")]
+@[simp]
 theorem one_symm : (1 : Perm α).symm = 1 :=
   rfl
 
-@[deprecated "use `pull_end` simpset instead" (since := "2026-05-13")]
+@[simp]
 theorem refl_inv : (Equiv.refl α : Perm α)⁻¹ = 1 :=
   rfl
 
-@[deprecated "use `pull_end` simpset instead" (since := "2026-05-13")]
+@[simp]
 theorem one_trans {α : Type*} {β : Sort*} (e : α ≃ β) : (1 : Perm α).trans e = e :=
   rfl
 
-@[deprecated "use `pull_end` simpset instead" (since := "2026-05-13")]
+@[simp]
 theorem refl_mul (e : Perm α) : Equiv.refl α * e = e :=
   rfl
 
-@[deprecated "use `pull_end` simpset instead" (since := "2026-05-13")]
+@[simp]
 theorem inv_trans_self (e : Perm α) : e⁻¹.trans e = 1 :=
   Equiv.symm_trans_self e
 
-@[deprecated "use `pull_end` simpset instead" (since := "2026-05-13")]
+@[simp]
 theorem mul_symm (e : Perm α) : e * e.symm = 1 :=
   Equiv.symm_trans_self e
 
-@[deprecated "use `pull_end` simpset instead" (since := "2026-05-13")]
+@[simp]
 theorem self_trans_inv (e : Perm α) : e.trans e⁻¹ = 1 :=
   Equiv.self_trans_symm e
 
-@[deprecated "use `pull_end` simpset instead" (since := "2026-05-13")]
+@[simp]
 theorem symm_mul (e : Perm α) : e.symm * e = 1 :=
   Equiv.self_trans_symm e
 
@@ -254,8 +218,8 @@ theorem sumCongrHom_injective {α β : Type*} : Function.Injective (sumCongrHom 
   rintro ⟨⟩ ⟨⟩ h
   rw [Prod.mk_inj]
   constructor <;> ext i
-  · simpa using congr($h (Sum.inl i))
-  · simpa using congr($h (Sum.inr i))
+  · simpa using Equiv.congr_fun h (Sum.inl i)
+  · simpa using Equiv.congr_fun h (Sum.inr i)
 
 @[simp]
 theorem sumCongr_swap_one {α β : Type*} [DecidableEq α] [DecidableEq β] (i j : α) :
@@ -299,7 +263,7 @@ theorem sigmaCongrRightHom_injective {α : Type*} {β : α → Type*} :
     Function.Injective (sigmaCongrRightHom β) := by
   intro x y h
   ext a b
-  simpa using congr($h ⟨a, b⟩)
+  simpa using Equiv.congr_fun h ⟨a, b⟩
 
 /-- `Equiv.Perm.subtypeCongr` as a `MonoidHom`. -/
 @[simps]
@@ -313,13 +277,15 @@ theorem subtypeCongrHom_injective (p : α → Prop) [DecidablePred p] :
     Function.Injective (subtypeCongrHom p) := by
   rintro ⟨⟩ ⟨⟩ h
   rw [Prod.mk_inj]
-  constructor <;> ext i <;> simpa using congr($h i)
+  constructor <;> ext i <;> simpa using Equiv.congr_fun h i
 
 /-- If `e` is also a permutation, we can write `permCongr`
 completely in terms of the group structure. -/
 @[simp]
 theorem _root_.Equiv.permCongr_eq_mul (e p : Perm α) : e.permCongr p = e * p * e⁻¹ :=
   rfl
+
+@[deprecated (since := "2025-08-29")] alias permCongr_eq_mul := Equiv.permCongr_eq_mul
 
 @[simp]
 lemma _root_.Equiv.permCongr_mul (e : α ≃ β) (p q : Perm α) :
@@ -332,6 +298,8 @@ def _root_.Equiv.permCongrHom (e : α ≃ β) : Perm α ≃* Perm β where
 
 attribute [inherit_doc Equiv.permCongr] Equiv.permCongrHom
 extend_docs Equiv.permCongrHom after "This is `Equiv.permCongr` as a `MulEquiv`."
+
+@[deprecated (since := "2025-08-23")] alias permCongrHom := Equiv.permCongrHom
 
 @[simp]
 theorem _root_.Equiv.permCongrHom_symm (e : α ≃ β) :
@@ -405,14 +373,14 @@ variable {p : α → Prop} {f : Perm α}
 /-- If the permutation `f` fixes the subtype `{x // p x}`, then this returns the permutation
   on `{x // p x}` induced by `f`. -/
 def subtypePerm (f : Perm α) (h : ∀ x, p (f x) ↔ p x) : Perm { x // p x } where
-  toFun := fun x => ⟨f x, (h _).2 x.property⟩
-  invFun := fun x => ⟨f⁻¹ x, (h (f⁻¹ x)).1 <| by simpa using x.property⟩
+  toFun := fun x => ⟨f x, (h _).2 x.2⟩
+  invFun := fun x => ⟨f⁻¹ x, (h (f⁻¹ x)).1 <| by simpa using x.2⟩
   left_inv _ := by simp
   right_inv _ := by simp
 
 @[simp]
 theorem subtypePerm_apply (f : Perm α) (h : ∀ x, p (f x) ↔ p x) (x : { x // p x }) :
-    subtypePerm f h x = ⟨f x, (h _).2 x.property⟩ :=
+    subtypePerm f h x = ⟨f x, (h _).2 x.2⟩ :=
   rfl
 
 @[simp]
@@ -449,7 +417,6 @@ private theorem pow_aux (hf : ∀ x, p (f x) ↔ p x) : ∀ {n : ℕ} (x), p ((f
   | 0, _ => Iff.rfl
   | _ + 1, _ => (pow_aux hf (f _)).trans (hf _)
 
-set_option backward.isDefEq.respectTransparency false in
 set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 @[simp]
@@ -506,7 +473,7 @@ theorem ofSubtype_apply_of_not_mem (f : Perm (Subtype p)) (ha : ¬p a) : ofSubty
 theorem ofSubtype_apply_mem_iff_mem (f : Perm (Subtype p)) (x : α) :
     p ((ofSubtype f : α → α) x) ↔ p x :=
   if h : p x then by
-    simpa only [h, iff_true, MonoidHom.coe_mk, ofSubtype_apply_of_mem f h] using (f ⟨x, h⟩).property
+    simpa only [h, iff_true, MonoidHom.coe_mk, ofSubtype_apply_of_mem f h] using (f ⟨x, h⟩).2
   else by simp [h, ofSubtype_apply_of_not_mem f h]
 
 theorem ofSubtype_injective : Function.Injective (ofSubtype : Perm (Subtype p) → Perm α) := by
@@ -546,11 +513,11 @@ protected def subtypeEquivSubtypePerm (p : α → Prop) [DecidablePred p] :
     Subtype.ext ((Equiv.Perm.ofSubtype_subtypePerm _) fun a => Not.decidable_imp_symm <| f.prop a)
 
 theorem subtypeEquivSubtypePerm_apply_of_mem (f : Perm (Subtype p)) (h : p a) :
-    (Perm.subtypeEquivSubtypePerm p f).val a = f ⟨a, h⟩ :=
+    (Perm.subtypeEquivSubtypePerm p f).1 a = f ⟨a, h⟩ :=
   f.ofSubtype_apply_of_mem h
 
 theorem subtypeEquivSubtypePerm_apply_of_not_mem (f : Perm (Subtype p)) (h : ¬p a) :
-    ((Perm.subtypeEquivSubtypePerm p) f).val a = a :=
+    ((Perm.subtypeEquivSubtypePerm p) f).1 a = a :=
   f.ofSubtype_apply_of_not_mem h
 
 end Subtype
@@ -622,34 +589,6 @@ theorem swap_mul_swap_mul_swap {x y z : α} (hxy : x ≠ y) (hxz : x ≠ z) :
 
 end Swap
 
-namespace Perm
-
-variable [DecidableEq α]
-
-/-- `f.IsSwap` indicates that the permutation `f` is a transposition of two elements. -/
-def IsSwap (f : Perm α) : Prop :=
-  ∃ x y, x ≠ y ∧ f = swap x y
-
-@[simp]
-theorem ofSubtype_swap_eq {p : α → Prop} [DecidablePred p] (x y : Subtype p) :
-    ofSubtype (Equiv.swap x y) = Equiv.swap ↑x ↑y := by
-  grind [ofSubtype_apply_of_mem, ofSubtype_apply_of_not_mem]
-
-theorem IsSwap.of_subtype_isSwap {p : α → Prop} [DecidablePred p] {f : Perm (Subtype p)}
-    (h : f.IsSwap) : (ofSubtype f).IsSwap :=
-  let ⟨⟨x, hx⟩, ⟨y, hy⟩, hxy⟩ := h
-  ⟨x, y, by
-    simp only [Ne, Subtype.ext_iff] at hxy
-    exact hxy.1, by
-    rw [hxy.2, ofSubtype_swap_eq]⟩
-
-theorem ne_and_ne_of_swap_mul_apply_ne_self {f : Perm α} {x y : α} (hy : (swap x (f x) * f) y ≠ y) :
-    f y ≠ y ∧ y ≠ x := by
-  simp only [swap_apply_def, mul_apply, f.injective.eq_iff] at *
-  grind
-
-end Perm
-
 section Group
 variable [Group α] (a b : α)
 
@@ -703,16 +642,9 @@ namespace MulAut
 
 variable (M) [Mul M]
 
-/-- If `M` is a type with multiplicative, then multiplicative automorphisms of `M` have the
-structure of a group. -/
-@[to_additive /-- If `M` is a type with addition, then additive automorphisms of `M` have the
-structure of a group.
-
-We give `AddAut M` the structure of an additive group rather than a multiplicative group to help
-with `to_additive` translation. Without this, any proof in group theory making use of the
-conjugation action `G →* MulAut G` would be impossible to `to_additive`-ize because a correct
-additivization would require inserting `Additive` around `AddAut G` and dealing with these extra
-`Additive`s in the proof, but `to_additive` is unable to do this automatically. -/]
+/-- The group operation on multiplicative automorphisms is defined by `g h => MulEquiv.trans h g`.
+This means that multiplication agrees with composition, `(g*h)(x) = g (h x)`.
+-/
 instance : Group (MulAut M) where
   mul g h := MulEquiv.trans h g
   one := MulEquiv.refl _
@@ -722,56 +654,50 @@ instance : Group (MulAut M) where
   mul_one _ := rfl
   inv_mul_cancel := MulEquiv.self_trans_symm
 
-@[to_additive]
 instance : Inhabited (MulAut M) :=
   ⟨1⟩
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem coe_mul (e₁ e₂ : MulAut M) : ⇑(e₁ * e₂) = e₁ ∘ e₂ :=
   rfl
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem coe_one : ⇑(1 : MulAut M) = id :=
   rfl
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem coe_inv (e : MulAut M) : ⇑e⁻¹ = e.symm := rfl
 
-@[to_additive]
 theorem mul_def (e₁ e₂ : MulAut M) : e₁ * e₂ = e₂.trans e₁ :=
   rfl
 
-@[to_additive]
 theorem one_def : (1 : MulAut M) = MulEquiv.refl _ :=
   rfl
 
-@[to_additive]
 theorem inv_def (e₁ : MulAut M) : e₁⁻¹ = e₁.symm :=
   rfl
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem inv_symm (e : MulAut M) : e⁻¹.symm = e := rfl
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem symm_inv (e : MulAut M) : (e.symm)⁻¹ = e := rfl
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem inv_apply (e : MulAut M) (m : M) : e⁻¹ m = e.symm m := by
   rw [inv_def]
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem mul_apply (e₁ e₂ : MulAut M) (m : M) : (e₁ * e₂) m = e₁ (e₂ m) :=
   rfl
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem one_apply (m : M) : (1 : MulAut M) m = m :=
   rfl
 
-@[to_additive]
 theorem apply_inv_self (e : MulAut M) (m : M) : e (e⁻¹ m) = m :=
   MulEquiv.apply_symm_apply _ _
 
-@[to_additive]
 theorem inv_apply_self (e : MulAut M) (m : M) : e⁻¹ (e m) = m :=
   MulEquiv.apply_symm_apply _ _
 
@@ -785,32 +711,32 @@ def toPerm : MulAut M →* Equiv.Perm M where
 mapping multiplication in `G` into multiplication in the automorphism group `MulAut G`.
 See also the type `ConjAct G` for any group `G`, which has a `MulAction (ConjAct G) G` instance
 where `conj G` acts on `G` by conjugation. -/
-@[to_additive /-- Group conjugation, `AddAut.addConj g h = g + h + -g`, as an additive homomorphism
-mapping addition in `G` into addition in the additive automorphism group `AddAut G`. -/]
 def conj [Group G] : G →* MulAut G where
   toFun g :=
-    { toFun h := g * h * g⁻¹
-      invFun h := g⁻¹ * h * g
-      left_inv _ := by simp [mul_assoc]
-      right_inv _ := by simp [mul_assoc]
-      map_mul' := by simp [mul_assoc] }
-  map_mul' _ _ := by ext; simp [mul_assoc]
-  map_one' := by ext; simp
+    { toFun := fun h => g * h * g⁻¹
+      invFun := fun h => g⁻¹ * h * g
+      left_inv := fun _ => by simp only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel, mul_one]
+      right_inv := fun _ => by simp only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
+      map_mul' := by simp only [mul_assoc, inv_mul_cancel_left, forall_const] }
+  map_mul' g₁ g₂ := by
+    ext h
+    change g₁ * g₂ * h * (g₁ * g₂)⁻¹ = g₁ * (g₂ * h * g₂⁻¹) * g₁⁻¹
+    simp only [mul_assoc, mul_inv_rev]
+  map_one' := by ext; simp only [one_mul, inv_one, mul_one, one_apply]; rfl
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem conj_apply [Group G] (g h : G) : conj g h = g * h * g⁻¹ :=
   rfl
 
-@[to_additive (attr := simp)]
+@[simp]
 theorem conj_symm_apply [Group G] (g h : G) : (conj g).symm h = g⁻¹ * h * g :=
   rfl
 
-@[to_additive]
 theorem conj_inv_apply [Group G] (g h : G) : (conj g)⁻¹ h = g⁻¹ * h * g :=
   rfl
 
 /-- Isomorphic groups have isomorphic automorphism groups. -/
-@[to_additive (attr := simps) /-- Isomorphic groups have isomorphic automorphism groups. -/]
+@[simps]
 def congr [Group G] {H : Type*} [Group H] (ϕ : G ≃* H) :
     MulAut G ≃* MulAut H where
   toFun f := ϕ.symm.trans (f.trans ϕ)
@@ -825,34 +751,116 @@ namespace AddAut
 
 variable (A) [Add A]
 
-@[deprecated (since := "2026-05-26")] alias coe_mul := coe_add
-@[deprecated (since := "2026-05-26")] alias coe_one := coe_zero
-@[deprecated (since := "2026-05-26")] alias coe_inv := coe_neg
-@[deprecated (since := "2026-05-26")] alias mul_def := add_def
-@[deprecated (since := "2026-05-26")] alias one_def := zero_def
-@[deprecated (since := "2026-05-26")] alias inv_def := neg_def
-@[deprecated (since := "2026-05-26")] alias mul_apply := add_apply
-@[deprecated (since := "2026-05-26")] alias one_apply := zero_apply
-@[deprecated (since := "2026-05-26")] alias inv_symm := neg_symm
-@[deprecated (since := "2026-05-26")] alias symm_inv := symm_neg
-@[deprecated (since := "2026-05-26")] alias inv_apply := neg_apply
-@[deprecated (since := "2026-05-26")] alias inv_apply_self := neg_apply_self
-@[deprecated (since := "2026-05-26")] alias apply_inv_self := apply_neg_self
+/-- The group operation on additive automorphisms is defined by `g h => AddEquiv.trans h g`.
+This means that multiplication agrees with composition, `(g*h)(x) = g (h x)`.
+-/
+instance : Group (AddAut A) where
+  mul g h := AddEquiv.trans h g
+  one := AddEquiv.refl _
+  inv := AddEquiv.symm
+  mul_assoc _ _ _ := rfl
+  one_mul _ := rfl
+  mul_one _ := rfl
+  inv_mul_cancel := AddEquiv.self_trans_symm
+
+instance : Inhabited (AddAut A) :=
+  ⟨1⟩
+
+@[simp]
+theorem coe_mul (e₁ e₂ : AddAut A) : ⇑(e₁ * e₂) = e₁ ∘ e₂ :=
+  rfl
+
+@[simp]
+theorem coe_one : ⇑(1 : AddAut A) = id :=
+  rfl
+
+@[simp]
+theorem coe_inv (e : AddAut A) : ⇑e⁻¹ = e.symm := rfl
+
+theorem mul_def (e₁ e₂ : AddAut A) : e₁ * e₂ = e₂.trans e₁ :=
+  rfl
+
+theorem one_def : (1 : AddAut A) = AddEquiv.refl _ :=
+  rfl
+
+theorem inv_def (e₁ : AddAut A) : e₁⁻¹ = e₁.symm :=
+  rfl
+
+@[simp]
+theorem mul_apply (e₁ e₂ : AddAut A) (a : A) : (e₁ * e₂) a = e₁ (e₂ a) :=
+  rfl
+
+@[simp]
+theorem one_apply (a : A) : (1 : AddAut A) a = a :=
+  rfl
+
+@[simp]
+theorem inv_symm (e : AddAut A) : e⁻¹.symm = e := rfl
+
+@[simp]
+theorem symm_inv (e : AddAut A) : e.symm⁻¹ = e := rfl
+
+@[simp]
+theorem inv_apply (e : AddAut A) (a : A) : e⁻¹ a = e.symm a := rfl
+
+theorem inv_apply_self (e : AddAut A) (a : A) : e⁻¹ (e a) = a :=
+  AddEquiv.apply_symm_apply _ _
+
+theorem apply_inv_self (e : AddAut A) (a : A) : e (e⁻¹ a) = a :=
+  AddEquiv.apply_symm_apply _ _
 
 /-- Monoid hom from the group of multiplicative automorphisms to the group of permutations. -/
-def toPerm : AddAut A →+ Additive (Equiv.Perm A) where
+def toPerm : AddAut A →* Equiv.Perm A where
   toFun := AddEquiv.toEquiv
-  map_zero' := rfl
-  map_add' _ _ := rfl
+  map_one' := rfl
+  map_mul' _ _ := rfl
 
-@[deprecated (since := "2026-05-26")] alias conj := addConj
-@[deprecated (since := "2026-05-26")] alias conj_apply := addConj_apply
-@[deprecated (since := "2026-05-26")] alias conj_symm_apply := addConj_symm_apply
-@[deprecated (since := "2026-05-26")] alias conj_inv_apply := addConj_neg_apply
+/-- Additive group conjugation, `AddAut.conj g h = g + h - g`, as an additive monoid
+homomorphism mapping addition in `G` into multiplication in the automorphism group `AddAut G`
+(written additively in order to define the map). -/
+def conj [AddGroup G] : G →+ Additive (AddAut G) where
+  toFun g :=
+    @Additive.ofMul (AddAut G)
+      { toFun := fun h => g + h + -g
+        -- this definition is chosen to match `MulAut.conj`
+        invFun := fun h => -g + h + g
+        left_inv := fun _ => by
+          simp only [add_assoc, neg_add_cancel_left, neg_add_cancel, add_zero]
+        right_inv := fun _ => by
+          simp only [add_assoc, add_neg_cancel_left, add_neg_cancel, add_zero]
+        map_add' := by simp only [add_assoc, neg_add_cancel_left, forall_const] }
+  map_add' g₁ g₂ := by
+    apply Additive.toMul.injective; ext h
+    change g₁ + g₂ + h + -(g₁ + g₂) = g₁ + (g₂ + h + -g₂) + -g₁
+    simp only [add_assoc, neg_add_rev]
+  map_zero' := by
+    apply Additive.toMul.injective; ext
+    simp only [zero_add, neg_zero, add_zero, toMul_ofMul, toMul_zero, one_apply]
+    rfl
 
-@[deprecated "use `addConj_neg_apply` instead" (since := "2026-05-26")]
-theorem neg_conj_apply [AddGroup G] (g h : G) : (-addConj g) h = -g + h + g := by
+@[simp]
+theorem conj_apply [AddGroup G] (g h : G) : (conj g).toMul h = g + h + -g :=
+  rfl
+
+@[simp]
+theorem conj_symm_apply [AddGroup G] (g h : G) : (conj g).toMul.symm h = -g + h + g :=
+  rfl
+
+theorem conj_inv_apply [AddGroup G] (g h : G) : (conj g).toMul⁻¹ h = -g + h + g :=
+  rfl
+
+theorem neg_conj_apply [AddGroup G] (g h : G) : (-conj g).toMul h = -g + h + g := by
   simp
+
+/-- Isomorphic additive groups have isomorphic automorphism groups. -/
+@[simps]
+def congr [AddGroup G] {H : Type*} [AddGroup H] (ϕ : G ≃+ H) :
+    AddAut G ≃* AddAut H where
+  toFun f := ϕ.symm.trans (f.trans ϕ)
+  invFun f := ϕ.trans (f.trans ϕ.symm)
+  left_inv _ := by simp [DFunLike.ext_iff]
+  right_inv _ := by simp [DFunLike.ext_iff]
+  map_mul' := by simp [DFunLike.ext_iff]
 
 end AddAut
 
@@ -860,10 +868,10 @@ variable (G)
 
 /-- `Multiplicative G` and `G` have isomorphic automorphism groups. -/
 @[simps!]
-def MulAutMultiplicative [AddGroup G] : MulAut (Multiplicative G) ≃* Multiplicative (AddAut G) :=
+def MulAutMultiplicative [AddGroup G] : MulAut (Multiplicative G) ≃* AddAut G :=
   { AddEquiv.toMultiplicative.symm with map_mul' := fun _ _ ↦ rfl }
 
 /-- `Additive G` and `G` have isomorphic automorphism groups. -/
 @[simps!]
-def AddAutAdditive [Group G] : AddAut (Additive G) ≃+ Additive (MulAut G) :=
-  { MulEquiv.toAdditive.symm with map_add' := fun _ _ ↦ rfl }
+def AddAutAdditive [Group G] : AddAut (Additive G) ≃* MulAut G :=
+  { MulEquiv.toAdditive.symm with map_mul' := fun _ _ ↦ rfl }

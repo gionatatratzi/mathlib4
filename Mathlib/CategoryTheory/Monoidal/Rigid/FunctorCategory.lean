@@ -5,11 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 
 /-!
 # Functors from a groupoid into a right/left rigid category form a right/left rigid category.
@@ -17,7 +14,7 @@ set_option doc.verso.suggestions false
 (Using the pointwise monoidal structure on the functor category.)
 -/
 
-public section
+@[expose] public section
 
 
 noncomputable section

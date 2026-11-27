@@ -5,13 +5,10 @@ Authors: Johannes Hölzl, Kenny Lau
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Action.Pi
+public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Data.DFinsupp.Defs
-
-import Mathlib.Algebra.Module.LinearMap.Defs
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Group actions on `DFinsupp`
@@ -25,7 +22,7 @@ set_option doc.verso.suggestions false
 
 universe u u₁ u₂ v v₁ v₂ v₃ w x y l
 
-variable {ι : Type u} {γ : Type w} {β : ι → Type v}
+variable {ι : Type u} {γ : Type w} {β : ι → Type v} {β₁ : ι → Type v₁} {β₂ : ι → Type v₂}
 
 namespace DFinsupp
 
@@ -71,7 +68,7 @@ instance distribMulAction [Monoid γ] [∀ i, AddMonoid (β i)] [∀ i, DistribM
 each coordinate. -/
 instance module [Semiring γ] [∀ i, AddCommMonoid (β i)] [∀ i, Module γ (β i)] :
     Module γ (Π₀ i, β i) :=
-  { (inferInstance : DistribMulAction γ (Π₀ i, β i)) with
+  { inferInstanceAs (DistribMulAction γ (Π₀ i, β i)) with
     zero_smul := fun c => ext fun i => by simp only [smul_apply, zero_smul, zero_apply]
     add_smul := fun c x y => ext fun i => by simp only [add_apply, smul_apply, add_smul] }
 
@@ -158,6 +155,8 @@ theorem support_smul {γ : Type w} [∀ i, Zero (β i)] [∀ i, SMulZeroClass γ
 end DecidableEq
 
 section Equiv
+
+open Finset
 
 variable {κ : Type*}
 

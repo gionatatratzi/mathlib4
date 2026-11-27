@@ -22,6 +22,7 @@ The type of morphisms between `X` and `Y` in `InducedCategory D F` is
 not definitionally equal to `F X ⟶ F Y`. Instead, this type is made
 a `1`-field structure. Use `InducedCategory.homMk` to construct
 morphisms in induced categories.
+
 -/
 
 @[expose] public section
@@ -41,7 +42,7 @@ variable (F : C → D)
 which provides a category structure so that the morphisms `X ⟶ Y` are the morphisms
 in `D` from `F X` to `F Y`.
 -/
-@[nolint unusedArguments, implicit_reducible]
+@[nolint unusedArguments]
 def InducedCategory (_F : C → D) : Type u₁ :=
   C
 
@@ -96,7 +97,7 @@ end InducedCategory
 /-- The forgetful functor from an induced category to the original category,
 forgetting the extra data.
 -/
-@[simps, implicit_reducible]
+@[simps]
 def inducedFunctor : InducedCategory D F ⥤ D where
   obj := F
   map f := f.hom

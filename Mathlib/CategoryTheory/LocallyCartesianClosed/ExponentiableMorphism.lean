@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.LocallyCartesianClosed.ChosenPullbacksAlong
 
 We define an exponentiable morphism `f : I ⟶ J` to be a morphism with a functorial choice of
 pullbacks, given by `ChosenPullbacksAlong f`, together with a right adjoint to
-the pullback functor `ChosenPullbacksAlong.pullback f : Over J ⥤ Over I`. We call this right adjoint
+the pullback functor `ChosenPullbacksAlong.pulback f : Over J ⥤ Over I`. We call this right adjoint
 the pushforward functor along `f`.
 
 ## Main results
@@ -23,6 +23,7 @@ the pushforward functor along `f`.
 ### TODO
 
 - Any pullback of an exponentiable morphism is exponentiable.
+
 -/
 
 @[expose] public section
@@ -31,7 +32,7 @@ universe v u
 
 namespace CategoryTheory
 
-open Category MonoidalCategory CategoryTheory.Functor Adjunction
+open Category MonoidalCategory Functor Adjunction
 
 open ChosenPullbacksAlong
 
@@ -133,24 +134,25 @@ theorem pushforward_curry_uncurry {X : Over I} {A : Over J} (v : A ⟶ (pushforw
     pushforwardCurry (pushforwardUncurry v) = v :=
   pullbackPushforwardAdj f |>.homEquiv A X |>.right_inv v
 
-instance : ChosenPullbacksAlong (Over.mk f).hom :=
-  inferInstanceAs <| ChosenPullbacksAlong f
+instance : ChosenPullbacksAlong (Over.mk f).hom := by
+  dsimp only [Over.mk_hom]
+  infer_instance
 
-instance OverMkHom : ExponentiableMorphism (Over.mk f).hom :=
-  inferInstanceAs <| ExponentiableMorphism f
+instance OverMkHom : ExponentiableMorphism (Over.mk f).hom := by
+  dsimp only [Over.mk_hom]
+  infer_instance
 
 end
 
 section
 
 /-- The identity morphisms `𝟙 _` are exponentiable. -/
-@[instance_reducible]
 def id (I : C) [ChosenPullbacksAlong (𝟙 I)] : ExponentiableMorphism (𝟙 I) :=
   ⟨𝟭 _, ofNatIsoLeft (F := 𝟭 _) Adjunction.id (pullbackId I).symm⟩
 
 theorem id_pushforward (I : C) [ChosenPullbacksAlong (𝟙 I)] :
     (id I).pushforward = 𝟭 (Over I) := by
-  dsimp +instances only [id]
+  dsimp only [id]
 
 /-- Any pushforward of the identity morphism is naturally isomorphic to the identity functor. -/
 def pushforwardId (I : C) [ChosenPullbacksAlong (𝟙 I)] [ExponentiableMorphism (𝟙 I)] :
@@ -173,7 +175,6 @@ theorem pushforwardId_hom_counit (I : C) [ChosenPullbacksAlong (𝟙 I)]
   rw [pushforwardId, Adjunction.rightAdjointUniq_hom_counit]
 
 /-- The composition of exponentiable morphisms is exponentiable. -/
-@[instance_reducible]
 def comp {I J K : C} (f : I ⟶ J) (g : J ⟶ K)
     [ChosenPullbacksAlong f] [ChosenPullbacksAlong g] [ChosenPullbacksAlong (f ≫ g)]
     [ExponentiableMorphism f] [ExponentiableMorphism g] :
@@ -186,7 +187,7 @@ theorem comp_pushforward {I J K : C} (f : I ⟶ J) (g : J ⟶ K)
     [ChosenPullbacksAlong f] [ChosenPullbacksAlong g] [ChosenPullbacksAlong (f ≫ g)]
     [ExponentiableMorphism f] [ExponentiableMorphism g] :
     (comp f g).pushforward = pushforward f ⋙ pushforward g := by
-  dsimp +instances only [comp]
+  dsimp only [comp]
 
 /-- The natural isomorphism between pushforward of the composition and the composition of
 pushforward functors. -/

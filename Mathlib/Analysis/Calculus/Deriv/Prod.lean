@@ -6,8 +6,7 @@ Authors: Gabriel Ebner, Yury Kudryashov, Eric Wieser
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-
-import Mathlib.Analysis.Calculus.FDeriv.Prod
+public import Mathlib.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Derivatives of functions taking values in product types
@@ -18,7 +17,7 @@ In this file we prove lemmas about derivatives of functions `f : 𝕜 → E × F
 For a more detailed overview of one-dimensional derivatives in mathlib, see the module docstring of
 `Mathlib/Analysis/Calculus/Deriv/Basic.lean`.
 
-## Tags
+## Keywords
 
 derivative
 -/
@@ -27,11 +26,11 @@ public section
 
 universe u v w
 
-open Filter Set
+open Topology Filter Asymptotics Set
 
 variable {𝕜 : Type u} [NontriviallyNormedField 𝕜]
 variable {F : Type v} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-variable {f₁ : 𝕜 → F} {f₁' : F} {x : 𝕜} {s : Set 𝕜} {L : Filter (𝕜 × 𝕜)}
+variable {f₁ : 𝕜 → F} {f₁' : F} {x : 𝕜} {s : Set 𝕜} {L : Filter 𝕜}
 
 section CartesianProduct
 
@@ -41,21 +40,21 @@ section CartesianProduct
 variable {G : Type w} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
 variable {f₂ : 𝕜 → G} {f₂' : G}
 
-theorem HasDerivAtFilter.prodMk (hf₁ : HasDerivAtFilter f₁ f₁' L)
-    (hf₂ : HasDerivAtFilter f₂ f₂' L) : HasDerivAtFilter (fun x => (f₁ x, f₂ x)) (f₁', f₂') L :=
-  HasFDerivAtFilter.prodMk hf₁ hf₂
+nonrec theorem HasDerivAtFilter.prodMk (hf₁ : HasDerivAtFilter f₁ f₁' x L)
+    (hf₂ : HasDerivAtFilter f₂ f₂' x L) : HasDerivAtFilter (fun x => (f₁ x, f₂ x)) (f₁', f₂') x L :=
+  hf₁.prodMk hf₂
 
-theorem HasDerivWithinAt.prodMk (hf₁ : HasDerivWithinAt f₁ f₁' s x)
+nonrec theorem HasDerivWithinAt.prodMk (hf₁ : HasDerivWithinAt f₁ f₁' s x)
     (hf₂ : HasDerivWithinAt f₂ f₂' s x) : HasDerivWithinAt (fun x => (f₁ x, f₂ x)) (f₁', f₂') s x :=
-  HasDerivAtFilter.prodMk hf₁ hf₂
+  hf₁.prodMk hf₂
 
-theorem HasDerivAt.prodMk (hf₁ : HasDerivAt f₁ f₁' x) (hf₂ : HasDerivAt f₂ f₂' x) :
+nonrec theorem HasDerivAt.prodMk (hf₁ : HasDerivAt f₁ f₁' x) (hf₂ : HasDerivAt f₂ f₂' x) :
     HasDerivAt (fun x => (f₁ x, f₂ x)) (f₁', f₂') x :=
-  HasDerivAtFilter.prodMk hf₁ hf₂
+  hf₁.prodMk hf₂
 
-theorem HasStrictDerivAt.prodMk (hf₁ : HasStrictDerivAt f₁ f₁' x)
+nonrec theorem HasStrictDerivAt.prodMk (hf₁ : HasStrictDerivAt f₁ f₁' x)
     (hf₂ : HasStrictDerivAt f₂ f₂' x) : HasStrictDerivAt (fun x => (f₁ x, f₂ x)) (f₁', f₂') x :=
-  HasDerivAtFilter.prodMk hf₁ hf₂
+  hf₁.prodMk hf₂
 
 end CartesianProduct
 
@@ -63,18 +62,18 @@ section Pi
 
 /-! ### Derivatives of functions `f : 𝕜 → Π i, E i` -/
 
-variable {ι : Type*} {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)]
+variable {ι : Type*} [Finite ι] {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)]
   [∀ i, NormedSpace 𝕜 (E' i)] {φ : 𝕜 → ∀ i, E' i} {φ' : ∀ i, E' i}
-
-@[simp]
-theorem hasDerivAtFilter_pi :
-    HasDerivAtFilter φ φ' L ↔ ∀ i, HasDerivAtFilter (fun x => φ x i) (φ' i) L :=
-  hasFDerivAtFilter_pi'
 
 @[simp]
 theorem hasStrictDerivAt_pi :
     HasStrictDerivAt φ φ' x ↔ ∀ i, HasStrictDerivAt (fun x => φ x i) (φ' i) x :=
-  hasDerivAtFilter_pi
+  hasStrictFDerivAt_pi'
+
+@[simp]
+theorem hasDerivAtFilter_pi :
+    HasDerivAtFilter φ φ' x L ↔ ∀ i, HasDerivAtFilter (fun x => φ x i) (φ' i) x L :=
+  hasFDerivAtFilter_pi'
 
 theorem hasDerivAt_pi : HasDerivAt φ φ' x ↔ ∀ i, HasDerivAt (fun x => φ x i) (φ' i) x :=
   hasDerivAtFilter_pi
@@ -85,19 +84,15 @@ theorem hasDerivWithinAt_pi :
 
 theorem derivWithin_pi (h : ∀ i, DifferentiableWithinAt 𝕜 (fun x => φ x i) s x) :
     derivWithin φ s x = fun i => derivWithin (fun x => φ x i) s x := by
+  have := Fintype.ofFinite ι
   by_cases hsx : UniqueDiffWithinAt 𝕜 s x
-  · rw [derivWithin, fderivWithin_pi h hsx]
-    simp [derivWithin]
-    -- TODO: restore exact (hasDerivWithinAt_pi.2 fun i => (h i).hasDerivWithinAt).derivWithin hsx
-  · rw [uniqueDiffWithinAt_iff_accPt] at hsx
-    simp [derivWithin, fderivWithin_zero_of_not_accPt hsx, Pi.zero_def]
-    -- TODO: restore simp only [derivWithin_zero_of_not_uniqueDiffWithinAt hsx, Pi.zero_def]
+  · exact (hasDerivWithinAt_pi.2 fun i => (h i).hasDerivWithinAt).derivWithin hsx
+  · simp only [derivWithin_zero_of_not_uniqueDiffWithinAt hsx, Pi.zero_def]
 
 theorem deriv_pi (h : ∀ i, DifferentiableAt 𝕜 (fun x => φ x i) x) :
-    deriv φ x = fun i => deriv (fun x => φ x i) x := by
-  -- TODO: restore (hasDerivAt_pi.2 fun i => (h i).hasDerivAt).deriv
-  simp only [deriv, fderiv_pi h]
-  simp
+    deriv φ x = fun i => deriv (fun x => φ x i) x :=
+  have := Fintype.ofFinite ι
+  (hasDerivAt_pi.2 fun i => (h i).hasDerivAt).deriv
 
 end Pi
 
@@ -131,21 +126,21 @@ theorem HasStrictDerivAt.finCons {φ' : F' 0} {φs' : Π i, F' (Fin.succ i)}
     HasStrictDerivAt (fun x => Fin.cons (φ x) (φs x)) (Fin.cons φ' φs') x :=
   hasStrictDerivAt_finCons'.mpr ⟨h, hs⟩
 
-theorem hasDerivAtFilter_finCons {φ' : Π i, F' i} {l : Filter (𝕜 × 𝕜)} :
-    HasDerivAtFilter (fun x => Fin.cons (φ x) (φs x)) φ' l ↔
-      HasDerivAtFilter φ (φ' 0) l ∧ HasDerivAtFilter φs (fun i => φ' i.succ) l :=
+theorem hasDerivAtFilter_finCons {φ' : Π i, F' i} {l : Filter 𝕜} :
+    HasDerivAtFilter (fun x => Fin.cons (φ x) (φs x)) φ' x l ↔
+      HasDerivAtFilter φ (φ' 0) x l ∧ HasDerivAtFilter φs (fun i => φ' i.succ) x l :=
   hasFDerivAtFilter_finCons
 
 /-- A variant of `hasDerivAtFilter_finCons` where the derivative variables are free on the RHS
 instead. -/
-theorem hasDerivAtFilter_finCons' {φ' : F' 0} {φs' : Π i, F' (Fin.succ i)} {l : Filter (𝕜 × 𝕜)} :
-    HasDerivAtFilter (fun x => Fin.cons (φ x) (φs x)) (Fin.cons φ' φs') l ↔
-      HasDerivAtFilter φ φ' l ∧ HasDerivAtFilter φs φs' l :=
+theorem hasDerivAtFilter_finCons' {φ' : F' 0} {φs' : Π i, F' (Fin.succ i)} {l : Filter 𝕜} :
+    HasDerivAtFilter (fun x => Fin.cons (φ x) (φs x)) (Fin.cons φ' φs') x l ↔
+      HasDerivAtFilter φ φ' x l ∧ HasDerivAtFilter φs φs' x l :=
   hasDerivAtFilter_finCons
 
-theorem HasDerivAtFilter.finCons {φ' : F' 0} {φs' : Π i, F' (Fin.succ i)} {l : Filter (𝕜 × 𝕜)}
-    (h : HasDerivAtFilter φ φ' l) (hs : HasDerivAtFilter φs φs' l) :
-    HasDerivAtFilter (fun x => Fin.cons (φ x) (φs x)) (Fin.cons φ' φs') l :=
+theorem HasDerivAtFilter.finCons {φ' : F' 0} {φs' : Π i, F' (Fin.succ i)} {l : Filter 𝕜}
+    (h : HasDerivAtFilter φ φ' x l) (hs : HasDerivAtFilter φs φs' x l) :
+    HasDerivAtFilter (fun x => Fin.cons (φ x) (φs x)) (Fin.cons φ' φs') x l :=
   hasDerivAtFilter_finCons'.mpr ⟨h, hs⟩
 
 theorem hasDerivAt_finCons {φ' : Π i, F' i} :

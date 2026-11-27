@@ -5,10 +5,7 @@ Authors: Yury Kudryashov
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Topology.Algebra.Module.LinearMap
 
 /-!
 # Algebraic operations on `SeparationQuotient`
@@ -57,7 +54,7 @@ instance instIsPretransitiveSMul [MulAction.IsPretransitive M X] :
 @[to_additive]
 instance instIsCentralScalar [SMul Mᵐᵒᵖ X] [IsCentralScalar M X] :
     IsCentralScalar M (SeparationQuotient X) where
-  op_smul_eq_smul a := surjective_mk.forall.2 (congr(mk $(op_smul_eq_smul a ·)))
+  op_smul_eq_smul a := surjective_mk.forall.2 (congr_arg mk <| op_smul_eq_smul a ·)
 
 variable {N : Type*} [SMul N X]
 
@@ -69,7 +66,7 @@ instance instSMulCommClass [ContinuousConstSMul N X] [SMulCommClass M N X] :
 @[to_additive]
 instance instIsScalarTower [SMul M N] [ContinuousConstSMul N X] [IsScalarTower M N X] :
     IsScalarTower M N (SeparationQuotient X) where
-  smul_assoc a b := surjective_mk.forall.2 fun x ↦ congr(mk $(smul_assoc a b x))
+  smul_assoc a b := surjective_mk.forall.2 fun x ↦ congr_arg mk <| smul_assoc a b x
 
 end SMul
 
@@ -105,21 +102,21 @@ instance instContinuousMul [Mul M] [ContinuousMul M] : ContinuousMul (Separation
 
 @[to_additive]
 instance instCommMagma [CommMagma M] [ContinuousMul M] : CommMagma (SeparationQuotient M) :=
-  fast_instance% surjective_mk.commMagma mk mk_mul
+  surjective_mk.commMagma mk mk_mul
 
 @[to_additive]
 instance instSemigroup [Semigroup M] [ContinuousMul M] : Semigroup (SeparationQuotient M) :=
-  fast_instance% surjective_mk.semigroup mk mk_mul
+  surjective_mk.semigroup mk mk_mul
 
 @[to_additive]
 instance instCommSemigroup [CommSemigroup M] [ContinuousMul M] :
     CommSemigroup (SeparationQuotient M) :=
-  fast_instance% surjective_mk.commSemigroup mk mk_mul
+  surjective_mk.commSemigroup mk mk_mul
 
 @[to_additive]
 instance instMulOneClass [MulOneClass M] [ContinuousMul M] :
     MulOneClass (SeparationQuotient M) :=
-  fast_instance% surjective_mk.mulOneClass mk mk_one mk_mul
+  surjective_mk.mulOneClass mk mk_one mk_mul
 
 /-- `SeparationQuotient.mk` as a `MonoidHom`. -/
 @[to_additive (attr := simps) /-- `SeparationQuotient.mk` as an `AddMonoidHom`. -/]
@@ -128,11 +125,11 @@ def mkMonoidHom [MulOneClass M] [ContinuousMul M] : M →* SeparationQuotient M 
   map_mul' := mk_mul
   map_one' := mk_one
 
-instance (priority := 900) instNSMul [AddMonoid M] [ContinuousAdd M] :
+instance (priority := 900) instNSmul [AddMonoid M] [ContinuousAdd M] :
     SMul ℕ (SeparationQuotient M) :=
   inferInstance
 
-@[to_additive existing]
+@[to_additive existing instNSmul]
 instance instPow [Monoid M] [ContinuousMul M] : Pow (SeparationQuotient M) ℕ where
   pow x n := Quotient.map' (s₁ := inseparableSetoid M) (· ^ n) (fun _ _ h ↦ Inseparable.pow h n) x
 
@@ -141,11 +138,11 @@ theorem mk_pow [Monoid M] [ContinuousMul M] (x : M) (n : ℕ) : mk (x ^ n) = (mk
 
 @[to_additive]
 instance instMonoid [Monoid M] [ContinuousMul M] : Monoid (SeparationQuotient M) :=
-  fast_instance% surjective_mk.monoid mk mk_one mk_mul mk_pow
+  surjective_mk.monoid mk mk_one mk_mul mk_pow
 
 @[to_additive]
 instance instCommMonoid [CommMonoid M] [ContinuousMul M] : CommMonoid (SeparationQuotient M) :=
-  fast_instance% surjective_mk.commMonoid mk mk_one mk_mul mk_pow
+  surjective_mk.commMonoid mk mk_one mk_mul mk_pow
 
 end Monoid
 
@@ -172,7 +169,7 @@ instance instInvolutiveInv [InvolutiveInv G] [ContinuousInv G] :
 @[to_additive]
 instance instInvOneClass [InvOneClass G] [ContinuousInv G] :
     InvOneClass (SeparationQuotient G) where
-  inv_one := congr(mk $inv_one)
+  inv_one := congr_arg mk inv_one
 
 @[to_additive]
 instance instDiv [Div G] [ContinuousDiv G] : Div (SeparationQuotient G) where
@@ -197,11 +194,11 @@ theorem mk_zpow [Group G] [IsTopologicalGroup G] (x : G) (n : ℤ) : mk (x ^ n) 
 
 @[to_additive]
 instance instGroup [Group G] [IsTopologicalGroup G] : Group (SeparationQuotient G) :=
-  fast_instance% surjective_mk.group mk mk_one mk_mul mk_inv mk_div mk_pow mk_zpow
+  surjective_mk.group mk mk_one mk_mul mk_inv mk_div mk_pow mk_zpow
 
 @[to_additive]
 instance instCommGroup [CommGroup G] [IsTopologicalGroup G] : CommGroup (SeparationQuotient G) :=
-  fast_instance% surjective_mk.commGroup mk mk_one mk_mul mk_inv mk_div mk_pow mk_zpow
+  surjective_mk.commGroup mk mk_one mk_mul mk_inv mk_div mk_pow mk_zpow
 
 @[to_additive]
 instance instIsTopologicalGroup [Group G] [IsTopologicalGroup G] :
@@ -226,23 +223,23 @@ variable {M₀ : Type*} [TopologicalSpace M₀]
 
 instance instMulZeroClass [MulZeroClass M₀] [ContinuousMul M₀] :
     MulZeroClass (SeparationQuotient M₀) :=
-  fast_instance% surjective_mk.mulZeroClass mk mk_zero mk_mul
+  surjective_mk.mulZeroClass mk mk_zero mk_mul
 
 instance instSemigroupWithZero [SemigroupWithZero M₀] [ContinuousMul M₀] :
     SemigroupWithZero (SeparationQuotient M₀) :=
-  fast_instance% surjective_mk.semigroupWithZero mk mk_zero mk_mul
+  surjective_mk.semigroupWithZero mk mk_zero mk_mul
 
 instance instMulZeroOneClass [MulZeroOneClass M₀] [ContinuousMul M₀] :
     MulZeroOneClass (SeparationQuotient M₀) :=
-  fast_instance% surjective_mk.mulZeroOneClass mk mk_zero mk_one mk_mul
+  surjective_mk.mulZeroOneClass mk mk_zero mk_one mk_mul
 
 instance instMonoidWithZero [MonoidWithZero M₀] [ContinuousMul M₀] :
     MonoidWithZero (SeparationQuotient M₀) :=
-  fast_instance% surjective_mk.monoidWithZero mk mk_zero mk_one mk_mul mk_pow
+  surjective_mk.monoidWithZero mk mk_zero mk_one mk_mul mk_pow
 
 instance instCommMonoidWithZero [CommMonoidWithZero M₀] [ContinuousMul M₀] :
     CommMonoidWithZero (SeparationQuotient M₀) :=
-  fast_instance% surjective_mk.commMonoidWithZero mk mk_zero mk_one mk_mul mk_pow
+  surjective_mk.commMonoidWithZero mk mk_zero mk_one mk_mul mk_pow
 
 end MonoidWithZero
 
@@ -252,7 +249,7 @@ variable {R : Type*} [TopologicalSpace R]
 
 instance instDistrib [Distrib R] [ContinuousMul R] [ContinuousAdd R] :
     Distrib (SeparationQuotient R) :=
-  fast_instance% surjective_mk.distrib mk mk_add mk_mul
+  surjective_mk.distrib mk mk_add mk_mul
 
 instance instLeftDistribClass [Mul R] [Add R] [LeftDistribClass R]
     [ContinuousMul R] [ContinuousAdd R] :
@@ -266,14 +263,11 @@ instance instRightDistribClass [Mul R] [Add R] [RightDistribClass R]
 
 instance instNonUnitalnonAssocSemiring [NonUnitalNonAssocSemiring R]
     [IsTopologicalSemiring R] : NonUnitalNonAssocSemiring (SeparationQuotient R) :=
-  fast_instance% surjective_mk.nonUnitalNonAssocSemiring mk mk_zero mk_add mk_mul mk_smul
-
-instance instIsTopologicalSemiring [NonUnitalNonAssocSemiring R] [IsTopologicalSemiring R] :
-    IsTopologicalSemiring (SeparationQuotient R) where
+  surjective_mk.nonUnitalNonAssocSemiring mk mk_zero mk_add mk_mul mk_smul
 
 instance instNonUnitalSemiring [NonUnitalSemiring R] [IsTopologicalSemiring R] :
     NonUnitalSemiring (SeparationQuotient R) :=
-  fast_instance% surjective_mk.nonUnitalSemiring mk mk_zero mk_add mk_mul mk_smul
+  surjective_mk.nonUnitalSemiring mk mk_zero mk_add mk_mul mk_smul
 
 instance instNatCast [NatCast R] : NatCast (SeparationQuotient R) where
   natCast n := mk n
@@ -294,66 +288,59 @@ theorem mk_intCast [IntCast R] (n : ℤ) : mk (n : R) = n := rfl
 
 instance instNonAssocSemiring [NonAssocSemiring R] [IsTopologicalSemiring R] :
     NonAssocSemiring (SeparationQuotient R) :=
-  fast_instance% surjective_mk.nonAssocSemiring mk mk_zero mk_one mk_add mk_mul mk_smul mk_natCast
+  surjective_mk.nonAssocSemiring mk mk_zero mk_one mk_add mk_mul mk_smul mk_natCast
 
 instance instNonUnitalNonAssocRing [NonUnitalNonAssocRing R] [IsTopologicalRing R] :
     NonUnitalNonAssocRing (SeparationQuotient R) :=
-  fast_instance% surjective_mk.nonUnitalNonAssocRing mk mk_zero mk_add mk_mul mk_neg mk_sub
-    mk_smul mk_smul
-
-instance instIsTopologicalRing [NonUnitalNonAssocRing R] [IsTopologicalRing R] :
-    IsTopologicalRing (SeparationQuotient R) where
+  surjective_mk.nonUnitalNonAssocRing mk mk_zero mk_add mk_mul mk_neg mk_sub mk_smul mk_smul
 
 instance instNonUnitalRing [NonUnitalRing R] [IsTopologicalRing R] :
     NonUnitalRing (SeparationQuotient R) :=
-  fast_instance% surjective_mk.nonUnitalRing mk mk_zero mk_add mk_mul mk_neg mk_sub mk_smul mk_smul
+  surjective_mk.nonUnitalRing mk mk_zero mk_add mk_mul mk_neg mk_sub mk_smul mk_smul
 
 instance instNonAssocRing [NonAssocRing R] [IsTopologicalRing R] :
     NonAssocRing (SeparationQuotient R) :=
-  fast_instance% surjective_mk.nonAssocRing mk mk_zero mk_one mk_add mk_mul mk_neg mk_sub
-    mk_smul mk_smul mk_natCast mk_intCast
+  surjective_mk.nonAssocRing mk mk_zero mk_one mk_add mk_mul mk_neg mk_sub mk_smul mk_smul
+    mk_natCast mk_intCast
 
 instance instSemiring [Semiring R] [IsTopologicalSemiring R] :
     Semiring (SeparationQuotient R) :=
-  fast_instance% surjective_mk.semiring mk mk_zero mk_one mk_add mk_mul mk_smul mk_pow mk_natCast
+  surjective_mk.semiring mk mk_zero mk_one mk_add mk_mul mk_smul mk_pow mk_natCast
 
 instance instRing [Ring R] [IsTopologicalRing R] :
     Ring (SeparationQuotient R) :=
-  fast_instance% surjective_mk.ring mk mk_zero mk_one mk_add mk_mul mk_neg mk_sub mk_smul
-    mk_smul mk_pow mk_natCast mk_intCast
+  surjective_mk.ring mk mk_zero mk_one mk_add mk_mul mk_neg mk_sub mk_smul mk_smul mk_pow
+    mk_natCast mk_intCast
 
 instance instNonUnitalNonAssocCommSemiring [NonUnitalNonAssocCommSemiring R]
     [IsTopologicalSemiring R] :
     NonUnitalNonAssocCommSemiring (SeparationQuotient R) :=
-  fast_instance% surjective_mk.nonUnitalNonAssocCommSemiring mk mk_zero mk_add mk_mul mk_smul
+  surjective_mk.nonUnitalNonAssocCommSemiring mk mk_zero mk_add mk_mul mk_smul
 
 instance instNonUnitalCommSemiring [NonUnitalCommSemiring R] [IsTopologicalSemiring R] :
     NonUnitalCommSemiring (SeparationQuotient R) :=
-  fast_instance% surjective_mk.nonUnitalCommSemiring mk mk_zero mk_add mk_mul mk_smul
+  surjective_mk.nonUnitalCommSemiring mk mk_zero mk_add mk_mul mk_smul
 
 instance instCommSemiring [CommSemiring R] [IsTopologicalSemiring R] :
     CommSemiring (SeparationQuotient R) :=
-  fast_instance% surjective_mk.commSemiring mk mk_zero mk_one mk_add mk_mul mk_smul
-    mk_pow mk_natCast
+  surjective_mk.commSemiring mk mk_zero mk_one mk_add mk_mul mk_smul mk_pow mk_natCast
 
 instance instHasDistribNeg [Mul R] [HasDistribNeg R] [ContinuousMul R] [ContinuousNeg R] :
     HasDistribNeg (SeparationQuotient R) :=
-  fast_instance% surjective_mk.hasDistribNeg mk mk_neg mk_mul
+  surjective_mk.hasDistribNeg mk mk_neg mk_mul
 
 instance instNonUnitalNonAssocCommRing [NonUnitalNonAssocCommRing R] [IsTopologicalRing R] :
     NonUnitalNonAssocCommRing (SeparationQuotient R) :=
-  fast_instance% surjective_mk.nonUnitalNonAssocCommRing mk mk_zero mk_add mk_mul mk_neg mk_sub
-    mk_smul mk_smul
+  surjective_mk.nonUnitalNonAssocCommRing mk mk_zero mk_add mk_mul mk_neg mk_sub mk_smul mk_smul
 
 instance instNonUnitalCommRing [NonUnitalCommRing R] [IsTopologicalRing R] :
     NonUnitalCommRing (SeparationQuotient R) :=
-  fast_instance% surjective_mk.nonUnitalCommRing mk mk_zero mk_add mk_mul mk_neg mk_sub
-    mk_smul mk_smul
+  surjective_mk.nonUnitalCommRing mk mk_zero mk_add mk_mul mk_neg mk_sub mk_smul mk_smul
 
 instance instCommRing [CommRing R] [IsTopologicalRing R] :
     CommRing (SeparationQuotient R) :=
-  fast_instance% surjective_mk.commRing mk mk_zero mk_one mk_add mk_mul mk_neg mk_sub
-    mk_smul mk_smul mk_pow mk_natCast mk_intCast
+  surjective_mk.commRing mk mk_zero mk_one mk_add mk_mul mk_neg mk_sub mk_smul mk_smul mk_pow
+    mk_natCast mk_intCast
 
 /-- `SeparationQuotient.mk` as a `RingHom`. -/
 @[simps]
@@ -370,17 +357,17 @@ variable {M A : Type*} [TopologicalSpace A]
 instance instDistribSMul [AddZeroClass A] [DistribSMul M A]
     [ContinuousAdd A] [ContinuousConstSMul M A] :
     DistribSMul M (SeparationQuotient A) :=
-  fast_instance% surjective_mk.distribSMul mkAddMonoidHom mk_smul
+  surjective_mk.distribSMul mkAddMonoidHom mk_smul
 
 instance instDistribMulAction [Monoid M] [AddMonoid A] [DistribMulAction M A]
     [ContinuousAdd A] [ContinuousConstSMul M A] :
     DistribMulAction M (SeparationQuotient A) :=
-  fast_instance% surjective_mk.distribMulAction mkAddMonoidHom mk_smul
+  surjective_mk.distribMulAction mkAddMonoidHom mk_smul
 
 instance instMulDistribMulAction [Monoid M] [Monoid A] [MulDistribMulAction M A]
     [ContinuousMul A] [ContinuousConstSMul M A] :
     MulDistribMulAction M (SeparationQuotient A) :=
-  fast_instance% surjective_mk.mulDistribMulAction mkMonoidHom mk_smul
+  surjective_mk.mulDistribMulAction mkMonoidHom mk_smul
 
 end DistribSMul
 
@@ -392,7 +379,7 @@ variable {R S M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     [TopologicalSpace N]
 
 instance instModule : Module R (SeparationQuotient M) :=
-  fast_instance% surjective_mk.module R mkAddMonoidHom mk_smul
+  surjective_mk.module R mkAddMonoidHom mk_smul
 
 variable (R M)
 
@@ -412,7 +399,6 @@ noncomputable def liftCLM {σ : R →+* S} (f : M →SL[σ] N) (hf : ∀ x y, In
   toFun := SeparationQuotient.lift f hf
   map_add' := Quotient.ind₂ <| map_add f
   map_smul' {r} := Quotient.ind <| map_smulₛₗ f r
-  cont := by fun_prop
 
 @[simp]
 theorem liftCLM_mk {σ : R →+* S} (f : M →SL[σ] N) (hf : ∀ x y, Inseparable x y → f x = f y)
@@ -422,7 +408,7 @@ end Module
 
 section Algebra
 variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    [TopologicalSpace A] [IsTopologicalSemiring A]
+    [TopologicalSpace A] [IsTopologicalSemiring A] [ContinuousConstSMul R A]
 
 instance instAlgebra : Algebra R (SeparationQuotient A) where
   algebraMap := mkRingHom.comp (algebraMap R A)

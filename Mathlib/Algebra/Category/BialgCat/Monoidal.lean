@@ -10,9 +10,6 @@ public import Mathlib.Algebra.Category.BialgCat.Basic
 public import Mathlib.Algebra.Category.CoalgCat.Monoidal
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The monoidal structure on the category of bialgebras
 
@@ -23,6 +20,7 @@ In this file, we declare a `MonoidalCategory` instance on the category of bialge
 fields given by the definitions in `Mathlib/RingTheory/Bialgebra/TensorProduct.lean`, and Prop
 fields proved by pulling back the `MonoidalCategory` instance on the category of algebras,
 using `Monoidal.induced`.
+
 -/
 
 @[expose] public section
@@ -30,7 +28,7 @@ using `Monoidal.induced`.
 universe u
 
 namespace BialgCat
-open CategoryTheory TensorProduct
+open CategoryTheory MonoidalCategory TensorProduct
 
 variable (R : Type u) [CommRing R]
 
@@ -38,9 +36,9 @@ variable (R : Type u) [CommRing R]
 noncomputable instance instMonoidalCategoryStruct :
     MonoidalCategoryStruct.{u} (BialgCat R) where
   tensorObj X Y := of R (X ⊗[R] Y)
-  whiskerLeft X _ _ f := ofHom (f.toBialgHom'.lTensor X)
-  whiskerRight f X := ofHom (f.toBialgHom'.rTensor X)
-  tensorHom f g := ofHom (Bialgebra.TensorProduct.map f.toBialgHom' g.toBialgHom')
+  whiskerLeft X _ _ f := ofHom (f.1.lTensor X)
+  whiskerRight f X := ofHom (f.1.rTensor X)
+  tensorHom f g := ofHom (Bialgebra.TensorProduct.map f.1 g.1)
   tensorUnit := of R R
   associator X Y Z := (Bialgebra.TensorProduct.assoc R R X Y Z).toBialgIso
   leftUnitor X := (Bialgebra.TensorProduct.lid R X).toBialgIso
@@ -67,7 +65,6 @@ noncomputable instance instMonoidalCategory : MonoidalCategory (BialgCat R) :=
 /-- `forget₂ (BialgCat R) (AlgCat R)` as a monoidal functor. -/
 noncomputable instance : (forget₂ (BialgCat R) (AlgCat R)).Monoidal where
 
-set_option backward.isDefEq.respectTransparency false in
 /-- `forget₂ (BialgCat R) (CoalgCat R)` as a monoidal functor. -/
 noncomputable instance : (forget₂ (BialgCat R) (CoalgCat R)).Monoidal :=
   Functor.CoreMonoidal.toMonoidal {

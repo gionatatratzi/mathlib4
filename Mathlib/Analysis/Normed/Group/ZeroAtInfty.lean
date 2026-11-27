@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # ZeroAtInftyContinuousMapClass in normed additive groups
 
@@ -21,9 +18,7 @@ for every `ε > 0` there exists a `r : ℝ` such that for all `x : E` with `r < 
 
 public section
 
-open Filter
-
-open scoped Topology
+open Topology Filter
 
 variable {E F 𝓕 : Type*}
 variable [SeminormedAddGroup E] [SeminormedAddCommGroup F]

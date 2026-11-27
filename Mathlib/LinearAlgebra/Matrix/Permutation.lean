@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Data.Matrix.PEquiv
+public import Mathlib.Data.Set.Card
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
 # Permutation matrices
@@ -21,6 +24,7 @@ This file defines the matrix associated with a permutation
 
 - `Matrix.det_permutation`: the determinant is the sign of the permutation
 - `Matrix.trace_permutation`: the trace is the number of fixed points of the permutation
+
 -/
 
 @[expose] public section
@@ -30,9 +34,7 @@ open Equiv
 variable {n R : Type*} [DecidableEq n] (σ τ : Perm n)
 
 variable (R) in
-/-- the permutation matrix associated with an `Equiv.Perm`.
-
-This is available in a bundled form as `Matrix.permMatrixHom`. -/
+/-- the permutation matrix associated with an `Equiv.Perm` -/
 abbrev Equiv.Perm.permMatrix [Zero R] [One R] : Matrix n n R :=
   σ.toPEquiv.toMatrix
 
@@ -77,7 +79,7 @@ lemma permMatrix_mulVec {v : n → R} [CommRing R] :
 lemma vecMul_permMatrix {v : n → R} [CommRing R] :
     v ᵥ* σ.permMatrix R = v ∘ σ.symm := by
   ext j
-  simp [vecMul_eq_sum, Pi.single, Function.update, ← Equiv.symm_apply_eq σ]
+  simp [vecMul_eq_sum, Pi.single, Function.update, ← Equiv.symm_apply_eq]
 
 @[simp]
 lemma permMatrix_mul [NonAssocSemiring R] :
@@ -112,7 +114,7 @@ See `Matrix.permMatrix_l2_opNorm_le` for the inequality version of the empty cas
 theorem permMatrix_l2_opNorm_eq [Nonempty n] : ‖σ.permMatrix 𝕜‖ = 1 :=
   le_antisymm (permMatrix_l2_opNorm_le σ) <| by
     inhabit n
-    simpa [EuclideanSpace.norm_eq, permMatrix_mulVec, ← Equiv.eq_symm_apply σ, apply_ite] using
+    simpa [EuclideanSpace.norm_eq, permMatrix_mulVec, ← Equiv.eq_symm_apply, apply_ite] using
       (σ.permMatrix 𝕜).l2_opNorm_mulVec (WithLp.toLp _ (Pi.single default 1))
 
 end Matrix

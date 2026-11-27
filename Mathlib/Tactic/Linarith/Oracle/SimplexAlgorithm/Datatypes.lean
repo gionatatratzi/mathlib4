@@ -6,9 +6,7 @@ Authors: Vasily Nesterov
 module
 
 public import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public meta import Std.Data.HashMap.Basic
 
 /-!
 # Datatypes for the Simplex Algorithm implementation

@@ -7,10 +7,8 @@ module
 
 public import Mathlib.RingTheory.LocalProperties.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
+
 # The meta properties of surjective ring homomorphisms.
 
 ## Main results
@@ -22,6 +20,7 @@ Let `R` be a commutative ring, `M` be a submonoid of `R`.
   spans `R` such that `Rᵣ →+* Sᵣ` is surjective.
 * `surjective_localRingHom_of_surjective` : A surjective ring homomorphism `R →+* S` induces a
   surjective homomorphism `R_{f⁻¹(P)} →+* S_P` for every prime ideal `P` of `S`.
+
 -/
 
 public section
@@ -48,8 +47,10 @@ theorem surjective_respectsIso : RespectsIso surjective := by
 
 theorem surjective_isStableUnderBaseChange : IsStableUnderBaseChange surjective := by
   refine IsStableUnderBaseChange.mk surjective_respectsIso ?_
+  classical
   introv h x
   induction x with
+  | zero => exact ⟨0, map_zero _⟩
   | tmul x y =>
     obtain ⟨y, rfl⟩ := h y; use y • x; dsimp
     rw [TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
@@ -69,7 +70,7 @@ theorem surjective_localizationPreserves :
 theorem surjective_ofLocalizationSpan : OfLocalizationSpan surjective := by
   introv R e H
   rw [← Set.range_eq_univ, Set.eq_univ_iff_forall]
-  let := f.toAlgebra
+  letI := f.toAlgebra
   intro x
   apply Submodule.mem_of_span_eq_top_of_smul_pow_mem
     (LinearMap.range (Algebra.linearMap R S)) s e

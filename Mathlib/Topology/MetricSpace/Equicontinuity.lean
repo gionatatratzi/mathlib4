@@ -5,8 +5,8 @@ Authors: Anatole Dedecker
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.UniformSpace.Equicontinuity
+public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Equicontinuity in metric spaces
@@ -36,9 +36,7 @@ equicontinuity, continuity modulus
 public section
 
 
-open Filter
-
-open scoped Topology Uniformity
+open Filter Topology Uniformity
 
 variable {α β ι : Type*} [PseudoMetricSpace α]
 

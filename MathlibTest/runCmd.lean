@@ -1,6 +1,4 @@
-module
-
-public meta import Lean.Elab.Tactic.ElabTerm
+import Lean.Elab.Tactic.ElabTerm
 
 open Lean Elab Tactic
 

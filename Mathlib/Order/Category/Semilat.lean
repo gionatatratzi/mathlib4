@@ -46,11 +46,6 @@ structure SemilatInfCat : Type (u + 1) where
 
 namespace SemilatSupCat
 
-open Lean.PrettyPrinter.Delaborator in
-/-- This prints `SemilatSupCat.of X` as `↧X`. -/
-@[app_delab SemilatSupCat.of]
-meta def delabOf : Delab := CategoryTheory.delabOf
-
 instance : CoeSort SemilatSupCat Type* :=
   ⟨SemilatSupCat.X⟩
 
@@ -75,7 +70,7 @@ instance : ConcreteCategory SemilatSupCat (SupBotHom · ·) where
   ofHom f := f
 
 instance hasForgetToPartOrd : HasForget₂ SemilatSupCat PartOrd where
-  forget₂.obj X := ↧X
+  forget₂.obj X := .of X
   forget₂.map f := PartOrd.ofHom ⟨f.toSupHom, OrderHomClass.mono f.toSupHom⟩
 
 @[simp]
@@ -86,11 +81,6 @@ theorem coe_forget_to_partOrd (X : SemilatSupCat) :
 end SemilatSupCat
 
 namespace SemilatInfCat
-
-open Lean.PrettyPrinter.Delaborator in
-/-- This prints `SemilatInfCat.of X` as `↧X`. -/
-@[app_delab SemilatInfCat.of]
-meta def delabOf : Delab := CategoryTheory.delabOf
 
 instance : CoeSort SemilatInfCat Type* :=
   ⟨SemilatInfCat.X⟩
@@ -116,7 +106,7 @@ instance : ConcreteCategory SemilatInfCat (InfTopHom · ·) where
   ofHom f := f
 
 instance hasForgetToPartOrd : HasForget₂ SemilatInfCat PartOrd where
-  forget₂.obj X := ↧X
+  forget₂.obj X := .of X
   forget₂.map f := PartOrd.ofHom ⟨f.toInfHom, OrderHomClass.mono f.toInfHom⟩
 
 @[simp]
@@ -141,7 +131,7 @@ def Iso.mk {α β : SemilatSupCat.{u}} (e : α ≃o β) : α ≅ β where
 /-- `OrderDual` as a functor. -/
 @[simps map]
 def dual : SemilatSupCat ⥤ SemilatInfCat where
-  obj X := ↧Xᵒᵈ
+  obj X := .of Xᵒᵈ
   map {_ _} := SupBotHom.dual
 
 end SemilatSupCat
@@ -159,7 +149,7 @@ def Iso.mk {α β : SemilatInfCat.{u}} (e : α ≃o β) : α ≅ β where
 /-- `OrderDual` as a functor. -/
 @[simps]
 def dual : SemilatInfCat ⥤ SemilatSupCat where
-  obj X := ↧Xᵒᵈ
+  obj X := .of Xᵒᵈ
   map {_ _} := InfTopHom.dual
 
 end SemilatInfCat

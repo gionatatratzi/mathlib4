@@ -5,17 +5,14 @@ Authors: Miyahara Kō
 -/
 module
 
-public import Mathlib.Topology.AlexandrovDiscrete
 public import Mathlib.Topology.Separation.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Topology.AlexandrovDiscrete
 
 /-!
 # T1 Alexandrov-discrete topology is discrete
 -/
 
-public section
+@[expose] public section
 
 open Filter
 

@@ -6,9 +6,8 @@ Authors: Stefan Kebekus
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
-
-import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+public import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
+public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 
 /-!
 # Construction of Harmonic Functions
@@ -21,9 +20,7 @@ part, imaginary part, and complex conjugate. If `f` has no zero, then `log ‖f�
 
 public section
 
-open Complex InnerProductSpace
-
-open scoped ComplexConjugate Topology
+open Complex ComplexConjugate InnerProductSpace Topology
 
 variable
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]

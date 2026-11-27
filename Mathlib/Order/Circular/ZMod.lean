@@ -5,11 +5,9 @@ Authors: Paul Lezeau, Oliver Nash, Yaël Dillies
 -/
 module
 
-public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Order.Circular
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Fin.Basic
+public import Mathlib.Data.ZMod.Defs
 
 /-!
 # The circular order on `ZMod n`
@@ -17,7 +15,7 @@ set_option doc.verso.suggestions false
 This file defines the circular order on `ZMod n`.
 -/
 
-public section
+@[expose] public section
 
 instance : CircularOrder ℤ := LinearOrder.toCircularOrder _
 

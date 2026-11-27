@@ -5,11 +5,10 @@ Authors: Rémy Degenne
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.Stieltjes
-
-import Mathlib.Analysis.Normed.Order.Lattice
+public import Mathlib.Analysis.Normed.Order.Lattice
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
 # Measurable parametric Stieltjes functions
@@ -41,6 +40,7 @@ Finally, we define `stieltjesOfMeasurableRat`, composition of `toRatCDF` and
 
 * `stieltjesOfMeasurableRat`: turn a measurable function `f : α → ℚ → ℝ` into a measurable
   function `α → StieltjesFunction ℝ`.
+
 -/
 
 @[expose] public section
@@ -88,7 +88,7 @@ lemma measurableSet_isRatStieltjesPoint [MeasurableSpace α] (hf : Measurable f)
     MeasurableSet {a | IsRatStieltjesPoint f a} := by
   have h1 : MeasurableSet {a | Monotone (f a)} := by
     change MeasurableSet {a | ∀ q r (_ : q ≤ r), f a q ≤ f a r}
-    simp_rw [Set.ofPred_forall]
+    simp_rw [Set.setOf_forall]
     refine MeasurableSet.iInter (fun q ↦ ?_)
     refine MeasurableSet.iInter (fun r ↦ ?_)
     refine MeasurableSet.iInter (fun _ ↦ ?_)
@@ -98,7 +98,7 @@ lemma measurableSet_isRatStieltjesPoint [MeasurableSpace α] (hf : Measurable f)
   have h3 : MeasurableSet {a | Tendsto (f a) atBot (𝓝 0)} :=
     measurableSet_tendsto _ (fun q ↦ hf.eval)
   have h4 : MeasurableSet {a | ∀ t : ℚ, ⨅ r : Ioi t, f a r = f a t} := by
-    rw [Set.ofPred_forall]
+    rw [Set.setOf_forall]
     refine MeasurableSet.iInter (fun q ↦ ?_)
     exact measurableSet_eq_fun (.iInf fun _ ↦ hf.eval) hf.eval
   suffices {a | IsRatStieltjesPoint f a}
@@ -107,7 +107,7 @@ lemma measurableSet_isRatStieltjesPoint [MeasurableSpace α] (hf : Measurable f)
     rw [this]
     exact (((h1.inter h2).inter h3).inter h4)
   ext a
-  simp only [mem_ofPred_eq, mem_inter_iff]
+  simp only [mem_setOf_eq, mem_inter_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · exact ⟨⟨⟨h.mono, h.tendsto_atTop_one⟩, h.tendsto_atBot_zero⟩, h.iInf_rat_gt_eq⟩
   · exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩
@@ -183,12 +183,12 @@ lemma defaultRatCDF_le_one (q : ℚ) : defaultRatCDF q ≤ 1 := by
 lemma tendsto_defaultRatCDF_atTop : Tendsto defaultRatCDF atTop (𝓝 1) := by
   refine (tendsto_congr' ?_).mp tendsto_const_nhds
   rw [EventuallyEq, eventually_atTop]
-  exact ⟨0, fun q hq => (ite_eq_right (not_lt.mpr hq)).symm⟩
+  exact ⟨0, fun q hq => (if_neg (not_lt.mpr hq)).symm⟩
 
 lemma tendsto_defaultRatCDF_atBot : Tendsto defaultRatCDF atBot (𝓝 0) := by
   refine (tendsto_congr' ?_).mp tendsto_const_nhds
   rw [EventuallyEq, eventually_atBot]
-  refine ⟨-1, fun q hq => (ite_eq_left (hq.trans_lt ?_)).symm⟩
+  refine ⟨-1, fun q hq => (if_pos (hq.trans_lt ?_)).symm⟩
   linarith
 
 lemma iInf_rat_gt_defaultRatCDF (t : ℚ) :
@@ -204,7 +204,8 @@ lemma iInf_rat_gt_defaultRatCDF (t : ℚ) :
   · refine le_antisymm ?_ (le_ciInf fun x ↦ ?_)
     · obtain ⟨q, htq, hq_neg⟩ : ∃ q, t < q ∧ q < 0 := ⟨t / 2, by linarith, by linarith⟩
       refine (ciInf_le h_bdd ⟨q, htq⟩).trans ?_
-      exact (ite_eq_left hq_neg).le
+      rw [if_pos]
+      rwa [Subtype.coe_mk]
     · split_ifs
       exacts [le_rfl, zero_le_one]
   · refine le_antisymm ?_ ?_
@@ -212,7 +213,7 @@ lemma iInf_rat_gt_defaultRatCDF (t : ℚ) :
       split_ifs
       exacts [zero_le_one, le_rfl]
     · refine le_ciInf fun x ↦ ?_
-      rw [ite_eq_right]
+      rw [if_neg]
       rw [not_lt] at h ⊢
       exact h.trans (mem_Ioi.mp x.prop).le
 
@@ -246,7 +247,7 @@ def toRatCDF (f : α → ℚ → ℝ) : α → ℚ → ℝ := fun a ↦
 
 lemma toRatCDF_of_isRatStieltjesPoint {a : α} (h : IsRatStieltjesPoint f a) (q : ℚ) :
     toRatCDF f a q = f a q := by
-  rw [toRatCDF, ite_eq_left h]
+  rw [toRatCDF, if_pos h]
 
 lemma toRatCDF_unit_prod (a : α) :
     toRatCDF (fun (p : Unit × α) ↦ f p.2) ((), a) = toRatCDF f a := by
@@ -272,21 +273,19 @@ section IsMeasurableRatCDF.stieltjesFunction
 
 /-- Auxiliary definition for `IsMeasurableRatCDF.stieltjesFunction`: turn `f : α → ℚ → ℝ` into
 a function `α → ℝ → ℝ` by assigning to `f a x` the infimum of `f a q` over `q : ℚ` with `x < q`. -/
-@[no_expose]
-noncomputable def IsMeasurableRatCDF.stieltjesFunctionAux (f : α → ℚ → ℝ) :
+noncomputable irreducible_def IsMeasurableRatCDF.stieltjesFunctionAux (f : α → ℚ → ℝ) :
     α → ℝ → ℝ :=
   fun a x ↦ ⨅ q : { q' : ℚ // x < q' }, f a q
 
-lemma IsMeasurableRatCDF.stieltjesFunctionAux_def (f : α → ℚ → ℝ) (a : α) :
+lemma IsMeasurableRatCDF.stieltjesFunctionAux_def' (f : α → ℚ → ℝ) (a : α) :
     IsMeasurableRatCDF.stieltjesFunctionAux f a
-      = fun (t : ℝ) ↦ ⨅ r : { r' : ℚ // t < r' }, f a r := (rfl)
-
-@[deprecated (since := "2026-10-20")]
-alias IsMeasurableRatCDF.stieltjesFunctionAux_def' := IsMeasurableRatCDF.stieltjesFunctionAux_def
+      = fun (t : ℝ) ↦ ⨅ r : { r' : ℚ // t < r' }, f a r := by
+  ext t; exact IsMeasurableRatCDF.stieltjesFunctionAux_def f a t
 
 lemma IsMeasurableRatCDF.stieltjesFunctionAux_unit_prod {f : α → ℚ → ℝ} (a : α) :
     IsMeasurableRatCDF.stieltjesFunctionAux (fun (p : Unit × α) ↦ f p.2) ((), a)
-      = IsMeasurableRatCDF.stieltjesFunctionAux f a := (rfl)
+      = IsMeasurableRatCDF.stieltjesFunctionAux f a := by
+  simp_rw [IsMeasurableRatCDF.stieltjesFunctionAux_def']
 
 variable {f : α → ℚ → ℝ} [MeasurableSpace α] (hf : IsMeasurableRatCDF f)
 include hf
@@ -296,17 +295,20 @@ lemma IsMeasurableRatCDF.stieltjesFunctionAux_eq (a : α) (r : ℚ) :
   rw [← hf.iInf_rat_gt_eq a r, IsMeasurableRatCDF.stieltjesFunctionAux]
   refine Equiv.iInf_congr ?_ ?_
   · exact
-      { toFun := fun t ↦ ⟨t.val, mod_cast t.property⟩
-        invFun := fun t ↦ ⟨t.val, mod_cast t.property⟩ }
+      { toFun := fun t ↦ ⟨t.1, mod_cast t.2⟩
+        invFun := fun t ↦ ⟨t.1, mod_cast t.2⟩
+        left_inv := fun t ↦ by simp only [Subtype.coe_eta]
+        right_inv := fun t ↦ by simp only [Subtype.coe_eta] }
   · intro t
-    rfl
+    simp only [Equiv.coe_fn_mk, Subtype.coe_mk]
 
 lemma IsMeasurableRatCDF.stieltjesFunctionAux_nonneg (a : α) (r : ℝ) :
-    0 ≤ IsMeasurableRatCDF.stieltjesFunctionAux f a r :=
+    0 ≤ IsMeasurableRatCDF.stieltjesFunctionAux f a r := by
   have : Nonempty { r' : ℚ // r < ↑r' } := by
     obtain ⟨r, hrx⟩ := exists_rat_gt r
     exact ⟨⟨r, hrx⟩⟩
-  le_ciInf fun r' ↦ hf.nonneg a _
+  rw [IsMeasurableRatCDF.stieltjesFunctionAux_def]
+  exact le_ciInf fun r' ↦ hf.nonneg a _
 
 lemma IsMeasurableRatCDF.monotone_stieltjesFunctionAux (a : α) :
     Monotone (IsMeasurableRatCDF.stieltjesFunctionAux f a) := by
@@ -314,9 +316,10 @@ lemma IsMeasurableRatCDF.monotone_stieltjesFunctionAux (a : α) :
   have : Nonempty { r' : ℚ // y < ↑r' } := by
     obtain ⟨r, hrx⟩ := exists_rat_gt y
     exact ⟨⟨r, hrx⟩⟩
+  simp_rw [IsMeasurableRatCDF.stieltjesFunctionAux_def]
   refine le_ciInf fun r ↦ (ciInf_le ?_ ?_).trans_eq ?_
   · refine ⟨0, fun z ↦ ?_⟩; rintro ⟨u, rfl⟩; exact hf.nonneg a _
-  · exact ⟨r.val, hxy.trans_lt r.prop⟩
+  · exact ⟨r.1, hxy.trans_lt r.prop⟩
   · rfl
 
 lemma IsMeasurableRatCDF.continuousWithinAt_stieltjesFunctionAux_Ici (a : α) (x : ℝ) :
@@ -335,8 +338,9 @@ lemma IsMeasurableRatCDF.continuousWithinAt_stieltjesFunctionAux_Ici (a : α) (x
       ⨅ r : { r' : ℚ // x < r' }, f a r := by
     congr with r
     exact stieltjesFunctionAux_eq hf a r
-  rw [h', h'']
-  rfl
+  rw [h', h'', ContinuousWithinAt]
+  congr!
+  rw [stieltjesFunctionAux_def]
 
 /-- Extend a function `f : α → ℚ → ℝ` with property `IsMeasurableRatCDF` from `ℚ` to `ℝ`,
 to a function `α → StieltjesFunction ℝ`. -/

@@ -5,13 +5,11 @@ Authors: Patrick Massot, Kim Morrison, Mario Carneiro, Andrew Yang
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Limits
-public import Mathlib.CategoryTheory.Limits.Types.Colimits
-public import Mathlib.CategoryTheory.Limits.Types.Limits
 public import Mathlib.Topology.Category.TopCat.Adjunctions
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Types.Limits
+public import Mathlib.CategoryTheory.Limits.Types.Colimits
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
+public import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!
 # The category of topological spaces has all limits and colimits
@@ -23,7 +21,7 @@ underlying types are just the limits in the category of types.
 @[expose] public section
 
 
-open TopologicalSpace CategoryTheory CategoryTheory.Limits
+open TopologicalSpace CategoryTheory CategoryTheory.Limits Opposite
 
 universe v u u' w
 
@@ -37,21 +35,21 @@ section Limits
 
 variable {J : Type v} [Category.{w} J]
 
-attribute [local fun_prop] continuous_subtypeVal
+attribute [local fun_prop] continuous_subtype_val
 /-- A choice of limit cone for a functor `F : J ⥤ TopCat`.
 Generally you should just use `limit.cone F`, unless you need the actual definition
 (which is in terms of `Types.limitCone`).
 -/
 def limitCone (F : J ⥤ TopCat.{max v u}) : Cone F where
-  pt := ↧{ u : ∀ j : J, F.obj j | ∀ {i j : J} (f : i ⟶ j), F.map f (u i) = u j }
+  pt := TopCat.of { u : ∀ j : J, F.obj j | ∀ {i j : J} (f : i ⟶ j), F.map f (u i) = u j }
   π :=
     { app := fun j => ofHom
         { toFun := fun u => u.val j
           -- Porting note: `continuity` from the original mathlib3 proof failed here.
-          continuous_toFun := Continuous.comp (continuous_apply _) (continuous_subtypeVal) }
+          continuous_toFun := Continuous.comp (continuous_apply _) (continuous_subtype_val) }
       naturality := fun X Y f => by
         ext a
-        exact (a.property f).symm }
+        exact (a.2 f).symm }
 
 /-- The chosen cone `TopCat.limitCone F` for a functor `F : J ⥤ TopCat` is a limit cone.
 Generally you should just use `limit.isLimit F`, unless you need the actual definition
@@ -65,7 +63,7 @@ def limitConeIsLimit (F : J ⥤ TopCat.{max v u}) : IsLimit (limitCone.{v, u} F)
           rw [← S.w f]
           rfl⟩
       continuous_toFun :=
-        Continuous.subtype_mk (by fun_prop) fun x i j f => by
+        Continuous.subtype_mk (continuous_pi fun j => (S.π.app j).hom.2) fun x i j f => by
           dsimp
           rw [← S.w f]
           rfl }
@@ -87,7 +85,6 @@ instance topologicalSpaceConePtOfConeForget :
     TopologicalSpace (conePtOfConeForget c) :=
   (⨅ j, (F.obj j).str.induced (c.π.app j))
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- Given a functor `F : J ⥤ TopCat` and a cone `c : Cone (F ⋙ forget)`
 of the underlying functor to types, this is a cone for `F` whose point is
 `c.pt` with the infimum of the induced topologies by the maps `c.π.app j`. -/
@@ -97,12 +94,11 @@ def coneOfConeForget : Cone F where
   π :=
     { app j := ofHom (ContinuousMap.mk (c.π.app j) (by
         rw [continuous_iff_le_induced]
-        exact iInf_le _ _ ))
+        exact iInf_le (fun j ↦ (F.obj j).str.induced (c.π.app j)) j))
       naturality j j' φ := by
         ext
-        apply ConcreteCategory.congr_hom (c.π.naturality φ) }
+        apply congr_fun (c.π.naturality φ) }
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- Given a functor `F : J ⥤ TopCat` and a cone `c : Cone (F ⋙ forget)`
 of the underlying functor to types, the limit of `F` is `c.pt` equipped
 with the infimum of the induced topologies by the maps `c.π.app j`. -/
@@ -115,9 +111,8 @@ def isLimitConeOfForget (c : Cone (F ⋙ forget)) (hc : IsLimit c) :
   rw [le_iInf_iff]
   intro j
   rw [coinduced_le_iff_le_induced, induced_compose]
-  convert! continuous_iff_le_induced.1 (s.π.app j).hom.continuous
-  ext x
-  exact ConcreteCategory.hom_ext_iff.mp (hc.fac ((forget).mapCone s) j) x
+  convert continuous_iff_le_induced.1 (s.π.app j).hom.continuous
+  exact hc.fac ((forget).mapCone s) j
 
 end
 
@@ -127,8 +122,6 @@ variable {F : J ⥤ TopCat.{u}} (c : Cone F) (hc : IsLimit c)
 
 include hc
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 theorem induced_of_isLimit :
     c.pt.str = ⨅ j, (F.obj j).str.induced (c.π.app j) := by
   let c' := coneOfConeForget ((forget).mapCone c)
@@ -143,12 +136,11 @@ theorem induced_of_isLimit :
 
 end IsLimit
 
-set_option fun_prop.projDefaultTransparency true in
 lemma nonempty_isLimit_iff_eq_induced {F : J ⥤ TopCat.{u}} (c : Cone F)
     (hc : IsLimit ((forget).mapCone c)) :
     Nonempty (IsLimit c) ↔ c.pt.str = ⨅ j, (F.obj j).str.induced (c.π.app j) := by
   refine ⟨fun ⟨hc⟩ ↦ induced_of_isLimit _ hc, fun h ↦ ⟨?_⟩⟩
-  refine .ofIsoLimit (isLimitConeOfForget _ hc) (Cone.ext ?_ ?_)
+  refine .ofIsoLimit (isLimitConeOfForget _ hc) (Cones.ext ?_ ?_)
   · refine TopCat.isoOfHomeo
       { toEquiv := .refl _,
         continuous_toFun := h ▸ by fun_prop,
@@ -203,7 +195,6 @@ instance topologicalSpaceCoconePtOfCoconeForget :
     TopologicalSpace (coconePtOfCoconeForget c) :=
   (⨆ j, (F.obj j).str.coinduced (c.ι.app j))
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- Given a functor `F : J ⥤ TopCat` and a cocone `c : Cocone (F ⋙ forget)`
 of the underlying cocone of types, this is a cocone for `F` whose point is
 `c.pt` with the supremum of the coinduced topologies by the maps `c.ι.app j`. -/
@@ -213,13 +204,11 @@ def coconeOfCoconeForget : Cocone F where
   ι :=
     { app j := ofHom (ContinuousMap.mk (c.ι.app j) (by
         rw [continuous_iff_coinduced_le]
-        dsimp [topologicalSpaceCoconePtOfCoconeForget]
-        exact le_iSup (fun j ↦ (F.obj j).str.coinduced _) j))
+        exact le_iSup (fun j ↦ (F.obj j).str.coinduced (c.ι.app j)) j))
       naturality j j' φ := by
         ext
-        apply ConcreteCategory.congr_hom (c.ι.naturality φ) }
+        apply congr_fun (c.ι.naturality φ) }
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- Given a functor `F : J ⥤ TopCat` and a cocone `c : Cocone (F ⋙ forget)`
 of the underlying cocone of types, the colimit of `F` is `c.pt` equipped
 with the supremum of the coinduced topologies by the maps `c.ι.app j`. -/
@@ -232,9 +221,8 @@ def isColimitCoconeOfForget (c : Cocone (F ⋙ forget)) (hc : IsColimit c) :
   rw [iSup_le_iff]
   intro j
   rw [coinduced_le_iff_le_induced, induced_compose]
-  convert! continuous_iff_le_induced.1 (s.ι.app j).hom.continuous
-  ext x
-  exact ConcreteCategory.hom_ext_iff.mp (hc.fac ((forget).mapCocone s) j) x
+  convert continuous_iff_le_induced.1 (s.ι.app j).hom.continuous
+  exact hc.fac ((forget).mapCocone s) j
 
 end
 
@@ -244,7 +232,6 @@ variable (c : Cocone F) (hc : IsColimit c)
 
 include hc
 
-set_option backward.defeqAttrib.useBackward true in
 theorem coinduced_of_isColimit :
     c.pt.str = ⨆ j, (F.obj j).str.coinduced (c.ι.app j) := by
   let c' := coconeOfCoconeForget ((forget).mapCocone c)
@@ -277,11 +264,10 @@ lemma continuous_iff_of_isColimit {X : Type u'} [TopologicalSpace X] (f : c.pt �
 
 end IsColimit
 
-set_option fun_prop.projDefaultTransparency true in
 lemma nonempty_isColimit_iff_eq_coinduced (c : Cocone F) (hc : IsColimit ((forget).mapCocone c)) :
     Nonempty (IsColimit c) ↔ c.pt.str = ⨆ j, (F.obj j).str.coinduced (c.ι.app j) := by
   refine ⟨fun ⟨hc⟩ ↦ coinduced_of_isColimit _ hc, fun h ↦ ⟨?_⟩⟩
-  refine .ofIsoColimit (isColimitCoconeOfForget _ hc) (Cocone.ext ?_ ?_)
+  refine .ofIsoColimit (isColimitCoconeOfForget _ hc) (Cocones.ext ?_ ?_)
   · refine TopCat.isoOfHomeo
       { toEquiv := .refl _,
         continuous_toFun := h ▸ by fun_prop,
@@ -331,21 +317,17 @@ def isTerminalPUnit : IsTerminal (TopCat.of PUnit.{u + 1}) :=
   Limits.IsTerminal.ofUnique _
 
 /-- The terminal object of `Top` is `PUnit`. -/
-def terminalIsoPUnit : ⊤_ TopCat.{u} ≅ ↧PUnit :=
+def terminalIsoPUnit : ⊤_ TopCat.{u} ≅ TopCat.of PUnit :=
   terminalIsTerminal.uniqueUpToIso isTerminalPUnit
 
 /-- The initial object of `Top` is `PEmpty`. -/
 def isInitialPEmpty : IsInitial (TopCat.of PEmpty.{u + 1}) :=
   haveI : ∀ X, Unique (TopCat.of PEmpty.{u + 1} ⟶ X) := fun X =>
-    ⟨⟨ofHom ⟨fun x => x.elim, by fun_prop⟩⟩, fun f => by ext ⟨⟩⟩
+    ⟨⟨ofHom ⟨fun x => x.elim, by continuity⟩⟩, fun f => by ext ⟨⟩⟩
   Limits.IsInitial.ofUnique _
 
 /-- The initial object of `Top` is `PEmpty`. -/
-def initialIsoPEmpty : ⊥_ TopCat.{u} ≅ ↧PEmpty :=
+def initialIsoPEmpty : ⊥_ TopCat.{u} ≅ TopCat.of PEmpty :=
   initialIsInitial.uniqueUpToIso isInitialPEmpty
-
-/-- The unique map ∅ ⟶ X is inducing. -/
-lemma IsInducing.empty (X : TopCat) : Topology.IsInducing (TopCat.isInitialPEmpty.to X) where
-  eq_induced := by ext; simp
 
 end TopCat

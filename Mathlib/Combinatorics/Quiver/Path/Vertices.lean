@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Combinatorics.Quiver.Path
-
-import Mathlib.Algebra.NeZero
-import Mathlib.Data.List.Basic
-import Mathlib.Data.Set.Insert
+public import Mathlib.Data.Set.Insert
+public import Mathlib.Data.List.Basic
 
 /-!
 # Path Vertices
@@ -54,7 +52,7 @@ lemma mem_vertices_cons {a b c : V} (p : Path a b)
 
 lemma verticesSet_nil {a : V} : {v | v ∈ (nil : Path a a).vertices} = {a} := by
   simp only [vertices_nil, mem_singleton, Set.ext_iff, Set.mem_singleton_iff]
-  exact fun x ↦ Set.mem_ofPred
+  exact fun x ↦ Set.mem_setOf
 
 /-- The length of vertices list equals path length plus one -/
 @[simp]

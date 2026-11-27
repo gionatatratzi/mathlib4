@@ -5,11 +5,8 @@ Authors: Ralf Stephan
 -/
 module
 
-public import Mathlib.Data.Nat.Nth
 public import Mathlib.Data.Nat.Prime.Defs
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.Nat.Nth
 
 /-!
 # The Nth primes

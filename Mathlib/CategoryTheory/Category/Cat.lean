@@ -7,11 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 public import Mathlib.CategoryTheory.ConcreteCategory.Bundled
-public import Mathlib.CategoryTheory.ConcreteCategory.Notation
+public import Mathlib.CategoryTheory.Discrete.Basic
 public import Mathlib.CategoryTheory.Types.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Category of categories
@@ -28,20 +25,18 @@ its carrier type.
 
 @[expose] public section
 
+
 universe v u
 
 namespace CategoryTheory
 
-open Bicategory CategoryTheory.Functor
+open Bicategory Functor
 
 -- intended to be used with explicit universe parameters
-set_option linter.checkUnivs false in
 /-- Category of categories. -/
-@[implicit_reducible]
+@[nolint checkUnivs]
 def Cat :=
   Bundled Category.{v, u}
-
-attribute [to_dual_dont_translate] Bundled.α
 
 namespace Cat
 
@@ -56,14 +51,8 @@ instance str (C : Cat.{v, u}) : Category.{v, u} C :=
   Bundled.str C
 
 /-- Construct a bundled `Cat` from the underlying type and the typeclass. -/
-@[implicit_reducible]
 def of (C : Type u) [Category.{v} C] : Cat.{v, u} :=
   Bundled.of C
-
-open Lean.PrettyPrinter.Delaborator in
-/-- This prints `CategoryTheory.Cat.of X` as `↧X`. -/
-@[app_delab CategoryTheory.Cat.of]
-meta def delabOf : Delab := CategoryTheory.delabOf
 
 section
 
@@ -84,7 +73,7 @@ instance : Quiver (Cat.{v, u}) where
   Hom C D := Hom C D
 
 /-- The 1-morphism in `Cat` corresponding to a functor. -/
-@[simps, implicit_reducible]
+@[simps]
 def _root_.CategoryTheory.Functor.toCatHom {C D : Type u} [Category.{v} C] [Category.{v} D]
     (F : C ⥤ D) : Cat.of C ⟶ Cat.of D where
   toFunctor := F
@@ -248,9 +237,11 @@ instance category : LargeCategory.{max v u} Cat.{v, u} :=
 @[simp, push_cast]
 lemma Hom.id_toFunctor {C : Cat.{v, u}} : (𝟙 C : C ⟶ C).toFunctor = 𝟭 C := rfl
 
+@[simp]
 theorem Hom.id_obj {C : Cat.{v, u}} (X : C) : (𝟙 C : C ⟶ C).toFunctor.obj X = X := by
   simp
 
+@[simp]
 theorem Hom.id_map {C : Cat.{v, u}} {X Y : C} (f : X ⟶ Y) : (𝟙 C : C ⟶ C).toFunctor.map f = f := by
   simp
 
@@ -258,19 +249,22 @@ theorem Hom.id_map {C : Cat.{v, u}} {X Y : C} (f : X ⟶ Y) : (𝟙 C : C ⟶ C)
 lemma Hom.comp_toFunctor {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E) :
   (F ≫ G).toFunctor = F.toFunctor ⋙ G.toFunctor := rfl
 
+@[simp]
 theorem Hom.comp_obj {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E) (X : C) :
     (F ≫ G).toFunctor.obj X = G.toFunctor.obj (F.toFunctor.obj X) := by
   simp
 
+@[simp]
 theorem Hom.comp_map {C D E : Cat.{v, u}} (F : C ⟶ D) (G : D ⟶ E) {X Y : C} (f : X ⟶ Y) :
     (F ≫ G).toFunctor.map f = G.toFunctor.map (F.toFunctor.map f) := by
   simp
 
+@[simp]
 theorem Hom₂.id_app {C D : Cat.{v, u}} (F : C ⟶ D) (X : C) :
     (𝟙 F : F ⟶ F).toNatTrans.app X = 𝟙 (F.toFunctor.obj X) := by
   simp
 
-@[reassoc]
+@[simp, reassoc]
 theorem Hom₂.comp_app {C D : Cat.{v, u}} {F G H : C ⟶ D} (α : F ⟶ G) (β : G ⟶ H) (X : C) :
     (α ≫ β).toNatTrans.app X = α.toNatTrans.app X ≫ β.toNatTrans.app X := rfl
 
@@ -286,6 +280,7 @@ theorem eqToHom_app {C D : Cat.{v, u}} (F G : C ⟶ D) (h : F = G) (X : C) :
 lemma whiskerLeft_toNatTrans {C D E : Cat.{v, u}} (F : C ⟶ D) {G H : D ⟶ E} (η : G ⟶ H) :
   (F ◁ η).toNatTrans = F.toFunctor.whiskerLeft η.toNatTrans := rfl
 
+@[simp]
 lemma whiskerLeft_app {C D E : Cat.{v, u}} (F : C ⟶ D) {G H : D ⟶ E} (η : G ⟶ H) (X : C) :
     (F ◁ η).toNatTrans.app X = η.toNatTrans.app (F.toFunctor.obj X) := by simp
 
@@ -293,6 +288,7 @@ lemma whiskerLeft_app {C D E : Cat.{v, u}} (F : C ⟶ D) {G H : D ⟶ E} (η : G
 lemma whiskerRight_toNatTrans {C D E : Cat.{v, u}} {F G : C ⟶ D} (H : D ⟶ E) (η : F ⟶ G) :
     (η ▷ H).toNatTrans = Functor.whiskerRight η.toNatTrans H.toFunctor := rfl
 
+@[simp]
 lemma whiskerRight_app {C D E : Cat.{v, u}} {F G : C ⟶ D} (H : D ⟶ E) (η : F ⟶ G) (X : C) :
     (η ▷ H).toNatTrans.app X = H.toFunctor.map (η.toNatTrans.app X) := by simp
 
@@ -359,13 +355,13 @@ theorem comp_eq_comp {X Y Z : Cat} (F : X ⟶ Y) (G : Y ⟶ Z) :
 
 @[simp] theorem of_α (C) [Category* C] : (of C).α = C := rfl
 
-@[simp] theorem coe_of (C : Cat.{v, u}) : ↧C = C := rfl
+@[simp] theorem coe_of (C : Cat.{v, u}) : Cat.of C = C := rfl
 
 /-- Functor that gets the set of objects of a category. It is not
 called `forget`, because it is not a faithful functor. -/
 def objects : Cat.{v, u} ⥤ Type u where
   obj C := C
-  map F := ↾F.toFunctor.obj
+  map F := F.toFunctor.obj
 
 /-- See through the defeq `objects.obj X = X`. -/
 instance (X : Cat.{v, u}) : Category (objects.obj X) := inferInstanceAs <| Category X
@@ -378,7 +374,7 @@ attribute [local simp] eqToHom_map
 def equivOfIso {C D : Cat} (γ : C ≅ D) : C ≌ D where
   functor := γ.hom.toFunctor
   inverse := γ.inv.toFunctor
-  unitIso := eqToIso congr($(γ.hom_inv_id).toFunctor).symm
+  unitIso := eqToIso <| congr($(γ.hom_inv_id).toFunctor).symm
   counitIso := eqToIso <| congr($(γ.inv_hom_id).toFunctor)
 
 /-- Under certain hypotheses, an equivalence of categories actually
@@ -406,14 +402,19 @@ This ought to be modelled as a 2-functor!
 -/
 @[simps]
 def typeToCat : Type u ⥤ Cat where
-  obj X := ↧(Discrete X)
+  obj X := Cat.of (Discrete X)
   map f := (Discrete.functor (Discrete.mk ∘ f)).toCatHom
   map_id X := by
     ext
     simp only [Cat.of_α, toCatHom_toFunctor, Cat.Hom.id_toFunctor]
     fapply Functor.ext
     · simp
-    · exact fun _ _ _ ↦ Discrete.hom_eq
+    · intro X Y f
+      cases f
+      simp only [Discrete.functor_obj_eq_as, Function.comp_apply, types_id_apply, Discrete.mk_as,
+        id_obj, eqToHom_refl, Functor.id_map, Category.comp_id, Category.id_comp]
+      apply ULift.ext
+      cat_disch
   map_comp f g := by
     ext
     simp only [Cat.of_α, toCatHom_toFunctor, Cat.Hom.comp_toFunctor]
@@ -421,13 +422,19 @@ def typeToCat : Type u ⥤ Cat where
     cat_disch
 
 instance : Functor.Faithful typeToCat.{u} where
-  map_injective {_X} {_Y} _f _g h := by
-    ext x
-    exact congrArg Discrete.as (Functor.congr_obj congr(($h).toFunctor) ⟨x⟩)
+  map_injective {_X} {_Y} _f _g h :=
+    funext (fun x => congrArg (Discrete.as) (Functor.congr_obj congr(($h).toFunctor) ⟨x⟩))
 
 instance : Functor.Full typeToCat.{u} where
-  map_surjective F := ⟨↾(Discrete.as ∘ F.toFunctor.obj ∘ Discrete.mk), by
+  map_surjective F := ⟨Discrete.as ∘ F.toFunctor.obj ∘ Discrete.mk, by
     ext
-    exact Functor.ext (by cat_disch) fun _ _ _ ↦ Discrete.hom_eq⟩
+    apply Functor.ext
+    · intro x y f
+      dsimp
+      apply ULift.ext
+      cat_disch
+    · rintro ⟨x⟩
+      apply Discrete.ext
+      rfl⟩
 
 end CategoryTheory

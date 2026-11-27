@@ -5,16 +5,15 @@ Authors: Joël Riou
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.TensorPower.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # The pairing between the tensor power of the dual and the tensor power
 
 We construct the pairing
 `TensorPower.pairingDual : ⨂[R]^n (Module.Dual R M) →ₗ[R] (Module.Dual R (⨂[R]^n M))`.
+
 -/
 
 @[expose] public section
@@ -30,7 +29,8 @@ variable (R : Type*) (M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M]
 /-- The canonical multilinear map from `n` copies of the dual of the module `M`
 to the dual of `⨂[R]^n M`. -/
 noncomputable def multilinearMapToDual :
-    (Fin n → Module.Dual R M) →ₘₗ[R] Module.Dual R (⨂[R]^n M) :=
+    MultilinearMap R (fun (_ : Fin n) ↦ Module.Dual R M)
+      (Module.Dual R (⨂[R]^n M)) :=
   have : ∀ (_ : DecidableEq (Fin n)) (f : Fin n → Module.Dual R M)
       (φ : Module.Dual R M) (i j : Fin n) (v : Fin n → M),
       (Function.update f i φ) j (v j) =
@@ -43,10 +43,15 @@ noncomputable def multilinearMapToDual :
       (MultilinearMap.compLinearMap (MultilinearMap.mkPiRing R (Fin n) 1) f)
     map_update_add' := fun f i φ₁ φ₂ ↦ by
       ext v
-      simp [this]
+      dsimp
+      simp only [lift.tprod, MultilinearMap.compLinearMap_apply, this,
+        LinearMap.add_apply, MultilinearMap.map_update_add]
     map_update_smul' := fun f i a φ ↦ by
       ext v
-      simp [this, Finset.prod_update_of_mem, Semigroup.mul_assoc] }
+      dsimp
+      simp only [lift.tprod, MultilinearMap.compLinearMap_apply, this,
+         LinearMap.smul_apply, MultilinearMap.map_update_smul]
+      dsimp }
 
 variable {R M n} in
 @[simp]

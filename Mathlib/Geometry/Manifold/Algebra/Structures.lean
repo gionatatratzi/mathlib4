@@ -15,22 +15,22 @@ term `ContMDiffRing` instead of Lie mainly because Lie ring has currently anothe
 in mathematics.
 -/
 
-public section
+@[expose] public section
 
 open scoped Manifold ContDiff
 
 section ContMDiffRing
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {H : Type*} [TopologicalSpace H] {E : Type*}
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] {n : ℕ∞ω}
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] {n : WithTop ℕ∞}
 
 -- See note [Design choices about smooth algebraic structures]
 /-- A `C^n` (semi)ring is a (semi)ring `R` where addition and multiplication are `C^n`.
 If `R` is a ring, then negation is automatically `C^n`, as it is multiplication with `-1`. -/
-class ContMDiffRing (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω)
+class ContMDiffRing (I : ModelWithCorners 𝕜 E H) (n : WithTop ℕ∞)
     (R : Type*) [Semiring R] [TopologicalSpace R] [ChartedSpace H R] : Prop
     extends ContMDiffAdd I n R where
-  contMDiff_mul : CMDiff n fun p : R × R => p.1 * p.2
+  contMDiff_mul : ContMDiff (I.prod I) I n fun p : R × R => p.1 * p.2
 
 -- see Note [lower instance priority]
 instance (priority := 100) ContMDiffRing.toContMDiffMul (I : ModelWithCorners 𝕜 E H) (R : Type*)
@@ -49,7 +49,7 @@ end ContMDiffRing
 
 -- see Note [lower instance priority]
 instance (priority := 100) instFieldContMDiffRing
-    {𝕜 : Type*} [NontriviallyNormedField 𝕜] {n : ℕ∞ω} :
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] {n : WithTop ℕ∞} :
     ContMDiffRing 𝓘(𝕜) n 𝕜 :=
   { instNormedSpaceLieAddGroup with
     contMDiff_mul := by
@@ -61,7 +61,7 @@ instance (priority := 100) instFieldContMDiffRing
 
 variable {𝕜 R E H : Type*} [TopologicalSpace R] [TopologicalSpace H] [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [ChartedSpace H R] (I : ModelWithCorners 𝕜 E H)
-  (n : ℕ∞ω)
+  (n : WithTop ℕ∞)
 
 /-- A `C^n` (semi)ring is a topological (semi)ring. This is not an instance for technical reasons,
 see note [Design choices about smooth algebraic structures]. -/

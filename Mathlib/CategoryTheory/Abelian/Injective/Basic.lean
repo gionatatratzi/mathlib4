@@ -5,13 +5,11 @@ Authors: Jakob von Raumer
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+public import Mathlib.CategoryTheory.Abelian.Exact
+public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
+public import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Injective
-
-import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 
 /-!
 # Injective objects in abelian categories
@@ -20,7 +18,7 @@ set_option doc.verso.suggestions false
   on them preserves finite colimits.
 -/
 
-public section
+@[expose] public section
 
 
 noncomputable section
@@ -36,7 +34,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 /-- The preadditive Yoneda functor on `J` preserves homology if `J` is injective. -/
 instance preservesHomology_preadditiveYonedaObj_of_injective (J : C) [hJ : Injective J] :
     (preadditiveYonedaObj J).PreservesHomology := by
-  let := (injective_iff_preservesEpimorphisms_preadditive_yoneda_obj' J).mp hJ
+  letI := (injective_iff_preservesEpimorphisms_preadditive_yoneda_obj' J).mp hJ
   apply Functor.preservesHomology_of_preservesEpis_and_kernels
 
 /-- The preadditive Yoneda functor on `J` preserves colimits if `J` is injective. -/

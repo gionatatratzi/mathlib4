@@ -5,13 +5,10 @@ Authors: Joël Riou
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.MorphismProperty.Retract
+public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.CategoryTheory.MorphismProperty.TransfiniteComposition
-
-import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Stability properties of morphism properties on functor categories
@@ -22,9 +19,10 @@ stability properties of `W.functorCategory J : MorphismProperty (J ⥤ C)`.
 Under suitable assumptions, we also show that if monomorphisms
 in `C` are stable under transfinite compositions (or coproducts),
 then the same holds in the category `J ⥤ C`.
+
 -/
 
-public section
+@[expose] public section
 
 universe v v' v'' u u' u''
 

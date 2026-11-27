@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Uniform
 public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.LinearAlgebra.DFinsupp
-
-import Mathlib.Topology.Algebra.Module.Equiv.Basic
+public import Mathlib.Topology.Algebra.Module.Equiv
 
 /-! # Constructions of continuous linear maps between (semi-)normed spaces
 
@@ -33,9 +32,9 @@ before adding imports!
 
 @[expose] public section
 
-open ContinuousLinearMap
+open Metric ContinuousLinearMap
 
-open Real
+open Set Real
 
 open NNReal
 
@@ -76,7 +75,11 @@ theorem continuous_of_linear_of_boundₛₗ {f : E → F} (h_add : ∀ x y, f (x
 theorem continuous_of_linear_of_bound {f : E → G} (h_add : ∀ x y, f (x + y) = f x + f y)
     (h_smul : ∀ (c : 𝕜) (x), f (c • x) = c • f x) {C : ℝ} (h_bound : ∀ x, ‖f x‖ ≤ C * ‖x‖) :
     Continuous f :=
-  continuous_of_linear_of_boundₛₗ (σ := RingHom.id 𝕜) h_add h_smul h_bound
+  let φ : E →ₗ[𝕜] G :=
+    { toFun := f
+      map_add' := h_add
+      map_smul' := h_smul }
+  AddMonoidHomClass.continuous_of_bound φ C h_bound
 
 @[simp, norm_cast]
 theorem LinearMap.mkContinuous_coe (C : ℝ) (h : ∀ x, ‖f x‖ ≤ C * ‖x‖) :
@@ -153,7 +156,7 @@ end SeminormedBounded
 section Normed
 variable [Ring 𝕜] [Ring 𝕜₂]
 variable [NormedAddCommGroup E] [NormedAddCommGroup F] [Module 𝕜 E] [Module 𝕜₂ F]
-variable {σ : 𝕜 →+* 𝕜₂} (f : E →SL[σ] F) (x : E)
+variable {σ : 𝕜 →+* 𝕜₂} (f g : E →SL[σ] F) (x y z : E)
 
 theorem ContinuousLinearMap.isUniformEmbedding_of_bound {K : ℝ≥0} (hf : ∀ x, ‖x‖ ≤ K * ‖f x‖) :
     IsUniformEmbedding f :=
@@ -183,7 +186,11 @@ variable {σ₂₁ : 𝕜₂ →+* 𝕜} [RingHomInvPair σ σ₂₁] [RingHomIn
 theorem ContinuousLinearEquiv.homothety_inverse (a : ℝ) (ha : 0 < a) (f : E ≃ₛₗ[σ] F) :
     (∀ x : E, ‖f x‖ = a * ‖x‖) → ∀ y : F, ‖f.symm y‖ = a⁻¹ * ‖y‖ := by
   intro hf y
-  simpa [eq_inv_mul_iff_mul_eq₀ (ne_of_gt ha)] using (hf (f.symm y)).symm
+  calc
+    ‖f.symm y‖ = a⁻¹ * (a * ‖f.symm y‖) := by
+      rw [← mul_assoc, inv_mul_cancel₀ (ne_of_lt ha).symm, one_mul]
+    _ = a⁻¹ * ‖f (f.symm y)‖ := by rw [hf]
+    _ = a⁻¹ * ‖y‖ := by simp
 
 /-- A linear equivalence which is a homothety is a continuous linear equivalence. -/
 noncomputable def ContinuousLinearEquiv.ofHomothety (f : E ≃ₛₗ[σ] F) (a : ℝ) (ha : 0 < a)

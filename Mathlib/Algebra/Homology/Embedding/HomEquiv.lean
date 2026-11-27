@@ -5,12 +5,10 @@ Authors: Joël Riou
 -/
 module
 
-public import Mathlib.Algebra.Homology.Embedding.Boundary
-public import Mathlib.Algebra.Homology.Embedding.Extend
 public import Mathlib.Algebra.Homology.Embedding.Restriction
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Homology.Embedding.Extend
+public import Mathlib.Algebra.Homology.Embedding.Boundary
+public import Mathlib.CategoryTheory.MorphismProperty.Basic
 
 /-!
 # Relations between `extend` and `restriction`
@@ -22,8 +20,8 @@ and the subtype of morphisms `φ : K.restriction e ⟶ L` which satisfy a certai
 condition `e.HasLift φ`.
 
 ## TODO
-
 * obtain dual results for morphisms `L.extend e ⟶ K`.
+
 -/
 
 @[expose] public section
@@ -56,7 +54,7 @@ variable (φ : K.restriction e ⟶ L)
 
 variable {e}
 
-open scoped Classical in
+open Classical in
 /-- Auxiliary definition for `liftExtend`. -/
 noncomputable def f (i' : ι') : K.X i' ⟶ (L.extend e).X i' :=
   if hi' : ∃ i, e.f i = i' then
@@ -212,7 +210,7 @@ consisting of morphisms `φ` such that `e.HasLift φ`. -/
 noncomputable def homEquiv :
     (K ⟶ L.extend e) ≃ { φ : K.restriction e ⟶ L // e.HasLift φ } where
   toFun ψ := ⟨e.homRestrict ψ, e.homRestrict_hasLift ψ⟩
-  invFun φ := e.liftExtend φ.val φ.property
+  invFun φ := e.liftExtend φ.1 φ.2
   left_inv ψ := by simp
   right_inv φ := by simp
 

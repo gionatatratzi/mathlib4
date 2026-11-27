@@ -6,21 +6,17 @@ Authors: Kyle Miller
 module
 
 public import Mathlib.Init
-
-import Lean.PrettyPrinter.Delaborator.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Lean.PrettyPrinter.Delaborator.Basic
 
 /-!
 # Additions to the delaborator
 -/
 
-public section
+@[expose] public section
 
 namespace Lean.PrettyPrinter.Delaborator
 
-open Delaborator.SubExpr
+open SubExpr
 
 /-- Assuming the current expression in a lambda or pi,
 descend into the body using an unused name generated from the binder's name.

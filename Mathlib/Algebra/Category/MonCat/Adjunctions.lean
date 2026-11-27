@@ -10,12 +10,9 @@ public import Mathlib.Algebra.Category.Semigrp.Basic
 public import Mathlib.Algebra.FreeMonoid.Basic
 public import Mathlib.Algebra.Group.WithOne.Basic
 public import Mathlib.Algebra.Module.NatInt
-public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Finsupp.SMulWithZero
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Adjunction.Basic
 
 /-!
 # Adjunctions regarding the category of monoids
@@ -42,7 +39,7 @@ namespace MonCat
 @[to_additive (attr := simps)
 /-- The functor of adjoining a neutral element `zero` to a semigroup -/]
 def adjoinOne : Semigrp.{u} ⥤ MonCat.{u} where
-  obj S := ↧(WithOne S)
+  obj S := MonCat.of (WithOne S)
   map f := ofHom (WithOne.mapMulHom f.hom)
   map_id _ := MonCat.hom_ext WithOne.mapMulHom_id
   map_comp _ _ := MonCat.hom_ext (WithOne.mapMulHom_comp _ _)
@@ -50,7 +47,7 @@ def adjoinOne : Semigrp.{u} ⥤ MonCat.{u} where
 @[to_additive]
 instance hasForgetToSemigroup : HasForget₂ MonCat Semigrp where
   forget₂ :=
-    { obj := fun M => ↧M
+    { obj := fun M => Semigrp.of M
       map f := Semigrp.ofHom f.hom.toMulHom }
 
 /-- The `adjoinOne`-forgetful adjunction from `Semigrp` to `MonCat`. -/
@@ -68,7 +65,7 @@ def adjoinOneAdj : adjoinOne ⊣ forget₂ MonCat.{u} Semigrp.{u} :=
 @[to_additive
 /-- The free functor `Type u ⥤ AddMonCat` sending a type `X` to the free additive monoid on `X`. -/]
 def free : Type u ⥤ MonCat.{u} where
-  obj α := ↧(FreeMonoid α)
+  obj α := MonCat.of (FreeMonoid α)
   map f := ofHom (FreeMonoid.map f)
   map_id _ := MonCat.hom_ext (FreeMonoid.hom_eq fun _ => rfl)
   map_comp _ _ := MonCat.hom_ext (FreeMonoid.hom_eq fun _ => rfl)
@@ -78,9 +75,8 @@ def free : Type u ⥤ MonCat.{u} where
 def adj : free ⊣ forget MonCat.{u} :=
   Adjunction.mkOfHomEquiv
     -- The hint `(C := MonCat)` below speeds up the declaration by 10 times.
-    { homEquiv X Y := (ConcreteCategory.homEquiv (C := MonCat)).trans (FreeMonoid.lift.symm.trans
-        TypeCat.homEquiv.symm)
-      homEquiv_naturality_left_symm _ _ := ConcreteCategory.ext (FreeMonoid.hom_eq fun _ ↦ by rfl) }
+    { homEquiv X Y := (ConcreteCategory.homEquiv (C := MonCat)).trans FreeMonoid.lift.symm
+      homEquiv_naturality_left_symm _ _ := MonCat.hom_ext (FreeMonoid.hom_eq fun _ => rfl) }
 
 instance : (forget MonCat.{u}).IsRightAdjoint :=
   ⟨_, ⟨adj⟩⟩
@@ -94,18 +90,16 @@ sending a type `X` to the free commutative monoid on `X`. -/
 @[simps]
 noncomputable
 def free : Type u ⥤ AddCommMonCat.{u} where
-  obj α := ↧(α →₀ ℕ)
+  obj α := .of (α →₀ ℕ)
   map f := ofHom (Finsupp.mapDomain.addMonoidHom f)
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- The free-forgetful adjunction for commutative monoids. -/
 noncomputable
 def adj : free ⊣ forget AddCommMonCat.{u} where
-  unit := { app X := ↾fun i ↦ Finsupp.single i 1 }
+  unit := { app X i := Finsupp.single i 1 }
   counit :=
   { app M := ofHom (Finsupp.liftAddHom (multiplesHom M))
-    naturality {M N} f := by ext1; apply Finsupp.liftAddHom.symm.injective; cat_disch }
+    naturality {M N} f := by dsimp; ext1; apply Finsupp.liftAddHom.symm.injective; ext; simp }
 
 instance : free.IsLeftAdjoint := ⟨_, ⟨adj⟩⟩
 

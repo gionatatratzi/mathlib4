@@ -6,11 +6,8 @@ Authors: Nathaniel Thomas, Jeremy Avigad, Johannes Hölzl, Mario Carneiro, Anne 
 -/
 module
 
-public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Module.Rat
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Module.LinearMap.Defs
 
 /-!
 # Reinterpret an additive homomorphism as a `ℚ`-linear map.
@@ -31,7 +28,7 @@ theorem AddMonoidHom.toRatLinearMap_injective [AddCommGroup M] [Module ℚ M] [A
     [Module ℚ M₂] : Function.Injective (@AddMonoidHom.toRatLinearMap M M₂ _ _ _ _) := by
   intro f g h
   ext x
-  congrm $h x
+  exact LinearMap.congr_fun h x
 
 @[simp]
 theorem AddMonoidHom.coe_toRatLinearMap [AddCommGroup M] [Module ℚ M] [AddCommGroup M₂]

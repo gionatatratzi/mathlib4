@@ -5,11 +5,8 @@ Authors: Thomas Browning
 -/
 module
 
-public import Mathlib.GroupTheory.Submonoid.Center
 public import Mathlib.GroupTheory.Subsemigroup.Centralizer
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.GroupTheory.Submonoid.Center
 
 /-!
 # Centralizers of magmas and monoids
@@ -97,18 +94,14 @@ lemma closure_le_centralizer_centralizer (s : Set M) :
 
 /-- If all the elements of a set `s` commute, then `closure s` is a commutative monoid. -/
 @[to_additive
-/-- If all the elements of a set `s` commute, then `closure s` forms an additive
-commutative monoid. -/]
-theorem isMulCommutative_closure {s : Set M} (hcomm : s.Pairwise Commute) :
-    IsMulCommutative (closure s) :=
-  have := closure_le_centralizer_centralizer s
-  .of_setLike_mul_comm fun _ h₁ _ h₂ ↦
-    Set.centralizer_centralizer_comm_of_comm hcomm _ (this h₁) _ (this h₂)
-
-@[to_additive]
-instance instIsMulCommutative_closure {S : Type*} [SetLike S M] [MulMemClass S M] (s : S)
-    [IsMulCommutative s] : IsMulCommutative (closure (s : Set M)) :=
-  isMulCommutative_closure _ fun _ h₁ _ h₂ _ => setLike_mul_comm h₁ h₂
+      /-- If all the elements of a set `s` commute, then `closure s` forms an additive
+      commutative monoid. -/]
+abbrev closureCommMonoidOfComm {s : Set M} (hcomm : ∀ a ∈ s, ∀ b ∈ s, a * b = b * a) :
+    CommMonoid (closure s) :=
+  { (closure s).toMonoid with
+    mul_comm := fun ⟨_, h₁⟩ ⟨_, h₂⟩ ↦
+      have := closure_le_centralizer_centralizer s
+      Subtype.ext <| Set.centralizer_centralizer_comm_of_comm hcomm _ (this h₁) _ (this h₂) }
 
 end
 

@@ -6,9 +6,7 @@ Authors: Thomas Browning
 module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
 
 /-!
 # The Moebius function on a unique factorization monoid
@@ -34,7 +32,7 @@ variable {α : Type*} [CommMonoidWithZero α] [UniqueFactorizationMonoid α] {a 
 /-- The Moebius function on a unique factorization monoid, defined to be
   `((-1) ^ (factors a).card)` if `a` is squarefree and `0` otherwise. -/
 noncomputable def moebius (a : α) : ℤ :=
-  open scoped Classical in
+  open Classical in
   if Squarefree a then ((-1) ^ (factors a).card) else 0
 
 -- Todo: prove `Int.moebius_eq` as well.
@@ -45,11 +43,11 @@ theorem _root_.Nat.moebius_eq (n : ℕ) : moebius n = ArithmeticFunction.moebius
 
 @[simp]
 theorem _root_.Squarefree.moebius_eq (ha : Squarefree a) : moebius a = (-1) ^ (factors a).card :=
-  ite_eq_left ha
+  if_pos ha
 
 @[simp]
 theorem moebius_of_not_squarefree (ha : ¬ Squarefree a) : moebius a = 0 :=
-  ite_eq_right ha
+  if_neg ha
 
 theorem moebius_zero [Nontrivial α] : moebius (0 : α) = 0 := by
   simp

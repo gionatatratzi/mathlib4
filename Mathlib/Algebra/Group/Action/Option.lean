@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Algebra.Group.Action.Faithful
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Option instances for additive and multiplicative actions
 
@@ -23,7 +20,7 @@ multiplication is defined by `a • some b = some (a • b)` and `a • none = n
 * `Mathlib/Algebra/Group/Action/Sum.lean`
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists MonoidWithZero
 
@@ -37,7 +34,7 @@ variable [SMul M α] [SMul N α] (a : M) (b : α) (x : Option α)
 
 @[to_additive Option.VAdd]
 instance : SMul M (Option α) :=
-  ⟨fun a => Option.map (a • ·)⟩
+  ⟨fun a => Option.map <| (a • ·)⟩
 
 @[to_additive]
 theorem smul_def : a • x = x.map (a • ·) :=

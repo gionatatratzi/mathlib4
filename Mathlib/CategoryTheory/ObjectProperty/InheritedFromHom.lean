@@ -8,9 +8,6 @@ module
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Object properties transported along morphisms
 
@@ -20,7 +17,7 @@ for an object property `P` along a morphism property `Q`.
 `f : X ⟶ Y` with `Q f`, `P X` implies `P Y` (resp. `P Y` implies `P X`).
 -/
 
-public section
+@[expose] public section
 
 namespace CategoryTheory
 

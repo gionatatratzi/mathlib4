@@ -8,16 +8,15 @@ module
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
+
 # Connected shapes
 
 In this file we prove that various shapes are connected.
+
 -/
 
-public section
+@[expose] public section
 
 namespace CategoryTheory
 

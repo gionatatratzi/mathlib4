@@ -1,4 +1,3 @@
-module
 import Mathlib.Tactic.CategoryTheory.MonoidalComp
 
 universe v u

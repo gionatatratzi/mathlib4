@@ -6,11 +6,8 @@ Authors: Mario Carneiro
 module
 
 public import Mathlib.Data.Int.Notation
-
-import Mathlib.Tactic.Push.Attr
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Tactic.TypeStar
+public import Mathlib.Tactic.Push.Attr
 
 /-!
 # Cast of integers to function types
@@ -22,7 +19,7 @@ This file provides a (pointwise) cast from `ℤ` to function types.
 * `Pi.instIntCast`: map `n : ℤ` to the constant function `n : ∀ i, π i`
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists IsOrderedMonoid RingHom
 
@@ -33,7 +30,7 @@ variable {ι : Type*} {π : ι → Type*} [∀ i, IntCast (π i)]
 instance instIntCast : IntCast (∀ i, π i) where intCast n _ := n
 
 @[simp]
-protected theorem intCast_apply (n : ℤ) (i : ι) : (n : ∀ i, π i) i = n :=
+theorem intCast_apply (n : ℤ) (i : ι) : (n : ∀ i, π i) i = n :=
   rfl
 
 @[push ←]

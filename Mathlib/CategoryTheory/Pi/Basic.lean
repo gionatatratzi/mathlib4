@@ -5,23 +5,23 @@ Authors: Simon Hudon, Kim Morrison
 -/
 module
 
+public import Mathlib.CategoryTheory.EqToHom
+public import Mathlib.CategoryTheory.NatIso
 public import Mathlib.CategoryTheory.Products.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Categories of indexed families of objects.
 
 We define the pointwise category structure on indexed families of objects in a category
 (and also the dependent generalization).
+
 -/
 
 @[expose] public section
 
 namespace CategoryTheory
 
-open CategoryTheory.Functor
+open Functor
 
 universe w₀ w₁ w₂ v₁ v₂ v₃ u₁ u₂ u₃
 
@@ -53,7 +53,7 @@ lemma ext {X Y : ∀ i, C i} {f g : X ⟶ Y} (w : ∀ i, f i = g i) : f = g :=
 /--
 The evaluation functor at `i : I`, sending an `I`-indexed family of objects to the object over `i`.
 -/
-@[simps, implicit_reducible]
+@[simps]
 def eval (i : I) : (∀ i, C i) ⥤ C i where
   obj f := f i
   map α := α i
@@ -67,7 +67,7 @@ instance (f : J → I) : (j : J) → Category ((C ∘ f) j) :=
 
 /-- Pull back an `I`-indexed family of objects to a `J`-indexed family, along a function `J → I`.
 -/
-@[simps, implicit_reducible]
+@[simps]
 def comap (h : J → I) : (∀ i, C i) ⥤ (∀ j, C (h j)) where
   obj f i := f (h i)
   map α i := α (h i)
@@ -112,10 +112,13 @@ section
 variable {J : Type w₀} {D : J → Type u₁} [∀ j, Category.{v₁} (D j)]
 
 instance sumElimCategory : ∀ s : I ⊕ J, Category.{v₁} (Sum.elim C D s)
-  | Sum.inl i => inferInstanceAs <| Category (C i)
-  | Sum.inr j => inferInstanceAs <| Category (D j)
+  | Sum.inl i => by
+    dsimp
+    infer_instance
+  | Sum.inr j => by
+    dsimp
+    infer_instance
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The bifunctor combining an `I`-indexed family of objects with a `J`-indexed family of objects
 to obtain an `I ⊕ J`-indexed family of objects.
 -/
@@ -176,14 +179,14 @@ variable {D : I → Type u₂} [∀ i, Category.{v₂} (D i)] {A : Type u₃} [C
 
 /-- Assemble an `I`-indexed family of functors into a functor between the pi types.
 -/
-@[simps, implicit_reducible]
+@[simps]
 def pi (F : ∀ i, C i ⥤ D i) : (∀ i, C i) ⥤ ∀ i, D i where
   obj f i := (F i).obj (f i)
   map α i := (F i).map (α i)
 
 /-- Similar to `pi`, but all functors come from the same category `A`
 -/
-@[simps, implicit_reducible]
+@[simps]
 def pi' (f : ∀ i, A ⥤ C i) : A ⥤ ∀ i, C i where
   obj a i := (f i).obj a
   map h i := (f i).map h

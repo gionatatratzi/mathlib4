@@ -6,9 +6,7 @@ Authors: Joël Riou
 module
 
 public import Mathlib.CategoryTheory.Subobject.Lattice
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Shapes.StrongEpi
 
 /-!
 # Extremal epimorphisms
@@ -24,9 +22,10 @@ the category has pullbacks.
 ## References
 
 * https://ncatlab.org/nlab/show/extremal+epimorphism
+
 -/
 
-public section
+@[expose] public section
 
 universe v u
 

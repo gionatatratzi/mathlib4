@@ -5,13 +5,9 @@ Authors: Kenny Lau
 -/
 module
 
-public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.Action.Basic
-
-import Mathlib.Algebra.GroupWithZero.Units.Lemmas
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 
 /-!
 # Group action on fields

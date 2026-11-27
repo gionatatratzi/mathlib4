@@ -19,7 +19,7 @@ public section
 
 variable {K : Type*}
 
-open Finset
+open Finset MulOpposite
 
 section Semifield
 variable [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] [CanonicallyOrderedAdd K]

@@ -5,11 +5,8 @@ Authors: Yaël Dillies
 -/
 module
 
-public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Module.Torsion.Free
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Module.Pi
 
 /-!
 # Product of torsion-free modules
@@ -17,7 +14,7 @@ set_option doc.verso.suggestions false
 This file shows that the product of torsion-free modules is torsion-free.
 -/
 
-public section
+@[expose] public section
 
 open Module
 

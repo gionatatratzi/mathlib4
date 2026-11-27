@@ -23,7 +23,7 @@ This file contains the usual formulas (and existence assertions) for the derivat
 public section
 
 
-open ContinuousLinearMap
+open Asymptotics ContinuousLinearMap Topology
 
 section
 

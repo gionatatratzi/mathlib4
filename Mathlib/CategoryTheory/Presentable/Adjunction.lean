@@ -6,11 +6,7 @@ Authors: Joël Riou
 module
 
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
-
-import Mathlib.CategoryTheory.Monad.Limits
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Monad.Limits
 
 /-!
 # Presentable objects and adjunctions
@@ -23,6 +19,7 @@ Moreover, if `G : D ⥤ C` is fully faithful, then `D` is locally `κ`-presentab
 
 In particular, if `e : C ≌ D` is an equivalence of categories and
 `C` is locally presentable (resp. accessible), then so is `D`.
+
 -/
 
 public section
@@ -88,9 +85,8 @@ lemma isCardinalLocallyPresentable [IsCardinalLocallyPresentable C κ]
 lemma isCardinalAccessibleCategory [IsCardinalAccessibleCategory C κ]
     [G.IsCardinalAccessible κ] [G.Full] [G.Faithful] :
     IsCardinalAccessibleCategory D κ where
-  toHasCardinalFilteredColimits := ⟨fun J _ _ ↦
+  toHasCardinalFilteredColimits := ⟨fun _ _ _ ↦
     let : Reflective G := ⟨_, adj⟩
-    have := HasCardinalFilteredColimits.hasColimitsOfShape C κ J
     hasColimitsOfShape_of_reflective G⟩
   toHasCardinalFilteredGenerator := adj.hasCardinalFilteredGenerator κ
 

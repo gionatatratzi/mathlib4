@@ -6,14 +6,10 @@ Authors: Eric Wieser
 module
 
 public import Mathlib.Algebra.Field.Basic
-public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+public import Mathlib.Algebra.Order.Group.Unbundled.Int
 public import Mathlib.Algebra.Module.NatInt
 public import Mathlib.GroupTheory.QuotientGroup.Defs
-
-import Mathlib.Algebra.Order.Group.Unbundled.Int
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 
 /-!
 # Lemmas about quotients in characteristic zero

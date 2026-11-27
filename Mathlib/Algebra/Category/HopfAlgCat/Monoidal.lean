@@ -9,9 +9,6 @@ public import Mathlib.Algebra.Category.BialgCat.Monoidal
 public import Mathlib.Algebra.Category.HopfAlgCat.Basic
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The monoidal structure on the category of Hopf algebras
 
@@ -27,16 +24,16 @@ the existing monoidal structure on `BialgCat`.
 universe u
 
 namespace HopfAlgCat
-open CategoryTheory TensorProduct
+open CategoryTheory MonoidalCategory TensorProduct
 
 variable (R : Type u) [CommRing R]
 
 @[simps] noncomputable instance instMonoidalCategoryStruct :
     MonoidalCategoryStruct.{u} (HopfAlgCat R) where
   tensorObj X Y := of R (X ⊗[R] Y)
-  whiskerLeft X _ _ f := ofHom (f.toBialgHom'.lTensor X)
-  whiskerRight f X := ofHom (f.toBialgHom'.rTensor X)
-  tensorHom f g := ofHom (Bialgebra.TensorProduct.map f.toBialgHom' g.toBialgHom')
+  whiskerLeft X _ _ f := ofHom (f.1.lTensor X)
+  whiskerRight f X := ofHom (f.1.rTensor X)
+  tensorHom f g := ofHom (Bialgebra.TensorProduct.map f.1 g.1)
   tensorUnit := of R R
   associator X Y Z := (Bialgebra.TensorProduct.assoc R R X Y Z).toHopfAlgIso
   leftUnitor X := (Bialgebra.TensorProduct.lid R X).toHopfAlgIso

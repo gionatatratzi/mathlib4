@@ -9,9 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The differentials of a morphism in the category of commutative rings
 
@@ -20,6 +17,7 @@ and `M : ModuleCat B`, we define the type `M.Derivation f` of
 derivations with values in `M` relative to `f`.
 We also construct the module of differentials
 `CommRingCat.KaehlerDifferential f : ModuleCat B` and the corresponding derivation.
+
 -/
 
 @[expose] public section
@@ -75,7 +73,6 @@ def d (b : B) : M :=
 @[simp]
 lemma d_add (b b' : B) : D.d (b + b') = D.d b + D.d b' := by simp [d]
 
-set_option backward.isDefEq.respectTransparency.types false in
 @[simp]
 lemma d_mul (b b' : B) : D.d (b * b') = b • D.d b' + b' • D.d b := by simp [d]
 
@@ -98,11 +95,10 @@ variable (f) in
 /-- The module of differentials of a morphism `f : A ⟶ B` in the category `CommRingCat`. -/
 noncomputable def KaehlerDifferential : ModuleCat.{u} B :=
   letI := f.hom.toAlgebra
-  ↧(_root_.KaehlerDifferential A B)
+  ModuleCat.of B (_root_.KaehlerDifferential A B)
 
 namespace KaehlerDifferential
 
-set_option backward.isDefEq.respectTransparency false in
 variable (f) in
 /-- The (universal) derivation in `(KaehlerDifferential f).Derivation f`
 when `f : A ⟶ B` is a morphism in the category `CommRingCat`. -/
@@ -116,7 +112,6 @@ noncomputable def D : (KaehlerDifferential f).Derivation f :=
 differential map `B → KaehlerDifferential f`. -/
 noncomputable abbrev d (b : B) : KaehlerDifferential f := (D f).d b
 
-set_option backward.isDefEq.respectTransparency false in
 @[ext]
 lemma ext {M : ModuleCat B} {α β : KaehlerDifferential f ⟶ M}
     (h : ∀ (b : B), α (d b) = β (d b)) : α = β := by
@@ -130,7 +125,6 @@ lemma ext {M : ModuleCat B} {α β : KaehlerDifferential f ⟶ M}
   ext : 1
   exact this
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The map `KaehlerDifferential f ⟶ (ModuleCat.restrictScalars g').obj (KaehlerDifferential f')`
 induced by a commutative square (given by an equality `g ≫ f' = f ≫ g'`)
 in the category `CommRingCat`. -/
@@ -176,8 +170,8 @@ noncomputable def desc : CommRingCat.KaehlerDifferential f ⟶ M :=
 
 @[simp]
 lemma desc_d (b : B) : D.desc (CommRingCat.KaehlerDifferential.d b) = D.d b := by
-  let := f.hom.toAlgebra
-  let := Module.compHom M f.hom
+  letI := f.hom.toAlgebra
+  letI := Module.compHom M f.hom
   apply D.liftKaehlerDifferential_comp_D
 
 end ModuleCat.Derivation

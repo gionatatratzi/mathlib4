@@ -6,9 +6,11 @@ Authors: Floris van Doorn
 module
 
 public import Mathlib.Order.CompleteLatticeIntervals
+public import Mathlib.Order.LatticeIntervals
 
 /-!
 # Lattice structures on the type of nonnegative elements
+
 -/
 
 @[expose] public section
@@ -21,35 +23,35 @@ variable {α : Type*}
 
 namespace Nonneg
 
+/-- This instance uses data fields from `Subtype.partialOrder` to help type-class inference.
+The `Set.Ici` data fields are definitionally equal, but that requires unfolding semireducible
+definitions, so type-class inference won't see this. -/
 instance orderBot [Preorder α] {a : α} : OrderBot { x : α // a ≤ x } :=
-  inferInstanceAs <| OrderBot (Ici a)
+  { Set.Ici.orderBot with }
 
 theorem bot_eq [Preorder α] {a : α} : (⊥ : { x : α // a ≤ x }) = ⟨a, le_rfl⟩ :=
   rfl
 
 instance noMaxOrder [PartialOrder α] [NoMaxOrder α] {a : α} : NoMaxOrder { x : α // a ≤ x } :=
-  inferInstanceAs <| NoMaxOrder (Ici a)
+  show NoMaxOrder (Ici a) by infer_instance
 
 instance semilatticeSup [SemilatticeSup α] {a : α} : SemilatticeSup { x : α // a ≤ x } :=
-  inferInstanceAs <| SemilatticeSup (Ici a)
+  Set.Ici.semilatticeSup
 
 instance semilatticeInf [SemilatticeInf α] {a : α} : SemilatticeInf { x : α // a ≤ x } :=
-  inferInstanceAs <| SemilatticeInf (Ici a)
+  Set.Ici.semilatticeInf
 
 instance distribLattice [DistribLattice α] {a : α} : DistribLattice { x : α // a ≤ x } :=
-  inferInstanceAs <| DistribLattice (Ici a)
+  Set.Ici.distribLattice
 
 instance instDenselyOrdered [Preorder α] [DenselyOrdered α] {a : α} :
     DenselyOrdered { x : α // a ≤ x } :=
-  inferInstanceAs <| DenselyOrdered (Ici a)
+  show DenselyOrdered (Ici a) from Set.instDenselyOrdered
 
 /-- If `sSup ∅ ≤ a` then `{x : α // a ≤ x}` is a `ConditionallyCompleteLinearOrder`. -/
 protected noncomputable abbrev conditionallyCompleteLinearOrder [ConditionallyCompleteLinearOrder α]
     {a : α} : ConditionallyCompleteLinearOrder { x : α // a ≤ x } :=
-  -- TODO: missing `Inhabited (Ici a)` instance
-  haveI : Inhabited (Ici a) := ⟨a, le_rfl⟩
-  inferInstanceAs <| ConditionallyCompleteLinearOrder (Ici a)
-
+  { @ordConnectedSubsetConditionallyCompleteLinearOrder α (Set.Ici a) _ ⟨⟨a, le_rfl⟩⟩ _ with }
 
 /-- If `sSup ∅ ≤ a` then `{x : α // a ≤ x}` is a `ConditionallyCompleteLinearOrderBot`.
 
@@ -60,6 +62,7 @@ protected noncomputable abbrev conditionallyCompleteLinearOrderBot
     [ConditionallyCompleteLinearOrder α] (a : α) :
     ConditionallyCompleteLinearOrderBot { x : α // a ≤ x } :=
   { Nonneg.orderBot, Nonneg.conditionallyCompleteLinearOrder with
-    csSup_empty := @IsLUB.sSup_eq _ _ (.chooseBot _) _ _ isLUB_empty }
+    csSup_empty := by
+      rw [@subset_sSup_def α (Set.Ici a) _ _ ⟨⟨a, le_rfl⟩⟩]; simp [bot_eq] }
 
 end Nonneg

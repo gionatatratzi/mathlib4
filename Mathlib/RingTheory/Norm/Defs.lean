@@ -31,6 +31,7 @@ See also `Algebra.trace`, which is defined similarly as the trace of
 ## References
 
 * https://en.wikipedia.org/wiki/Field_norm
+
 -/
 
 @[expose] public section
@@ -47,7 +48,7 @@ open Module
 
 open LinearMap
 
-open Matrix
+open Matrix Polynomial
 
 open scoped Matrix
 
@@ -68,7 +69,7 @@ theorem norm_self : Algebra.norm R = MonoidHom.id R := by
   simp [norm_apply]
 
 theorem norm_eq_one_of_not_exists_basis (h : ¬∃ s : Finset S, Nonempty (Basis s R S)) (x : S) :
-    norm R x = 1 := by rw [norm_apply, LinearMap.det_def]; split_ifs <;> trivial
+    norm R x = 1 := by rw [norm_apply, LinearMap.det]; split_ifs <;> trivial
 
 variable {R}
 
@@ -85,22 +86,22 @@ theorem norm_eq_matrix_det [Fintype ι] [DecidableEq ι] (b : Basis ι R S) (s :
 /-- If `x` is in the base ring `K`, then the norm is `x ^ [L : K]`. -/
 theorem norm_algebraMap_of_basis [Fintype ι] (b : Basis ι R S) (x : R) :
     norm R (algebraMap R S x) = x ^ Fintype.card ι := by
-  have := Classical.decEq ι
+  haveI := Classical.decEq ι
   rw [norm_apply, ← det_toMatrix b, lmul_algebraMap]
-  simp
+  convert @det_diagonal _ _ _ _ _ fun _ : ι => x
+  · ext (i j); rw [toMatrix_lsmul]
+  · rw [Finset.prod_const, Finset.card_univ]
 
-variable [Free R S]
+/-- If `x` is in the base field `K`, then the norm is `x ^ [L : K]`.
 
-/-- If `x` is in the base ring `R` and `S` is free over `R`, then the norm is `x ^ [S : R]`.
-
-(If `S` is not finitely generated over `R`, then `norm = 1 = x ^ 0 = x ^ (finrank R S)`.)
+(If `L` is not finite-dimensional over `K`, then `norm = 1 = x ^ 0 = x ^ (finrank L K)`.)
 -/
 @[simp]
-protected theorem norm_algebraMap (x : R) : norm R (algebraMap R S x) = x ^ finrank R S := by
-  rw [norm_apply, lmul_algebraMap, det_lsmul]
-
-variable (R) in
-protected lemma norm_natCast (n : ℕ) : norm R (n : S) = n ^ Module.finrank R S := by
-  rw [← map_natCast (algebraMap R S), Algebra.norm_algebraMap]
+protected theorem norm_algebraMap {L : Type*} [Ring L] [Algebra K L] (x : K) :
+    norm K (algebraMap K L x) = x ^ finrank K L := by
+  by_cases H : ∃ s : Finset L, Nonempty (Basis s K L)
+  · rw [norm_algebraMap_of_basis H.choose_spec.some, finrank_eq_card_basis H.choose_spec.some]
+  · rw [norm_eq_one_of_not_exists_basis K H, finrank_eq_zero_of_not_exists_basis, pow_zero]
+    assumption_mod_cast
 
 end Algebra

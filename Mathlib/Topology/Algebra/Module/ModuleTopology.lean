@@ -5,11 +5,10 @@ Authors: Kevin Buzzard, Will Sawin
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.Equiv
 public import Mathlib.RingTheory.Finiteness.Cardinality
-public import Mathlib.Topology.Algebra.Module.Equiv.Basic
-
-import Mathlib.Algebra.Algebra.Bilinear
-import Mathlib.Topology.Algebra.Module.Equiv.Pi
+public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.Algebra.Group.Basic
 
 /-!
 # A "module topology" for modules over a topological ring
@@ -55,7 +54,7 @@ and now the pullback of `U` under `•` is just the pullback along the continuou
 so it's open. The proof for `+` is similar.
 
 As a consequence of this, we see that if `φ : A → M` is a linear map between topological `R`-modules
-and if `A` has the module topology, then `φ` is automatically continuous.
+modules and if `A` has the module topology, then `φ` is automatically continuous.
 Indeed the argument above shows that if `A → M` is linear then the module
 topology on `A` is `≤` the pullback of the module topology on `M` (because it's the inf of a set
 containing this topology) which is the definition of continuity.
@@ -107,9 +106,10 @@ the module topology.
 
 * The module topology is a functor from the category of `R`-modules
   to the category of topological `R`-modules, and it's an adjoint to the forgetful functor.
+
 -/
 
-public section
+@[expose] public section
 
 section basics
 
@@ -219,8 +219,7 @@ protected theorem isoₛₗ (hσ : Continuous σ) (hσ' : Continuous σ') (e : A
     let g' : B' →ₛₗ[σ'] A := e.symm
     let h : A →+ B' := e
     let h' : B' →+ A := e.symm
-    simp_rw [e.toHomeomorph.symm.isInducing.eq_induced, eq_moduleTopology R A, moduleTopology,
-      induced_sInf]
+    simp_rw [e.toHomeomorph.symm.isInducing.1, eq_moduleTopology R A, moduleTopology, induced_sInf]
     apply congr_arg
     ext τ -- from this point on the definitions of `g`, `g'` etc. above don't work without `@`.
     rw [Set.mem_image]
@@ -253,11 +252,9 @@ We first prove that the module topology on `R` considered as a module over itsel
 is `R`'s topology.
 -/
 
--- see Note [higher instance priority]
 /-- The topology on a topological semiring `R` agrees with the module topology when considering
 `R` as an `R`-module in the obvious way (i.e., via `Semiring.toModule`). -/
-instance (priority := 1100) _root_.IsTopologicalSemiring.toIsModuleTopology :
-    IsModuleTopology R R := by
+instance _root_.IsTopologicalSemiring.toIsModuleTopology : IsModuleTopology R R := by
   /- By a previous lemma it suffices to show that the identity from (R,usual) to
   (R, module topology) is continuous. -/
   apply of_continuous_id
@@ -319,7 +316,7 @@ theorem continuous_of_distribMulActionHomₑ {σ : R →* S} (hσ : Continuous �
   -- is given the topology induced from `φ`. Hence the module topology is finer than
   -- the induced topology, and so the function is continuous.
   rw [eq_moduleTopology R A, continuous_iff_le_induced]
-  exact sInf_le ⟨continuousSMul_inducedₛₗ φ hσ, continuousAdd_induced φ⟩
+  exact sInf_le <| ⟨continuousSMul_inducedₛₗ φ hσ, continuousAdd_induced φ⟩
 
 /-- Every `R`-linear map between two topological `R`-modules, where the source has the module
 topology, is continuous. -/
@@ -353,12 +350,10 @@ theorem continuousNeg (C : Type*) [AddCommGroup C] [Module R C] [TopologicalSpac
   continuous_neg := continuous_neg R C
 
 variable (R) in
-theorem isTopologicalAddGroup (C : Type*) [AddCommGroup C] [Module R C] [TopologicalSpace C]
+theorem topologicalAddGroup (C : Type*) [AddCommGroup C] [Module R C] [TopologicalSpace C]
     [IsModuleTopology R C] : IsTopologicalAddGroup C where
-  continuous_add := (IsModuleTopology.toContinuousAdd R C).continuous_add
+  continuous_add := (IsModuleTopology.toContinuousAdd R C).1
   continuous_neg := continuous_neg R C
-
-@[deprecated (since := "2026-08-21")] alias topologicalAddGroup := isTopologicalAddGroup
 
 @[fun_prop, continuity]
 theorem continuous_of_ringHom {R A B} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]
@@ -390,10 +385,10 @@ theorem isQuotientMap_of_surjectiveₛₗ [τB : TopologicalSpace B'] [IsModuleT
   eq_coinduced := by
     -- We need to prove that the topology on B is coinduced from that on A.
     -- First tell the typeclass inference system that A and B are topological groups.
-    have := IsModuleTopology.toContinuousAdd R A
-    have := IsModuleTopology.toContinuousAdd S B'
+    haveI := IsModuleTopology.toContinuousAdd R A
+    haveI := IsModuleTopology.toContinuousAdd S B'
     -- Because φ is linear, it's continuous for the module topologies (by a previous result).
-    have : Continuous φ := continuous_of_linearMapₛₗ hσ.continuous φ
+    have this : Continuous φ := continuous_of_linearMapₛₗ hσ.continuous φ
     -- So the coinduced topology is finer than the module topology on B.
     rw [continuous_iff_coinduced_le] at this
     -- So STP the module topology on B is ≤ the topology coinduced from A
@@ -403,10 +398,10 @@ theorem isQuotientMap_of_surjectiveₛₗ [τB : TopologicalSpace B'] [IsModuleT
     clear! τB
     -- and replace it with the coinduced topology (which will be the same, but that's what we're
     -- trying to prove). This means we don't have to fight with the typeclass system.
-    let : TopologicalSpace B' := .coinduced φ inferInstance
+    letI : TopologicalSpace B' := .coinduced φ inferInstance
     -- With this new topology on `B`, φ is a quotient map by definition,
     -- and hence an open quotient map by a result in the library.
-    have hφo : IsOpenQuotientMap φ := AddMonoidHom.isOpenQuotientMap_of_isQuotientMap ⟨⟨rfl⟩, hφ⟩
+    have hφo : IsOpenQuotientMap φ := AddMonoidHom.isOpenQuotientMap_of_isQuotientMap ⟨hφ, rfl⟩
     -- We're trying to prove the module topology on B is ≤ the coinduced topology.
     -- But recall that the module topology is the Inf of the topologies on B making addition
     -- and scalar multiplication continuous, so it suffices to prove
@@ -497,8 +492,8 @@ theorem isOpenMap_of_surjective [TopologicalSpace B] [IsModuleTopology R B]
 lemma _root_.ModuleTopology.eq_coinduced_of_surjectiveₛₗ
     {σ : R →+* S} (hσ : IsOpenQuotientMap σ) (φ : A →ₛₗ[σ] B') (hφ : Function.Surjective φ) :
     moduleTopology S B' = TopologicalSpace.coinduced φ inferInstance := by
-  let : TopologicalSpace B' := moduleTopology S B'
-  have : IsModuleTopology S B' := ⟨rfl⟩
+  letI : TopologicalSpace B' := moduleTopology S B'
+  haveI : IsModuleTopology S B' := ⟨rfl⟩
   exact (isQuotientMap_of_surjectiveₛₗ hσ φ hφ).eq_coinduced
 
 lemma _root_.ModuleTopology.eq_coinduced_of_surjective
@@ -545,7 +540,7 @@ instance instProd : IsModuleTopology R (M × N) := by
   change @Continuous (M × N) P instTopologicalSpaceProd τP i
   -- But `i` can be written as (m, n) ↦ (m, 0) + (0, n)
   -- or equivalently as i₁ ∘ pr₁ + i₂ ∘ pr₂, where prᵢ are the projections,
-  -- the maps i₁ and i₂ are linear inclusions M → P and N → P, and the addition is P × P → P.
+  -- the iⱼ's are linear inclusions M → P and N → P, and the addition is P × P → P.
   let i₁ : M →ₗ[R] P := LinearMap.inl R M N
   let i₂ : N →ₗ[R] P := LinearMap.inr R M N
   rw [show (i : M × N → P) =
@@ -630,7 +625,7 @@ theorem continuous_bilinear_of_pi_fintype (ι : Type*) [Finite ι]
   rw [h]
   -- But this map is obviously continuous, because for a fixed `i`, `bil (single i 1)` is
   -- linear and thus continuous, and scalar multiplication and finite sums are continuous
-  have : ContinuousAdd C := toContinuousAdd R C
+  haveI : ContinuousAdd C := toContinuousAdd R C
   fun_prop
 
 end semiring
@@ -696,7 +691,7 @@ include R in
 and if `D` is given the module topology, then `D` is a topological ring. -/
 theorem isTopologicalRing : IsTopologicalRing D where
   -- Proof: we have already checked all the axioms above.
-  continuous_add := (toContinuousAdd R D).continuous_add
+  continuous_add := (toContinuousAdd R D).1
   continuous_mul := continuous_mul_of_finite R D
   continuous_neg := continuous_neg R D
 

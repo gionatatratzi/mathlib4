@@ -5,7 +5,8 @@ Authors: David Wärn, Kim Morrison
 -/
 module
 
-public import Mathlib.Basic.Opposite
+public import Mathlib.Data.Opposite
+public import Mathlib.Tactic.ToDual
 
 /-!
 # Quivers
@@ -13,6 +14,7 @@ public import Mathlib.Basic.Opposite
 This module defines quivers. A quiver on a type `V` of vertices assigns to every
 pair `a b : V` of vertices a type `a ⟶ b` of arrows from `a` to `b`. This
 is a generalization of `Digraph V`, which can be thought of as "a proposition `a ⟶ b` of arrows".
+
 -/
 
 @[expose] public section
@@ -38,7 +40,6 @@ class Quiver (V : Type u) where
   Hom : V → V → Type v
 
 attribute [to_dual self (reorder := 3 4)] Quiver.Hom
-attribute [to_dual self (reorder := Hom (1 2))] Quiver.mk
 
 /--
 Notation for the type of edges/arrows/morphisms between a given source and target
@@ -53,24 +54,18 @@ instance opposite {V} [Quiver V] : Quiver Vᵒᵖ :=
   ⟨fun a b => (unop b ⟶ unop a)ᵒᵖ⟩
 
 /-- The opposite of an arrow in `V`. -/
-@[implicit_reducible, to_dual self]
+@[to_dual self]
 def Hom.op {V} [Quiver V] {X Y : V} (f : X ⟶ Y) : op Y ⟶ op X := ⟨f⟩
 
 /-- Given an arrow in `Vᵒᵖ`, we can take the "unopposite" back in `V`. -/
-@[implicit_reducible, to_dual self]
+@[to_dual self]
 def Hom.unop {V} [Quiver V] {X Y : Vᵒᵖ} (f : X ⟶ Y) : unop Y ⟶ unop X := Opposite.unop f
 
 /-- The bijection `(X ⟶ Y) ≃ (op Y ⟶ op X)`. -/
-@[implicit_reducible, simps, to_dual self]
+@[simps, to_dual self]
 def Hom.opEquiv {V} [Quiver V] {X Y : V} : (X ⟶ Y) ≃ (Opposite.op Y ⟶ Opposite.op X) where
-  toFun := Hom.op
-  invFun := Hom.unop
-
-/-- To show that two Homs from the opposite category agree, it suffices to show they agree
-in the original category. -/
-@[ext low, to_dual self]
-theorem Hom.unop_ext {V} [Quiver V] {X Y : Vᵒᵖ} {f g : X ⟶ Y} (h : f.unop = g.unop) : f = g :=
-  Hom.opEquiv.symm.injective h
+  toFun := Opposite.op
+  invFun := Opposite.unop
 
 /-- A type synonym for a quiver with no arrows. -/
 def Empty (V : Type u) : Type u := V

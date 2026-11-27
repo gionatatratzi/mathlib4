@@ -7,15 +7,13 @@ module
 
 public import Mathlib.CategoryTheory.SmallObject.Iteration.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The functor from `Set.Iic j` deduced from a cocone
 
 Given a functor `F : Set.Iio j ⥤ C` and `c : Cocone F`, we define
 an extension of `F` as a functor `Set.Iic j ⥤ C` for which
 the top element is mapped to `c.pt`.
+
 -/
 
 @[expose] public section
@@ -45,12 +43,12 @@ def obj (i : J) : C :=
 /-- Auxiliary definition for `ofCocone`. -/
 def objIso (i : J) (hi : i < j) :
     obj c i ≅ F.obj ⟨i, hi⟩ :=
-  eqToIso (dite_eq_left hi)
+  eqToIso (dif_pos hi)
 
 /-- Auxiliary definition for `ofCocone`. -/
 def objIsoPt :
     obj c j ≅ c.pt :=
-  eqToIso (dite_eq_right (by simp))
+  eqToIso (dif_neg (by simp))
 
 /-- Auxiliary definition for `ofCocone`. -/
 def map (i₁ i₂ : J) (hi : i₁ ≤ i₂) (hi₂ : i₂ ≤ j) :
@@ -78,11 +76,11 @@ lemma map_comp (i₁ i₂ i₃ : J) (hi : i₁ ≤ i₂) (hi' : i₂ ≤ i₃) (
   · obtain hi₂₃ | rfl := hi'.lt_or_eq
     · dsimp [map]
       obtain hi₃' | rfl := hi₃.lt_or_eq
-      · rw [dite_eq_left hi₃', dite_eq_left (hi₂₃.trans hi₃'), dite_eq_left hi₃', assoc, assoc,
+      · rw [dif_pos hi₃', dif_pos (hi₂₃.trans hi₃'), dif_pos hi₃', assoc, assoc,
           Iso.inv_hom_id_assoc, ← Functor.map_comp_assoc, homOfLE_comp]
-      · rw [dite_eq_right (by simp), dite_eq_left (hi₁₂.trans hi₂₃), dite_eq_left hi₂₃,
-          dite_eq_right (by simp), dite_eq_left hi₂₃, eqToHom_refl, comp_id, assoc, assoc,
-          Iso.inv_hom_id_assoc, Cocone.w_assoc]
+      · rw [dif_neg (by simp), dif_pos (hi₁₂.trans hi₂₃), dif_pos hi₂₃, dif_neg (by simp),
+          dif_pos hi₂₃, eqToHom_refl, comp_id, assoc, assoc, Iso.inv_hom_id_assoc,
+          Cocone.w_assoc]
     · rw [map_id, comp_id]
   · rw [map_id, id_comp]
 
@@ -92,14 +90,14 @@ end ofCocone
 where `j : J` and `J` is linearly ordered, this is the functor
 `Set.Iic j ⥤ C` which extends `F` and sends the top element to `c.pt`. -/
 def ofCocone : Set.Iic j ⥤ C where
-  obj i := ofCocone.obj c i.val
-  map {_ j} f := ofCocone.map c _ _ (leOfHom f) j.property
-  map_id i := ofCocone.map_id _ _ i.property
-  map_comp {_ _ i₃} _ _ := ofCocone.map_comp _ _ _ _ _ _ i₃.property
+  obj i := ofCocone.obj c i.1
+  map {_ j} f := ofCocone.map c _ _ (leOfHom f) j.2
+  map_id i := ofCocone.map_id _ _ i.2
+  map_comp {_ _ i₃} _ _ := ofCocone.map_comp _ _ _ _ _ _ i₃.2
 
 lemma ofCocone_obj_eq (i : J) (hi : i < j) :
     (ofCocone c).obj ⟨i, hi.le⟩ = F.obj ⟨i, hi⟩ :=
-  dite_eq_left hi
+  dif_pos hi
 
 /-- The isomorphism `(ofCocone c).obj ⟨i, _⟩ ≅ F.obj ⟨i, _⟩` when `i < j`. -/
 def ofCoconeObjIso (i : J) (hi : i < j) :
@@ -108,7 +106,7 @@ def ofCoconeObjIso (i : J) (hi : i < j) :
 
 lemma ofCocone_obj_eq_pt :
     (ofCocone c).obj ⟨j, by simp⟩ = c.pt :=
-  dite_eq_right (by simp)
+  dif_neg (by simp)
 
 /-- The isomorphism `(ofCocone c).obj ⟨j, _⟩ ≅ c.pt`. -/
 def ofCoconeObjIsoPt :
@@ -119,7 +117,7 @@ lemma ofCocone_map_to_top (i : J) (hi : i < j) :
     (ofCocone c).map (homOfLE hi.le) =
       (ofCoconeObjIso c i hi).hom ≫ c.ι.app ⟨i, hi⟩ ≫ (ofCoconeObjIsoPt c).inv := by
   dsimp [ofCocone, ofCocone.map, ofCoconeObjIso, ofCoconeObjIsoPt]
-  rw [dite_eq_right (by simp), dite_eq_left hi, comp_id]
+  rw [dif_neg (by simp), dif_pos hi, comp_id]
 
 @[reassoc]
 lemma ofCocone_map (i₁ i₂ : J) (hi : i₁ ≤ i₂) (hi₂ : i₂ < j) :
@@ -127,7 +125,7 @@ lemma ofCocone_map (i₁ i₂ : J) (hi : i₁ ≤ i₂) (hi₂ : i₂ < j) :
       (ofCoconeObjIso c i₁ (lt_of_le_of_lt hi hi₂)).hom ≫ F.map (homOfLE hi) ≫
         (ofCoconeObjIso c i₂ hi₂).inv := by
   dsimp [ofCocone, ofCoconeObjIso, ofCocone.map]
-  rw [dite_eq_left hi₂]
+  rw [dif_pos hi₂]
 
 @[reassoc]
 lemma ofCoconeObjIso_hom_naturality (i₁ i₂ : J) (hi : i₁ ≤ i₂) (hi₂ : i₂ < j) :
@@ -144,15 +142,13 @@ def restrictionLTOfCoconeIso :
   NatIso.ofComponents (fun ⟨i, hi⟩ ↦ ofCoconeObjIso c i hi)
     (by intros; apply ofCoconeObjIso_hom_naturality)
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 variable {c} in
 /-- If `c` is a colimit cocone, then so is `coconeOfLE (ofCocone c) (le_refl j)`. -/
 def isColimitCoconeOfLEOfCocone (hc : IsColimit c) :
     IsColimit (coconeOfLE (ofCocone c) (le_refl j)) :=
-  (IsColimit.precomposeInvEquiv (restrictionLTOfCoconeIso c) _).toFun
+  (IsColimit.precomposeInvEquiv (restrictionLTOfCoconeIso c) _).1
     (IsColimit.ofIsoColimit hc
-      (Cocone.ext (ofCoconeObjIsoPt c).symm (fun ⟨i, hi⟩ ↦ by
+      (Cocones.ext (ofCoconeObjIsoPt c).symm (fun ⟨i, hi⟩ ↦ by
         dsimp
         rw [ofCocone_map_to_top _ _ hi, Iso.inv_hom_id_assoc])))
 

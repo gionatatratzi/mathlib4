@@ -5,9 +5,12 @@ Authors: Jiedong Jiang
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Algebra
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Perfectoid.FontaineTheta
 
 /-!
+
 # The de Rham Period Ring $\mathbb{B}_{dR}^+$ and $\mathbb{B}_{dR}$
 
 In this file, we define the de Rham period ring $\mathbb{B}_{dR}^+$ and
@@ -30,15 +33,14 @@ Currently, the period ring `BDeRhamPlus` takes the ring of integers `R` as the i
 After the perfectoid theory is developed, we can modify it to
 take a perfectoid field as the input.
 
-## References
+## Reference
 
 * [Fontaine, *Sur Certains Types de Représentations p-Adiques du Groupe de Galois d'un Corps Local;
-  Construction d'un Anneau de Barsotti-Tate*][fontaine1982certains]
+Construction d'un Anneau de Barsotti-Tate*][fontaine1982certains]
 * [Fontaine, *Le corps des périodes p-adiques*][fontaine1994corps]
 * [Scholze, *p-adic Hodge theory for rigid-analytic varieties*][scholze2013adic]
 
 ## Tags
-
 Period rings, p-adic Hodge theory
 -/
 
@@ -74,7 +76,8 @@ definition is the zero ring.
 -/
 def BDeRhamPlus : Type u :=
   AdicCompletion (RingHom.ker (fontaineThetaInvertP R p)) (Localization.Away (p : 𝕎 R♭))
-deriving CommRing
+
+instance : CommRing (BDeRhamPlus R p) := AdicCompletion.instCommRing _
 
 /--
 The de Rham period ring $\mathbb{B}_{dR}$ for general perfectoid ring.

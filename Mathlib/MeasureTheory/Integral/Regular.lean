@@ -6,11 +6,7 @@ Authors: Sébastien Gouëzel
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-
-import Mathlib.Topology.UrysohnsLemma
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Topology.UrysohnsLemma
 
 /-!
 # Integrals of continuous functions with respect to regular measures

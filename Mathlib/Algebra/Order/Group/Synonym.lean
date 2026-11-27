@@ -6,9 +6,7 @@ Authors: Yury Kudryashov, Yaël Dillies
 module
 
 public import Mathlib.Algebra.Group.Defs
-public import Mathlib.Algebra.Notation.Defs
-public import Mathlib.Order.Lex
-public import Mathlib.Order.OrderDual
+public import Mathlib.Order.Synonym
 
 /-!
 # Group structure on the order type synonyms
@@ -16,7 +14,7 @@ public import Mathlib.Order.OrderDual
 Transfer algebraic instances from `α` to `αᵒᵈ`, `Lex α`, and `Colex α`.
 -/
 
-public section
+@[expose] public section
 
 
 open OrderDual
@@ -25,90 +23,84 @@ variable {α β : Type*}
 
 /-! ### `OrderDual` -/
 
-namespace OrderDual
 
-set_option backward.inferInstanceAs.wrap.instances false in
-@[to_additive] instance [One α] : One αᵒᵈ := inferInstanceAs <| One α
+@[to_additive]
+instance [h : One α] : One αᵒᵈ := h
 
-set_option backward.inferInstanceAs.wrap.instances false in
-@[to_additive] instance [Mul α] : Mul αᵒᵈ := inferInstanceAs <| Mul α
+@[to_additive]
+instance [h : Mul α] : Mul αᵒᵈ := h
 
-set_option backward.inferInstanceAs.wrap.instances false in
-@[to_additive] instance [Inv α] : Inv αᵒᵈ := inferInstanceAs <| Inv α
+@[to_additive]
+instance [h : Inv α] : Inv αᵒᵈ := h
 
-set_option backward.inferInstanceAs.wrap.instances false in
-@[to_additive] instance [Div α] : Div αᵒᵈ := inferInstanceAs <| Div α
+@[to_additive]
+instance [h : Div α] : Div αᵒᵈ := h
 
-set_option backward.inferInstanceAs.wrap.instances false in
 @[to_additive (attr := to_additive) (reorder := 1 2) OrderDual.instSMul]
-instance [Pow α β] : Pow αᵒᵈ β := inferInstanceAs <| Pow α β
+instance OrderDual.instPow [h : Pow α β] : Pow αᵒᵈ β := h
 
-set_option backward.inferInstanceAs.wrap.instances false in
 @[to_additive (attr := to_additive) (reorder := 1 2) OrderDual.instSMul']
-instance [Pow α β] : Pow α βᵒᵈ := inferInstanceAs <| Pow α β
-
-@[to_additive] instance [Semigroup α] : Semigroup αᵒᵈ := inferInstanceAs <| Semigroup α
-
-@[to_additive] instance [CommSemigroup α] : CommSemigroup αᵒᵈ := inferInstanceAs <| CommSemigroup α
+instance OrderDual.instPow' [h : Pow α β] : Pow α βᵒᵈ := h
 
 @[to_additive]
-instance [Mul α] [IsLeftCancelMul α] : IsLeftCancelMul αᵒᵈ :=
-  inferInstanceAs <| IsLeftCancelMul α
+instance [h : Semigroup α] : Semigroup αᵒᵈ := h
 
 @[to_additive]
-instance [Mul α] [IsRightCancelMul α] : IsRightCancelMul αᵒᵈ :=
-  inferInstanceAs <| IsRightCancelMul α
+instance [h : CommSemigroup α] : CommSemigroup αᵒᵈ := h
 
 @[to_additive]
-instance [Mul α] [IsCancelMul α] : IsCancelMul αᵒᵈ where
+instance [Mul α] [h : IsLeftCancelMul α] : IsLeftCancelMul αᵒᵈ := h
 
 @[to_additive]
-instance [LeftCancelSemigroup α] : LeftCancelSemigroup αᵒᵈ where
+instance [Mul α] [h : IsRightCancelMul α] : IsRightCancelMul αᵒᵈ := h
 
 @[to_additive]
-instance [RightCancelSemigroup α] : RightCancelSemigroup αᵒᵈ where
+instance [Mul α] [h : IsCancelMul α] : IsCancelMul αᵒᵈ := h
 
 @[to_additive]
-instance [MulOneClass α] : MulOneClass αᵒᵈ := inferInstanceAs <| MulOneClass α
+instance [h : LeftCancelSemigroup α] : LeftCancelSemigroup αᵒᵈ := h
 
 @[to_additive]
-instance [Monoid α] : Monoid αᵒᵈ := inferInstanceAs <| Monoid α
+instance [h : RightCancelSemigroup α] : RightCancelSemigroup αᵒᵈ := h
 
 @[to_additive]
-instance [CommMonoid α] : CommMonoid αᵒᵈ := inferInstanceAs <| CommMonoid α
+instance [h : MulOneClass α] : MulOneClass αᵒᵈ := h
 
 @[to_additive]
-instance [LeftCancelMonoid α] : LeftCancelMonoid αᵒᵈ := inferInstanceAs <| LeftCancelMonoid α
+instance [h : Monoid α] : Monoid αᵒᵈ := h
 
 @[to_additive]
-instance [RightCancelMonoid α] : RightCancelMonoid αᵒᵈ := inferInstanceAs <| RightCancelMonoid α
+instance OrderDual.instCommMonoid [h : CommMonoid α] : CommMonoid αᵒᵈ := h
 
 @[to_additive]
-instance [CancelMonoid α] : CancelMonoid αᵒᵈ := inferInstanceAs <| CancelMonoid α
+instance [h : LeftCancelMonoid α] : LeftCancelMonoid αᵒᵈ := h
 
 @[to_additive]
-instance [CancelCommMonoid α] : CancelCommMonoid αᵒᵈ := inferInstanceAs <| CancelCommMonoid α
+instance [h : RightCancelMonoid α] : RightCancelMonoid αᵒᵈ := h
 
 @[to_additive]
-instance [InvolutiveInv α] : InvolutiveInv αᵒᵈ := inferInstanceAs <| InvolutiveInv α
+instance [h : CancelMonoid α] : CancelMonoid αᵒᵈ := h
 
 @[to_additive]
-instance [DivInvMonoid α] : DivInvMonoid αᵒᵈ := inferInstanceAs <| DivInvMonoid α
+instance OrderDual.instCancelCommMonoid [h : CancelCommMonoid α] : CancelCommMonoid αᵒᵈ := h
 
 @[to_additive]
-instance [DivisionMonoid α] : DivisionMonoid αᵒᵈ := inferInstanceAs <| DivisionMonoid α
+instance [h : InvolutiveInv α] : InvolutiveInv αᵒᵈ := h
 
 @[to_additive]
-instance [DivisionCommMonoid α] : DivisionCommMonoid αᵒᵈ :=
-  inferInstanceAs <| DivisionCommMonoid α
+instance [h : DivInvMonoid α] : DivInvMonoid αᵒᵈ := h
 
 @[to_additive]
-instance [Group α] : Group αᵒᵈ := inferInstanceAs <| Group α
+instance [h : DivisionMonoid α] : DivisionMonoid αᵒᵈ := h
 
 @[to_additive]
-instance [CommGroup α] : CommGroup αᵒᵈ := inferInstanceAs <| CommGroup α
+instance [h : DivisionCommMonoid α] : DivisionCommMonoid αᵒᵈ := h
 
-end OrderDual
+@[to_additive]
+instance OrderDual.instGroup [h : Group α] : Group αᵒᵈ := h
+
+@[to_additive]
+instance [h : CommGroup α] : CommGroup αᵒᵈ := h
 
 @[to_additive (attr := simp)]
 theorem toDual_one [One α] : toDual (1 : α) = 1 := rfl
@@ -175,33 +167,29 @@ end Monoid
 /-! ### Lexicographical order -/
 
 
-namespace Lex
-
-set_option backward.inferInstanceAs.wrap.instances false in
-@[to_additive] instance [One α] : One (Lex α) := inferInstanceAs <| One α
-
-set_option backward.inferInstanceAs.wrap.instances false in
-@[to_additive] instance [Mul α] : Mul (Lex α) := inferInstanceAs <| Mul α
-
-set_option backward.inferInstanceAs.wrap.instances false in
-@[to_additive] instance [Inv α] : Inv (Lex α) := inferInstanceAs <| Inv α
-
-set_option backward.inferInstanceAs.wrap.instances false in
-@[to_additive] instance [Div α] : Div (Lex α) := inferInstanceAs <| Div α
-
-set_option backward.inferInstanceAs.wrap.instances false in
-@[to_additive (attr := to_additive) (reorder := 1 2) instSMul]
-instance [Pow α β] : Pow (Lex α) β := inferInstanceAs <| Pow α β
-
-set_option backward.inferInstanceAs.wrap.instances false in
-@[to_additive (attr := to_additive) (reorder := 1 2) instSMul']
-instance [Pow α β] : Pow α (Lex β) := inferInstanceAs <| Pow α β
+@[to_additive]
+instance [h : One α] : One (Lex α) := h
 
 @[to_additive]
-instance [Semigroup α] : Semigroup (Lex α) := inferInstanceAs <| Semigroup α
+instance [h : Mul α] : Mul (Lex α) := h
 
 @[to_additive]
-instance [CommSemigroup α] : CommSemigroup (Lex α) := inferInstanceAs <| CommSemigroup α
+instance [h : Inv α] : Inv (Lex α) := h
+
+@[to_additive]
+instance [h : Div α] : Div (Lex α) := h
+
+@[to_additive (attr := to_additive) (reorder := 1 2) Lex.instSMul]
+instance Lex.instPow [h : Pow α β] : Pow (Lex α) β := h
+
+@[to_additive (attr := to_additive) (reorder := 1 2) Lex.instSMul']
+instance Lex.instPow' [h : Pow α β] : Pow α (Lex β) := h
+
+@[to_additive]
+instance [h : Semigroup α] : Semigroup (Lex α) := h
+
+@[to_additive]
+instance [h : CommSemigroup α] : CommSemigroup (Lex α) := h
 
 @[to_additive]
 instance [Mul α] [IsLeftCancelMul α] : IsLeftCancelMul (Lex α) :=
@@ -216,54 +204,49 @@ instance [Mul α] [IsCancelMul α] : IsCancelMul (Lex α) :=
   inferInstanceAs <| IsCancelMul α
 
 @[to_additive]
-instance [LeftCancelSemigroup α] : LeftCancelSemigroup (Lex α) :=
-  inferInstanceAs <| LeftCancelSemigroup α
+instance [h : LeftCancelSemigroup α] : LeftCancelSemigroup (Lex α) := h
 
 @[to_additive]
-instance [RightCancelSemigroup α] : RightCancelSemigroup (Lex α) :=
-  inferInstanceAs <| RightCancelSemigroup α
+instance [h : RightCancelSemigroup α] : RightCancelSemigroup (Lex α) := h
 
 @[to_additive]
-instance [MulOneClass α] : MulOneClass (Lex α) := inferInstanceAs <| MulOneClass α
+instance [h : MulOneClass α] : MulOneClass (Lex α) := h
 
 @[to_additive]
-instance [Monoid α] : Monoid (Lex α) := inferInstanceAs <| Monoid α
+instance [h : Monoid α] : Monoid (Lex α) := h
 
 @[to_additive]
-instance [CommMonoid α] : CommMonoid (Lex α) := inferInstanceAs <| CommMonoid α
+instance [h : CommMonoid α] : CommMonoid (Lex α) := h
 
 @[to_additive]
-instance [LeftCancelMonoid α] : LeftCancelMonoid (Lex α) := inferInstanceAs <| LeftCancelMonoid α
+instance [h : LeftCancelMonoid α] : LeftCancelMonoid (Lex α) := h
 
 @[to_additive]
-instance [RightCancelMonoid α] : RightCancelMonoid (Lex α) := inferInstanceAs <| RightCancelMonoid α
+instance [h : RightCancelMonoid α] : RightCancelMonoid (Lex α) := h
 
 @[to_additive]
-instance [CancelMonoid α] : CancelMonoid (Lex α) := inferInstanceAs <| CancelMonoid α
+instance [h : CancelMonoid α] : CancelMonoid (Lex α) := h
 
 @[to_additive]
-instance [CancelCommMonoid α] : CancelCommMonoid (Lex α) := inferInstanceAs <| CancelCommMonoid α
+instance [h : CancelCommMonoid α] : CancelCommMonoid (Lex α) := h
 
 @[to_additive]
-instance [InvolutiveInv α] : InvolutiveInv (Lex α) := inferInstanceAs <| InvolutiveInv α
+instance [h : InvolutiveInv α] : InvolutiveInv (Lex α) := h
 
 @[to_additive]
-instance [DivInvMonoid α] : DivInvMonoid (Lex α) := inferInstanceAs <| DivInvMonoid α
+instance [h : DivInvMonoid α] : DivInvMonoid (Lex α) := h
 
 @[to_additive]
-instance [DivisionMonoid α] : DivisionMonoid (Lex α) := inferInstanceAs <| DivisionMonoid α
+instance [h : DivisionMonoid α] : DivisionMonoid (Lex α) := h
 
 @[to_additive]
-instance [DivisionCommMonoid α] : DivisionCommMonoid (Lex α) :=
-  inferInstanceAs <| DivisionCommMonoid α
+instance [h : DivisionCommMonoid α] : DivisionCommMonoid (Lex α) := h
 
 @[to_additive]
-instance [Group α] : Group (Lex α) := inferInstanceAs <| Group α
+instance [h : Group α] : Group (Lex α) := h
 
 @[to_additive]
-instance [CommGroup α] : CommGroup (Lex α) := inferInstanceAs <| CommGroup α
-
-end Lex
+instance [h : CommGroup α] : CommGroup (Lex α) := h
 
 @[to_additive (attr := simp)]
 theorem toLex_one [One α] : toLex (1 : α) = 1 := rfl
@@ -333,27 +316,29 @@ end Monoid
 /-! ### Colexicographical order -/
 
 
-namespace Colex
-
-@[to_additive] instance [One α] : One (Colex α) := inferInstanceAs <| One α
-
-@[to_additive] instance [Mul α] : Mul (Colex α) := inferInstanceAs <| Mul α
-
-@[to_additive] instance [Inv α] : Inv (Colex α) := inferInstanceAs <| Inv α
-
-@[to_additive] instance [Div α] : Div (Colex α) := inferInstanceAs <| Div α
-
-@[to_additive (attr := to_additive) (reorder := 1 2) instSMul]
-instance [Pow α β] : Pow (Colex α) β := inferInstanceAs <| Pow α β
-
-@[to_additive (attr := to_additive) (reorder := 1 2) instSMul']
-instance [Pow α β] : Pow α (Colex β) := inferInstanceAs <| Pow α β
+@[to_additive]
+instance [h : One α] : One (Colex α) := h
 
 @[to_additive]
-instance [Semigroup α] : Semigroup (Colex α) := inferInstanceAs <| Semigroup α
+instance [h : Mul α] : Mul (Colex α) := h
 
 @[to_additive]
-instance [CommSemigroup α] : CommSemigroup (Colex α) := inferInstanceAs <| CommSemigroup α
+instance [h : Inv α] : Inv (Colex α) := h
+
+@[to_additive]
+instance [h : Div α] : Div (Colex α) := h
+
+@[to_additive (attr := to_additive) (reorder := 1 2) Colex.instSMul]
+instance Colex.instPow [h : Pow α β] : Pow (Colex α) β := h
+
+@[to_additive (attr := to_additive) (reorder := 1 2) Colex.instSMul']
+instance Colex.instPow' [h : Pow α β] : Pow α (Colex β) := h
+
+@[to_additive]
+instance [h : Semigroup α] : Semigroup (Colex α) := h
+
+@[to_additive]
+instance [h : CommSemigroup α] : CommSemigroup (Colex α) := h
 
 @[to_additive]
 instance [Mul α] [IsLeftCancelMul α] : IsLeftCancelMul (Colex α) :=
@@ -368,55 +353,49 @@ instance [Mul α] [IsCancelMul α] : IsCancelMul (Colex α) :=
   inferInstanceAs <| IsCancelMul α
 
 @[to_additive]
-instance [LeftCancelSemigroup α] : LeftCancelSemigroup (Colex α) :=
-  inferInstanceAs <| LeftCancelSemigroup α
+instance [h : LeftCancelSemigroup α] : LeftCancelSemigroup (Colex α) := h
 
 @[to_additive]
-instance [RightCancelSemigroup α] : RightCancelSemigroup (Colex α) :=
-  inferInstanceAs <| RightCancelSemigroup α
+instance [h : RightCancelSemigroup α] : RightCancelSemigroup (Colex α) := h
 
 @[to_additive]
-instance [MulOneClass α] : MulOneClass (Colex α) := inferInstanceAs <| MulOneClass α
+instance [h : MulOneClass α] : MulOneClass (Colex α) := h
 
 @[to_additive]
-instance [Monoid α] : Monoid (Colex α) := inferInstanceAs <| Monoid α
+instance [h : Monoid α] : Monoid (Colex α) := h
 
 @[to_additive]
-instance [CommMonoid α] : CommMonoid (Colex α) := inferInstanceAs <| CommMonoid α
+instance [h : CommMonoid α] : CommMonoid (Colex α) := h
 
 @[to_additive]
-instance [LeftCancelMonoid α] : LeftCancelMonoid (Colex α) := inferInstanceAs <| LeftCancelMonoid α
+instance [h : LeftCancelMonoid α] : LeftCancelMonoid (Colex α) := h
 
 @[to_additive]
-instance [RightCancelMonoid α] : RightCancelMonoid (Colex α) :=
-  inferInstanceAs <| RightCancelMonoid α
+instance [h : RightCancelMonoid α] : RightCancelMonoid (Colex α) := h
 
 @[to_additive]
-instance [CancelMonoid α] : CancelMonoid (Colex α) := inferInstanceAs <| CancelMonoid α
+instance [h : CancelMonoid α] : CancelMonoid (Colex α) := h
 
 @[to_additive]
-instance [CancelCommMonoid α] : CancelCommMonoid (Colex α) := inferInstanceAs <| CancelCommMonoid α
+instance [h : CancelCommMonoid α] : CancelCommMonoid (Colex α) := h
 
 @[to_additive]
-instance [InvolutiveInv α] : InvolutiveInv (Colex α) := inferInstanceAs <| InvolutiveInv α
+instance [h : InvolutiveInv α] : InvolutiveInv (Colex α) := h
 
 @[to_additive]
-instance [DivInvMonoid α] : DivInvMonoid (Colex α) := inferInstanceAs <| DivInvMonoid α
+instance [h : DivInvMonoid α] : DivInvMonoid (Colex α) := h
 
 @[to_additive]
-instance [DivisionMonoid α] : DivisionMonoid (Colex α) := inferInstanceAs <| DivisionMonoid α
+instance [h : DivisionMonoid α] : DivisionMonoid (Colex α) := h
 
 @[to_additive]
-instance [DivisionCommMonoid α] : DivisionCommMonoid (Colex α) :=
-  inferInstanceAs <| DivisionCommMonoid α
+instance [h : DivisionCommMonoid α] : DivisionCommMonoid (Colex α) := h
 
 @[to_additive]
-instance [Group α] : Group (Colex α) := inferInstanceAs <| Group α
+instance [h : Group α] : Group (Colex α) := h
 
 @[to_additive]
-instance [CommGroup α] : CommGroup (Colex α) := inferInstanceAs <| CommGroup α
-
-end Colex
+instance [h : CommGroup α] : CommGroup (Colex α) := h
 
 @[to_additive (attr := simp)]
 theorem toColex_one [One α] : toColex (1 : α) = 1 := rfl

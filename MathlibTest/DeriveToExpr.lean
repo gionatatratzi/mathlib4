@@ -1,6 +1,4 @@
-module
-
-public import Lean
+import Lean
 
 namespace DeriveToExprTests
 open Lean

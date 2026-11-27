@@ -6,8 +6,7 @@ Authors: Johannes Hölzl, Jens Wagemaker, Yaël Dillies
 module
 
 public import Mathlib.Algebra.Group.Units.Defs
-
-import Mathlib.Basic.Logic.Basic
+public import Mathlib.Logic.Basic
 
 /-!
 # Irreducible elements in a monoid
@@ -20,7 +19,7 @@ In decomposition monoids (e.g., `ℕ`, `ℤ`), this predicate is equivalent to `
 (see `irreducible_iff_prime`), however this is not true in general.
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists MonoidWithZero IsOrderedMonoid Multiset
 
@@ -35,13 +34,13 @@ structure AddIrreducible [AddMonoid M] (p : M) : Prop where
   isAddUnit_or_isAddUnit ⦃a b⦄ : p = a + b → IsAddUnit a ∨ IsAddUnit b
 
 section Monoid
-variable [Monoid M] {p a b : M}
+variable [Monoid M] {p q a b : M}
 
 /-- `Irreducible p` states that `p` is non-unit and only factors into units.
 
 We explicitly avoid stating that `p` is non-zero, this would require a semiring. Assuming only a
 monoid allows us to reuse irreducible for associated elements. -/
-@[to_additive (attr := wikidata Q2989575)]
+@[to_additive]
 structure Irreducible (p : M) : Prop where
   /-- An irreducible element is not a unit. -/
   not_isUnit : ¬IsUnit p

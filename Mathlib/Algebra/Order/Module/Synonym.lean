@@ -22,7 +22,7 @@ the `SMul` instances are already defined in `Mathlib/Algebra/Order/Group/Synonym
 * `Mathlib/Algebra/Order/GroupWithZero/Action/Synonym.lean`
 -/
 
-public section
+@[expose] public section
 
 variable {α β : Type*}
 

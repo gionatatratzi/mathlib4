@@ -8,11 +8,8 @@ module
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Ring.Pi
-public import Mathlib.Algebra.Ring.Shrink  -- shake: keep (Semiring (Shrink ...)), cf. lean#13417
+public import Mathlib.Algebra.Ring.Shrink
 public import Mathlib.Algebra.Ring.Subring.Defs
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # The category of (commutative) rings has all limits
@@ -32,7 +29,10 @@ not obviously match the target type. In this case, instead of just giving the te
 with `by apply` may speed up things considerably as the types are not elaborated in the same order.
 -/
 
-open CategoryTheory Limits
+
+open CategoryTheory
+
+open CategoryTheory.Limits
 
 universe v u w
 
@@ -84,15 +84,12 @@ namespace HasLimits
 (Internal use only; use the limits API.)
 -/
 def limitCone : Cone F where
-  pt := ↧(Types.Small.limitCone (F ⋙ forget _)).pt
+  pt := SemiRingCat.of (Types.Small.limitCone (F ⋙ forget _)).pt
   π :=
     { app := fun j ↦ SemiRingCat.ofHom <| limitπRingHom.{v, u} F j
-      naturality _ _ f := by
-        ext
-        simpa using! (Types.Small.limitCone (F ⋙ forget _)).π.naturality_apply f _ }
+      naturality := fun {_ _} f ↦ hom_ext <| RingHom.coe_inj
+        ((Types.Small.limitCone (F ⋙ forget _)).π.naturality f) }
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- Witness that the limit cone in `SemiRingCat` is a limit cone.
 (Internal use only; use the limits API.)
 -/
@@ -100,15 +97,19 @@ def limitConeIsLimit : IsLimit (limitCone F) := by
   refine IsLimit.ofFaithful (forget SemiRingCat.{u}) (Types.Small.limitConeIsLimit.{v, u} _)
     (fun s => ofHom { toFun := _, map_one' := ?_, map_mul' := ?_, map_zero' := ?_, map_add' := ?_ })
     (fun s => rfl)
-  · simp
+  · simp only [Functor.mapCone_π_app, forget_map, map_one]
     rfl
   · intro x y
-    simp [← equivShrink_mul]
+    simp only [Functor.comp_obj, Functor.mapCone_pt, Functor.mapCone_π_app,
+      forget_map, map_mul, EquivLike.coe_apply]
+    rw [← equivShrink_mul]
     rfl
-  · simp
+  · simp only [Functor.mapCone_π_app, forget_map, map_zero]
     rfl
   · intro x y
-    simp [← equivShrink_add]
+    simp only [Functor.comp_obj, Functor.mapCone_pt, Functor.mapCone_π_app,
+      forget_map, map_add, EquivLike.coe_apply]
+    rw [← equivShrink_add]
     rfl
 
 end HasLimits
@@ -215,7 +216,7 @@ instance :
   let _ : Small.{u} (Functor.sections ((F ⋙ forget₂ _ SemiRingCat) ⋙ forget _)) :=
     inferInstanceAs <| Small.{u} (Functor.sections (F ⋙ forget CommSemiRingCat))
   let c : Cone F :=
-    { pt := ↧(Types.Small.limitCone (F ⋙ forget _)).pt
+    { pt := CommSemiRingCat.of (Types.Small.limitCone (F ⋙ forget _)).pt
       π :=
         { app := fun j => CommSemiRingCat.ofHom <| SemiRingCat.limitπRingHom.{v, u} (J := J)
             (F ⋙ forget₂ CommSemiRingCat.{u} SemiRingCat.{u}) j
@@ -318,12 +319,11 @@ instance : CreatesLimit F (forget₂ RingCat.{u} SemiRingCat.{u}) :=
   have : Small.{u} (Functor.sections ((F ⋙ forget₂ _ SemiRingCat) ⋙ forget _)) :=
     inferInstanceAs <| Small.{u} (Functor.sections (F ⋙ forget _))
   let c : Cone F :=
-  { pt := ↧(Types.Small.limitCone (F ⋙ forget _)).pt
+  { pt := RingCat.of (Types.Small.limitCone (F ⋙ forget _)).pt
     π :=
       { app := fun x => ofHom <| SemiRingCat.limitπRingHom.{v, u} (F ⋙ forget₂ _ SemiRingCat) x
-        naturality _ _ f := by
-          ext
-          simpa using! (Types.Small.limitCone (F ⋙ forget _)).π.naturality_apply f _ } }
+        naturality := fun _ _ f => hom_ext <| RingHom.coe_inj
+          ((Types.Small.limitCone (F ⋙ forget _)).π.naturality f) } }
   createsLimitOfReflectsIso fun c' t =>
     { liftedCone := c
       validLift := by apply IsLimit.uniqueUpToIso (SemiRingCat.HasLimits.limitConeIsLimit _) t
@@ -445,12 +445,12 @@ instance : CreatesLimit F (forget₂ CommRingCat.{u} RingCat.{u}) :=
     have : Small.{u} (Functor.sections (F' ⋙ forget _)) :=
       inferInstanceAs <| Small.{u} (F ⋙ forget _).sections
     let c : Cone F :=
-    { pt := ↧(Types.Small.limitCone (F ⋙ forget _)).pt
+    { pt := CommRingCat.of (Types.Small.limitCone (F ⋙ forget _)).pt
       π :=
         { app := fun x => ofHom <| SemiRingCat.limitπRingHom.{v, u} F' x
-          naturality _ _ f := by
-            ext
-            simpa using! (Types.Small.limitCone (F ⋙ forget _)).π.naturality_apply f _ } }
+          naturality :=
+            fun _ _ f => hom_ext <| RingHom.coe_inj
+              ((Types.Small.limitCone (F ⋙ forget _)).π.naturality f) } }
     createsLimitOfReflectsIso fun _ t =>
     { liftedCone := c
       validLift := IsLimit.uniqueUpToIso (RingCat.limitConeIsLimit.{v, u} _) t

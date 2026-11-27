@@ -5,22 +5,20 @@ Authors: Michael Rothgang
 -/
 module
 
-public import Mathlib.Algebra.Module.TransferInstance
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Algebra.Group.TransferInstance
+public import Mathlib.Algebra.Module.TransferInstance
 public import Mathlib.Topology.MetricSpace.TransferInstance
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
-# Transfer normed algebraic structures across `Equiv`s or `AddEquiv`s
+# Transfer normed algebraic structures across `Equiv`s
 
 In this file, we transfer a (semi-)normed (additive) commutative group and normed space structures
 across an equivalence.
 This continues the pattern set in `Mathlib/Algebra/Module/TransferInstance.lean`.
 -/
 
-public section
+@[expose] public section
 
 variable {α β : Type*}
 
@@ -42,14 +40,13 @@ protected abbrev normedCommGroup [NormedCommGroup β] (e : α ≃ β) : NormedCo
   { NormedCommGroup.induced _ _ e.mulEquiv e.injective
     with toPseudoMetricSpace := e.pseudometricSpace }
 
-end Equiv
-
-/-- Transfer `NormedSpace` across an `AddEquiv` -/
-protected abbrev AddEquiv.normedSpace (𝕜 : Type*) [NormedField 𝕜]
-    [AddCommGroup α] [SeminormedAddCommGroup β] [NormedSpace 𝕜 β] (e : α ≃+ β) :
-    letI : SeminormedAddCommGroup α := .induced _ _ e
+/-- Transfer `NormedSpace` across an `Equiv` -/
+protected abbrev normedSpace (𝕜 : Type*) [NormedField 𝕜]
+    [SeminormedAddCommGroup β] [NormedSpace 𝕜 β] (e : α ≃ β) :
+    letI := Equiv.seminormedAddCommGroup e
     NormedSpace 𝕜 α :=
+  letI := e.seminormedAddCommGroup
   letI := e.module 𝕜
   .induced _ _ _ (e.linearEquiv _)
 
-@[deprecated (since := "2026-07-30")] alias Equiv.normedSpace := AddEquiv.normedSpace
+end Equiv

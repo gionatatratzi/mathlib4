@@ -5,13 +5,12 @@ Authors: Vasilii Nesterov
 -/
 module
 
-public meta import Mathlib.Tactic.ToDual
+public meta import Qq
 public import Mathlib.Order.BoundedOrder.Basic  -- shake: keep (Qq dependency)
 public import Mathlib.Order.Lattice  -- shake: keep (Qq dependency)
+public import Aesop
+public meta import Mathlib.Tactic.ToDual
 public import Mathlib.Util.AtomM
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Facts collection for the `order` Tactic
@@ -62,7 +61,7 @@ abbrev CollectFactsM := StateT CollectFactsState AtomM
 
 /-- Adds `type` to the state. It checks if the type has already been added up to
 `reducible_and_instances` transparency. Returns the type that is added to the state and
-definitionally equal (but may be not syntactically equal) to `type`. -/
+defenitionally equal (but may be not syntactically equal) to `type`. -/
 def addType {u : Level} (type : Q(Type u)) : CollectFactsM Q(Type u) := do
   match ← (← get).keys.findM? (withReducibleAndInstances <| isDefEq type ·) with
   | none =>

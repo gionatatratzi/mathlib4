@@ -5,18 +5,12 @@ Authors: Markus Himmel, Kim Morrison
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.EpiMono
-public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
-
-import Mathlib.Algebra.Category.ModuleCat.EpiMono
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+public import Mathlib.Algebra.Category.Grp.EpiMono
+public import Mathlib.Algebra.Category.ModuleCat.EpiMono
 
 /-!
-# Projective objects
-
 An object is projective iff the preadditive coyoneda functor on it preserves epimorphisms.
 -/
 

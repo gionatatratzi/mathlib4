@@ -7,14 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Coherent.SheafComparison
 public import Mathlib.Condensed.Light.Module
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
+
 # The explicit sheaf condition for light condensed sets
 
-We give an explicit description of light condensed sets:
+We give explicit description of light condensed sets:
 
 * `LightCondensed.ofSheafLightProfinite`: A finite-product-preserving presheaf on `LightProfinite`,
   satisfying `EqualizerCondition`.
@@ -46,8 +43,8 @@ products and satisfies the equalizer condition.
 @[simps]
 noncomputable def ofSheafLightProfinite (F : LightProfinite.{u}ᵒᵖ ⥤ A) [PreservesFiniteProducts F]
     (hF : EqualizerCondition F) : LightCondensed A where
-  obj := F
-  property := by
+  val := F
+  cond := by
     rw [isSheaf_iff_preservesFiniteProducts_and_equalizerCondition F]
     exact ⟨⟨fun _ ↦ inferInstance⟩, hF⟩
 
@@ -61,19 +58,19 @@ noncomputable def ofSheafForgetLightProfinite
     [ConcreteCategory A FA] [ReflectsFiniteLimits (CategoryTheory.forget A)]
     (F : LightProfinite.{u}ᵒᵖ ⥤ A) [PreservesFiniteProducts (F ⋙ CategoryTheory.forget A)]
     (hF : EqualizerCondition (F ⋙ CategoryTheory.forget A)) : LightCondensed A where
-  obj := F
-  property := by
+  val := F
+  cond := by
     apply isSheaf_coherent_of_hasPullbacks_of_comp F (CategoryTheory.forget A)
     rw [isSheaf_iff_preservesFiniteProducts_and_equalizerCondition]
     exact ⟨⟨fun _ ↦ inferInstance⟩, hF⟩
 
 /-- A light condensed object satisfies the equalizer condition. -/
-theorem equalizerCondition (X : LightCondensed A) : EqualizerCondition X.obj :=
-  isSheaf_iff_preservesFiniteProducts_and_equalizerCondition X.obj |>.mp X.property |>.2
+theorem equalizerCondition (X : LightCondensed A) : EqualizerCondition X.val :=
+  isSheaf_iff_preservesFiniteProducts_and_equalizerCondition X.val |>.mp X.cond |>.2
 
 /-- A light condensed object preserves finite products. -/
-noncomputable instance (X : LightCondensed A) : PreservesFiniteProducts X.obj :=
-  isSheaf_iff_preservesFiniteProducts_and_equalizerCondition X.obj |>.mp X.property |>.1
+noncomputable instance (X : LightCondensed A) : PreservesFiniteProducts X.val :=
+  isSheaf_iff_preservesFiniteProducts_and_equalizerCondition X.val |>.mp X.cond |>.1
 
 end LightCondensed
 

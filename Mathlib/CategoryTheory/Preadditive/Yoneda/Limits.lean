@@ -5,11 +5,9 @@ Authors: Markus Himmel
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.CategoryTheory.Limits.Yoneda
 
 /-!
 # The Yoneda embedding for preadditive categories preserves limits
@@ -20,9 +18,10 @@ The Yoneda embedding for preadditive categories preserves limits.
 
 This is in a separate file to avoid having to import the development of the abelian structure on
 `ModuleCat` in the main file about the preadditive Yoneda embedding.
+
 -/
 
-public section
+@[expose] public section
 
 
 universe v u

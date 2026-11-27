@@ -6,9 +6,8 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.Combinatorics.Quiver.ConnectedComponent
+public import Mathlib.Combinatorics.Quiver.Path.Vertices
 public import Mathlib.Data.Matrix.Mul
-
-import Mathlib.Combinatorics.Quiver.Path.Vertices
 
 /-!
 # Irreducibility and primitivity of nonnegative matrices
@@ -47,7 +46,7 @@ matrix (like powers) into graph-theoretic properties of its quiver (like the exi
 
 ## Implementation notes
 
-Throughout we work over a linearly ordered ring `R`. Some results require stronger assumptions,
+Throughout we work over a `LinearOrderedRing R`. Some results require stronger assumptions,
 like `PosMulStrictMono R` or `Nontrivial R`. Some statements expand matrix powers and thus require
 `[DecidableEq n]` to reason about finite sums.
 
@@ -74,7 +73,6 @@ variable {n R : Type*} [Ring R] [LinearOrder R]
 
 /-- The directed graph (quiver) associated with a matrix `A`,
 with an edge `i ⟶ j` iff `0 < A i j`. -/
-@[instance_reducible]
 def toQuiver (A : Matrix n n R) : Quiver n :=
   ⟨fun i j => PLift (0 < A i j)⟩
 
@@ -96,7 +94,7 @@ variable {A : Matrix n n R}
 lemma IsIrreducible.exists_pos [Nontrivial n]
     (h_irr : IsIrreducible A) (i : n) :
     ∃ j, 0 < A i j := by
-  let : Quiver n := toQuiver A
+  letI : Quiver n := toQuiver A
   by_contra h_row
   have no_out : ∀ j : n, IsEmpty (i ⟶ j) :=
     fun j => ⟨fun e => h_row ⟨j, e.down⟩⟩
@@ -106,7 +104,7 @@ lemma IsIrreducible.exists_pos [Nontrivial n]
   have ⟨v, p₁, p₂, _hp_eq, hp₁_len⟩ := p.exists_eq_comp_of_le_length (n := 1) h_le
   have hlen_ne : p₁.length ≠ 0 := by simp [hp₁_len]
   obtain ⟨c, p', e, rfl⟩ := (Quiver.Path.length_ne_zero_iff_eq_cons (p := p₁)).1 (by lia)
-  obtain ⟨rfl⟩ : i = c := Quiver.Path.eq_of_length_zero p' (by simp_all)
+  obtain ⟨rfl⟩ : i = c := Quiver.Path.eq_of_length_zero p' (by aesop)
   exact (no_out _).false e
 
 /--
@@ -118,16 +116,16 @@ theorem pow_apply_pos_iff_nonempty_path
     (hA : ∀ i j, 0 ≤ A i j) (k : ℕ) (i j : n) :
     letI := toQuiver A
     0 < (A ^ k) i j ↔ Nonempty {p : Path i j // p.length = k} := by
-  let := toQuiver A
+  letI := toQuiver A
   induction k generalizing i j with
   | zero =>
     refine ⟨fun h_pos ↦ ?_, fun ⟨p, hp⟩ ↦ ?_⟩
     · rcases eq_or_ne i j with rfl | h_eq
       · exact ⟨⟨Quiver.Path.nil, rfl⟩⟩
-      · simp_all
+      · simp_all only [pow_zero, ne_eq, not_false_eq_true, one_apply_ne, lt_self_iff_false]
     · simp [Quiver.Path.eq_of_length_zero p hp]
   | succ m ih =>
-    rw [pow_succ, Matrix.mul_apply]
+    rw [pow_succ, mul_apply]
     constructor
     · intro h_pos
       obtain ⟨l, hl_mem, hl_pos⟩ :
@@ -161,10 +159,10 @@ theorem isIrreducible_iff_exists_pow_pos
     [Fintype n] [IsOrderedRing R] [PosMulStrictMono R] [Nontrivial R] [DecidableEq n]
     (hA : ∀ i j, 0 ≤ A i j) :
     IsIrreducible A ↔ ∀ i j, ∃ k > 0, 0 < (A ^ k) i j := by
-  let : Quiver n := toQuiver A
+  letI : Quiver n := toQuiver A
   constructor
   · intro h_irr i j
-    obtain ⟨p, hp_len⟩ := h_irr.connected i j
+    obtain ⟨p, hp_len⟩ := h_irr.2 i j
     refine ⟨p.length, hp_len, ?_⟩
     have : Nonempty {q : Path i j // q.length = p.length} := ⟨⟨p, rfl⟩⟩
     have hpos :=
@@ -202,21 +200,20 @@ def transposePath {i j : n} (p : @Quiver.Path n A.toQuiver i j) :
     exact (@Quiver.Path.comp n (toQuiver Aᵀ) c b i (@Quiver.Hom.toPath n (toQuiver Aᵀ) c b
       (PLift.up eT)) ih)
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Irreducibility is invariant under transpose. -/
 theorem IsIrreducible.transpose (hA : IsIrreducible A) : IsIrreducible Aᵀ := by
   have hA_T_nonneg : ∀ i j, 0 ≤ Aᵀ i j := fun i j => by
     simpa [Matrix.transpose_apply] using hA.nonneg j i
   refine ⟨hA_T_nonneg, ?_⟩
   intro i j
-  let : Quiver n := toQuiver A
+  letI : Quiver n := toQuiver A
   obtain ⟨p, hp_pos⟩ := hA.connected j i
   cases p with
   | nil =>
     simp at hp_pos
   | @cons b _ q e =>
     let qT := transposePath (A := A) (q.cons e)
-    let : Quiver n := toQuiver Aᵀ
+    letI : Quiver n := toQuiver Aᵀ
     use qT
     simp [qT, transposePath, Quiver.Path.length_comp, Quiver.Path.length_toPath]
 

@@ -5,21 +5,13 @@ Authors: Jovan Gerbscheid
 -/
 module
 
+public import Mathlib.Init
 public import Lean.Meta.Tactic.Util
 public import Lean.SubExpr
 
-import Mathlib.Init
+/-! This file defines some functions for dealing with `SubExpr.GoalsLocation`. -/
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
-/-!
-# Utilities for `SubExpr.GoalsLocation`
-
-This file defines some functions for dealing with `SubExpr.GoalsLocation`.
--/
-
-public section
+@[expose] public section
 
 namespace Lean.SubExpr.GoalsLocation
 /-- The root expression of the position specified by the `GoalsLocation`. -/

@@ -6,11 +6,8 @@ Authors: Joël Riou
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Basic
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 
 /-!
 # Relation between pullback/pushout squares and kernel/cokernel sequences
@@ -31,6 +28,7 @@ via the obvious map `X₂ ⊞ X₃ ⟶ X₄`.
 Similarly, it is a pullback square iff the object `X₁`
 identifies to the kernel of the difference map `X₂ ⊞ X₃ ⟶ X₄`
 via the obvious map `X₁ ⟶ X₂ ⊞ X₃`.
+
 -/
 
 @[expose] public section
@@ -51,7 +49,7 @@ noncomputable abbrev CommSq.cokernelCofork (sq : CommSq f g inl inr) :
   CokernelCofork.ofπ (biprod.desc inl inr) (by simp [sq.w])
 
 /-- The short complex attached to the cokernel cofork of a commutative square. -/
-@[simps, implicit_reducible]
+@[simps]
 noncomputable def CommSq.shortComplex (sq : CommSq f g inl inr) : ShortComplex C where
   f := biprod.lift f (-g)
   g := biprod.desc inl inr
@@ -100,8 +98,8 @@ noncomputable def CommSq.isColimitEquivIsColimitCokernelCofork (sq : CommSq f g 
                   (by simp [s.condition])) .one)
       (fun s m hm₁ hm₂ ↦ by
         apply Cofork.IsColimit.hom_ext h
-        convert!
-          (h.fac (CokernelCofork.ofπ (biprod.desc s.inl s.inr) (by simp [s.condition])) .one).symm
+        convert (h.fac (CokernelCofork.ofπ (biprod.desc s.inl s.inr)
+          (by simp [s.condition])) .one).symm
         cat_disch)
   left_inv _ := Subsingleton.elim _ _
   right_inv _ := Subsingleton.elim _ _
@@ -130,7 +128,7 @@ noncomputable abbrev CommSq.kernelFork (sq : CommSq fst snd f g) :
 
 /-- The short complex attached to the kernel fork of a commutative square.
 (This is similar to `CommSq.shortComplex`, but with different signs.) -/
-@[simps, implicit_reducible]
+@[simps]
 noncomputable def CommSq.shortComplex' (sq : CommSq fst snd f g) : ShortComplex C where
   f := biprod.lift fst snd
   g := biprod.desc f (-g)
@@ -177,8 +175,8 @@ noncomputable def CommSq.isLimitEquivIsLimitKernelFork (sq : CommSq fst snd f g)
         (by simp [s.condition])) .zero =≫ biprod.snd)
       (fun s m hm₁ hm₂ ↦ by
         apply Fork.IsLimit.hom_ext h
-        convert!
-          (h.fac (KernelFork.ofι (biprod.lift s.fst s.snd) (by simp [s.condition])) .zero).symm
+        convert (h.fac (KernelFork.ofι (biprod.lift s.fst s.snd)
+          (by simp [s.condition])) .zero).symm
         cat_disch)
   left_inv _ := Subsingleton.elim _ _
   right_inv _ := Subsingleton.elim _ _

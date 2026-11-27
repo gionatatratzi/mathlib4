@@ -1,6 +1,4 @@
-module
-
-public meta import Mathlib.Algebra.DualNumber
+import Mathlib.Algebra.DualNumber
 
 open DualNumber
 

@@ -6,11 +6,7 @@ Authors: Joël Riou
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
-
-import Mathlib.Algebra.Homology.DerivedCategory.TStructure
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
 # Morphisms between bounded complexes are small
@@ -22,12 +18,12 @@ for any `n : ℤ`, which we phrase here by saying that
 `HasSmallLocalizedShiftedHom.{w} (HomologicalComplex.quasiIso _ _) ℤ K L` hold.
 
 ## TODO
-
 * When more definitions are introduced for t-structures (e.g. the heart),
-  show that the conclusion holds when `K` and `L` are cohomologically bounded.
+show that the conclusion holds when `K` and `L` are cohomologically bounded.
+
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists TwoSidedIdeal
 
@@ -47,7 +43,7 @@ lemma hasSmallLocalizedShiftedHom_of_isLE_of_isGE
     (a b : ℤ) [K.IsGE a] [K.IsLE a] [L.IsGE b] [L.IsLE b] :
     HasSmallLocalizedShiftedHom.{w}
       (HomologicalComplex.quasiIso C (ComplexShape.up ℤ)) ℤ K L := by
-  let := HasDerivedCategory.standard
+  letI := HasDerivedCategory.standard
   obtain ⟨X, ⟨eX⟩⟩ := DerivedCategory.exists_iso_singleFunctor_obj_of_isGE_of_isLE (Q.obj K) a
   obtain ⟨Y, ⟨eY⟩⟩ := DerivedCategory.exists_iso_singleFunctor_obj_of_isGE_of_isLE (Q.obj L) b
   simp only [hasSmallLocalizedShiftedHom_iff _ _ Q]

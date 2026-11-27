@@ -6,9 +6,7 @@ Authors: Peter Nelson, Yaël Dillies
 module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.MinMax
 
 /-!
 # Unbundled and weaker forms of canonically ordered monoids
@@ -19,21 +17,21 @@ generalising statements from groups/rings/fields that don't mention negation or 
 monoids/semirings/semifields.
 -/
 
-public section
+@[expose] public section
 
 universe u
 variable {α : Type u}
 
-/-- An ordered additive monoid with one-sided 'subtraction' in the sense that
+/-- An `OrderedAddCommMonoid` with one-sided 'subtraction' in the sense that
 if `a ≤ b`, then there is some `c` for which `a + c = b`. This is a weaker version
-of the condition on canonical orderings defined by `CanonicallyOrderedAdd`. -/
+of the condition on canonical orderings defined by `CanonicallyOrderedAddCommMonoid`. -/
 class ExistsAddOfLE (α : Type u) [Add α] [LE α] : Prop where
   /-- For `a ≤ b`, there is a `c` so `b = a + c`. -/
   exists_add_of_le : ∀ {a b : α}, a ≤ b → ∃ c : α, b = a + c
 
-/-- An ordered monoid with one-sided 'division' in the sense that
+/-- An `OrderedCommMonoid` with one-sided 'division' in the sense that
 if `a ≤ b`, there is some `c` for which `a * c = b`. This is a weaker version
-of the condition on canonical orderings defined by `CanonicallyOrderedMul`. -/
+of the condition on canonical orderings defined by `CanonicallyOrderedCommMonoid`. -/
 @[to_additive]
 class ExistsMulOfLE (α : Type u) [Mul α] [LE α] : Prop where
   /-- For `a ≤ b`, `a` left divides `b` -/

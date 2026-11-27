@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.TruncGEHomology
 public import Mathlib.Algebra.Homology.Embedding.TruncLE
-public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequence
+public import Mathlib.Algebra.Homology.ShortComplex.Abelian
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 
 /-! # The homology of a canonical truncation
 
@@ -24,6 +25,7 @@ All the results are obtained by dualising the results in the file `Embedding.Tru
 
 Moreover, if `C` is an abelian category, we introduce the cokernel
 sequence `K.shortComplexTruncLE e` of the monomorphism `K.ιTruncLE e`.
+
 -/
 
 @[expose] public section
@@ -81,11 +83,6 @@ lemma acyclic_truncLE_iff_isSupportedOutside :
 
 variable {K L}
 
-lemma Acyclic.truncLE (hK : K.Acyclic) (e : c.Embedding c') [e.IsTruncLE] :
-    (K.truncLE e).Acyclic := by
-  rw [acyclic_truncLE_iff_isSupportedOutside]
-  exact ⟨fun _ ↦ hK _⟩
-
 lemma quasiIso_truncLEMap_iff :
     QuasiIso (truncLEMap φ e) ↔ ∀ (i : ι) (i' : ι') (_ : e.f i = i'), QuasiIsoAt φ i' := by
   rw [← quasiIso_opFunctor_map_iff]
@@ -99,7 +96,7 @@ section
 variable [Abelian C] (K : HomologicalComplex C c') (e : c.Embedding c') [e.IsTruncLE]
 
 /-- The cokernel sequence of the monomorphism `K.ιTruncLE e`. -/
-@[simps X₁ X₂ f, implicit_reducible]
+@[simps X₁ X₂ f]
 noncomputable def shortComplexTruncLE : ShortComplex (HomologicalComplex C c') :=
   ShortComplex.mk (K.ιTruncLE e) _ (cokernel.condition _)
 

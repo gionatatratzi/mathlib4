@@ -5,15 +5,12 @@ Authors: Markus Himmel
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Types
 public import Mathlib.CategoryTheory.Abelian.Indization
-
-import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.FunctorCategory
-import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Types
-import Mathlib.CategoryTheory.Generator.Indization
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Indization.Category
+public import Mathlib.CategoryTheory.Generator.Indization
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
 
 /-!
 # AB axioms in the category of ind-objects
@@ -22,7 +19,7 @@ We show that `Ind C` satisfies Grothendieck's axiom AB5 if `C` has finite limits
 `Ind C` is Grothendieck abelian if `C` is small and abelian.
 -/
 
-public section
+@[expose] public section
 
 universe v u
 

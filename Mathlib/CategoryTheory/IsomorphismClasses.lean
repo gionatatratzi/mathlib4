@@ -6,9 +6,8 @@ Authors: Yury Kudryashov
 module
 
 public import Mathlib.CategoryTheory.Category.Cat
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Groupoid
+public import Mathlib.CategoryTheory.Types.Basic
 
 /-!
 # Objects of a category up to an isomorphism
@@ -34,7 +33,6 @@ def IsIsomorphic : C → C → Prop := fun X Y => Nonempty (X ≅ Y)
 variable (C)
 
 /-- `IsIsomorphic` defines a setoid. -/
-@[instance_reducible]
 def isIsomorphicSetoid : Setoid C where
   r := IsIsomorphic
   iseqv := ⟨fun X => ⟨Iso.refl X⟩, fun ⟨α⟩ => ⟨α.symm⟩, fun ⟨α⟩ ⟨β⟩ => ⟨α.trans β⟩⟩
@@ -45,15 +43,21 @@ end Category
 -/
 def isomorphismClasses : Cat.{v, u} ⥤ Type u where
   obj C := Quotient (isIsomorphicSetoid C.α)
-  map {_ _} F := ↾(Quot.map F.toFunctor.obj fun _ _ ⟨f⟩ => ⟨F.toFunctor.mapIso f⟩)
+  map {_ _} F := Quot.map F.toFunctor.obj fun _ _ ⟨f⟩ => ⟨F.toFunctor.mapIso f⟩
   map_id {C} := by  -- Porting note: this used to be `tidy`
-    ext x
+    apply funext; intro x
     apply @Quot.recOn _ _ _ x
-    all_goals cat_disch
+    · intro _ _ p
+      simp only [types_id_apply]
+    · intro _
+      rfl
   map_comp {C D E} f g := by -- Porting note(s): idem
-    ext x
+    apply funext; intro x
     apply @Quot.recOn _ _ _ x
-    all_goals cat_disch
+    · intro _ _ _
+      simp only
+    · intro _
+      rfl
 
 theorem Groupoid.isIsomorphic_iff_nonempty_hom {C : Type u} [Groupoid.{v} C] {X Y : C} :
     IsIsomorphic X Y ↔ Nonempty (X ⟶ Y) :=

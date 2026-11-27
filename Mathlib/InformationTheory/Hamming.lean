@@ -19,7 +19,6 @@ in coding theory, in which it is fundamental for defining the minimum distance o
 code.
 
 ## Main definitions
-
 * `hammingDist x y`: the Hamming distance between `x` and `y`, the number of entries which differ.
 * `hammingNorm x`: the Hamming norm of `x`, the number of non-zero entries.
 * `Hamming β`: a type synonym for `Π i, β i` with `dist` and `norm` provided by the above.
@@ -47,10 +46,9 @@ theorem hammingDist_self (x : ∀ i, β i) : hammingDist x x = 0 := by
   rw [hammingDist, card_eq_zero, filter_eq_empty_iff]
   exact fun _ _ H => H rfl
 
--- TODO: this seems unnecessary.
 /-- Corresponds to `dist_nonneg`. -/
 theorem hammingDist_nonneg {x y : ∀ i, β i} : 0 ≤ hammingDist x y :=
-  zero_le
+  zero_le _
 
 /-- Corresponds to `dist_comm`. -/
 theorem hammingDist_comm (x y : ∀ i, β i) : hammingDist x y = hammingDist y x := by
@@ -148,10 +146,9 @@ theorem hammingDist_zero_right (x : ∀ i, β i) : hammingDist x 0 = hammingNorm
 theorem hammingDist_zero_left : hammingDist (0 : ∀ i, β i) = hammingNorm :=
   funext fun x => by rw [hammingDist_comm, hammingDist_zero_right]
 
--- TODO: this seems unnecessary.
 /-- Corresponds to `norm_nonneg`. -/
 theorem hammingNorm_nonneg {x : ∀ i, β i} : 0 ≤ hammingNorm x :=
-  zero_le
+  zero_le _
 
 /-- Corresponds to `norm_zero`. -/
 @[simp]
@@ -180,12 +177,11 @@ theorem hammingNorm_le_card_fintype {x : ∀ i, β i} : hammingNorm x ≤ Fintyp
 
 theorem hammingNorm_comp_le_hammingNorm (f : ∀ i, γ i → β i) {x : ∀ i, γ i} (hf : ∀ i, f i 0 = 0) :
     (hammingNorm fun i => f i (x i)) ≤ hammingNorm x := by
-  simpa only [← hammingDist_zero_right, hf]
-    using! hammingDist_comp_le_hammingDist f (y := fun _ ↦ 0)
+  simpa only [← hammingDist_zero_right, hf] using hammingDist_comp_le_hammingDist f (y := fun _ ↦ 0)
 
 theorem hammingNorm_comp (f : ∀ i, γ i → β i) {x : ∀ i, γ i} (hf₁ : ∀ i, Injective (f i))
     (hf₂ : ∀ i, f i 0 = 0) : (hammingNorm fun i => f i (x i)) = hammingNorm x := by
-  simpa only [← hammingDist_zero_right, hf₂] using! hammingDist_comp f hf₁ (y := fun _ ↦ 0)
+  simpa only [← hammingDist_zero_right, hf₂] using hammingDist_comp f hf₁ (y := fun _ ↦ 0)
 
 theorem hammingNorm_smul_le_hammingNorm [Zero α] [∀ i, SMulWithZero α (β i)] {k : α}
     {x : ∀ i, β i} : hammingNorm (k • x) ≤ hammingNorm x :=
@@ -199,12 +195,13 @@ end Zero
 
 /-- Corresponds to `dist_eq_norm`. -/
 theorem hammingDist_eq_hammingNorm [∀ i, AddGroup (β i)] (x y : ∀ i, β i) :
-    hammingDist x y = hammingNorm (-x + y) := by
-  simp_rw [hammingNorm, hammingDist, Pi.add_apply, Pi.neg_apply, ne_eq, neg_add_eq_zero]
+    hammingDist x y = hammingNorm (x - y) := by
+  simp_rw [hammingNorm, hammingDist, Pi.sub_apply, sub_ne_zero]
 
 end HammingDistNorm
 
 /-! ### The `Hamming` type synonym -/
+
 
 /-- Type synonym for a Pi type which inherits the usual algebraic instances, but is equipped with
 the Hamming metric and norm, instead of `Pi.normedAddCommGroup` which uses the sup norm. -/
@@ -218,50 +215,49 @@ variable {α ι : Type*} {β : ι → Type*}
 /-! Instances inherited from normal Pi types. -/
 
 instance [∀ i, Inhabited (β i)] : Inhabited (Hamming β) :=
-  inferInstanceAs <| Inhabited (∀ i, β i)
+  ⟨fun _ => default⟩
 
 instance [DecidableEq ι] [Fintype ι] [∀ i, Fintype (β i)] : Fintype (Hamming β) :=
-  inferInstanceAs <| Fintype (∀ i, β i)
+  Pi.instFintype
 
 instance [Inhabited ι] [∀ i, Nonempty (β i)] [Nontrivial (β default)] : Nontrivial (Hamming β) :=
-  inferInstanceAs <| Nontrivial (∀ i, β i)
+  Pi.nontrivial
 
 instance [Fintype ι] [∀ i, DecidableEq (β i)] : DecidableEq (Hamming β) :=
-  inferInstanceAs <| DecidableEq (∀ i, β i)
+  Fintype.decidablePiFintype
 
 instance [∀ i, Zero (β i)] : Zero (Hamming β) :=
-  inferInstanceAs <| Zero (∀ i, β i)
+  Pi.instZero
 
 instance [∀ i, Neg (β i)] : Neg (Hamming β) :=
-  inferInstanceAs <| Neg (∀ i, β i)
+  Pi.instNeg
 
 instance [∀ i, Add (β i)] : Add (Hamming β) :=
-  inferInstanceAs <| Add (∀ i, β i)
+  Pi.instAdd
 
 instance [∀ i, Sub (β i)] : Sub (Hamming β) :=
-  inferInstanceAs <| Sub (∀ i, β i)
+  Pi.instSub
 
 instance [∀ i, SMul α (β i)] : SMul α (Hamming β) :=
-  inferInstanceAs <| SMul α (∀ i, β i)
+  Pi.instSMul
 
 instance [Zero α] [∀ i, Zero (β i)] [∀ i, SMulWithZero α (β i)] : SMulWithZero α (Hamming β) :=
-  inferInstanceAs <| SMulWithZero α (∀ i, β i)
+  Pi.smulWithZero _
 
 instance [∀ i, AddMonoid (β i)] : AddMonoid (Hamming β) :=
-  inferInstanceAs <| AddMonoid (∀ i, β i)
+  Pi.addMonoid
 
-instance [∀ i, AddGroup (β i)] : AddGroup (Hamming β) :=
-  inferInstanceAs <| AddGroup (∀ i, β i)
+instance [∀ i, AddGroup (β i)] : AddGroup (Hamming β) := Pi.addGroup
 
 instance [∀ i, AddCommMonoid (β i)] : AddCommMonoid (Hamming β) :=
-  inferInstanceAs <| AddCommMonoid (∀ i, β i)
+  Pi.addCommMonoid
 
 instance [∀ i, AddCommGroup (β i)] : AddCommGroup (Hamming β) :=
-  inferInstanceAs <| AddCommGroup (∀ i, β i)
+  Pi.addCommGroup
 
 instance (α) [Semiring α] (β : ι → Type*) [∀ i, AddCommMonoid (β i)] [∀ i, Module α (β i)] :
     Module α (Hamming β) :=
-  inferInstanceAs <| Module α (∀ i, β i)
+  Pi.module _ _ _
 
 /-! API to/from the type synonym. -/
 
@@ -384,11 +380,9 @@ instance : PseudoMetricSpace (Hamming β) where
     exact mod_cast hammingDist_le_card_fintype
 
 @[simp, push_cast]
-theorem nnDist_eq_hammingDist (x y : Hamming β) :
-    nnDist x y = hammingDist (ofHamming x) (ofHamming y) :=
+theorem nndist_eq_hammingDist (x y : Hamming β) :
+    nndist x y = hammingDist (ofHamming x) (ofHamming y) :=
   rfl
-
-@[deprecated (since := "2026-11-07")] alias nndist_eq_hammingDist := nnDist_eq_hammingDist
 
 instance : DiscreteTopology (Hamming β) := ⟨rfl⟩
 
@@ -408,10 +402,8 @@ instance [∀ i, AddCommGroup (β i)] : NormedAddCommGroup (Hamming β) where
   dist_eq := fun x y => NormedAddGroup.dist_eq x y
 
 @[simp, push_cast]
-theorem nnNorm_eq_hammingNorm [∀ i, AddGroup (β i)] (x : Hamming β) :
+theorem nnnorm_eq_hammingNorm [∀ i, AddGroup (β i)] (x : Hamming β) :
     ‖x‖₊ = hammingNorm (ofHamming x) := rfl
-
-@[deprecated (since := "2026-10-31")] alias nnnorm_eq_hammingNorm := nnNorm_eq_hammingNorm
 
 end
 

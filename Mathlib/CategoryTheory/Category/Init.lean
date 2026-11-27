@@ -5,12 +5,8 @@ Authors: Jannis Limperg
 -/
 module
 
-public meta import Aesop
-
-import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Init
+public import Aesop
 
 /-!
 # Category Theory Rule Set

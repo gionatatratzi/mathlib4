@@ -5,10 +5,9 @@ Authors: Joël Riou
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Limits.HasLimits
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Yoneda
 
 /-!
 # Domain of definition of the partial left adjoint
@@ -30,8 +29,8 @@ When colimits indexed by a category `J` exist in `D`, we show that
 the predicate `F.leftAdjointObjIsDefined` is stable under colimits indexed by `J`.
 
 ## TODO
-
 * consider dualizing the results to right adjoints
+
 -/
 
 @[expose] public section
@@ -126,10 +125,17 @@ noncomputable def partialLeftAdjoint : F.PartialLeftAdjointSource ⥤ D where
   map := F.partialLeftAdjointMap
   map_id X := by
     apply F.partialLeftAdjointHomEquiv.injective
-    simp [partialLeftAdjointHomEquiv_map]
+    dsimp
+    rw [partialLeftAdjointHomEquiv_map]
+    erw [id_comp]
   map_comp {X Y Z} f g := by
     apply F.partialLeftAdjointHomEquiv.injective
-    simp [partialLeftAdjointHomEquiv_comp, ← F.partialLeftAdjointHomEquiv_comp]
+    dsimp
+    rw [partialLeftAdjointHomEquiv_map, partialLeftAdjointHomEquiv_comp,
+      partialLeftAdjointHomEquiv_map, assoc]
+    erw [assoc]
+    rw [← F.partialLeftAdjointHomEquiv_comp, id_comp,
+      partialLeftAdjointHomEquiv_map]
 
 variable {F}
 
@@ -149,8 +155,6 @@ lemma isRightAdjoint_iff_leftAdjointObjIsDefined_eq_top :
   simpa only [Pi.top_apply, Prop.top_eq_true, iff_true]
     using leftAdjointObjIsDefined_of_adjunction (Adjunction.ofIsRightAdjoint F) X
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- Auxiliary definition for `leftAdjointObjIsDefined_of_isColimit`. -/
 noncomputable def corepresentableByCompCoyonedaObjOfIsColimit {J : Type*} [Category* J]
     {R : J ⥤ F.PartialLeftAdjointSource}
@@ -276,10 +280,17 @@ noncomputable def partialRightAdjoint : F.PartialRightAdjointSource ⥤ C where
   map := F.partialRightAdjointMap
   map_id X := by
     apply F.partialRightAdjointHomEquiv.injective
-    simp [partialRightAdjointHomEquiv_map]
+    dsimp
+    rw [partialRightAdjointHomEquiv_map]
+    erw [comp_id]
   map_comp {X Y Z} f g := by
     apply F.partialRightAdjointHomEquiv.injective
-    simp [partialRightAdjointHomEquiv_comp, ← assoc, ← F.partialRightAdjointHomEquiv_comp]
+    dsimp
+    rw [partialRightAdjointHomEquiv_map, partialRightAdjointHomEquiv_comp,
+      partialRightAdjointHomEquiv_map, ← assoc]
+    erw [← assoc]
+    rw [← F.partialRightAdjointHomEquiv_comp, comp_id,
+      partialRightAdjointHomEquiv_map]
 
 variable {F}
 
@@ -299,8 +310,6 @@ lemma isLeftAdjoint_iff_rightAdjointObjIsDefined_eq_top :
   simpa only [Pi.top_apply, Prop.top_eq_true, iff_true]
     using rightAdjointObjIsDefined_of_adjunction (Adjunction.ofIsLeftAdjoint F) X
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- Auxiliary definition for `rightAdjointObjIsDefined_of_isLimit`. -/
 noncomputable def representableByCompYonedaObjOfIsLimit {J : Type*} [Category* J]
     {R : J ⥤ F.PartialRightAdjointSource}

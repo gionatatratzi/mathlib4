@@ -5,17 +5,15 @@ Authors: Eric Wieser
 -/
 module
 
-public import Mathlib.GroupTheory.Congruence.Opposite
 public import Mathlib.RingTheory.Congruence.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.GroupTheory.Congruence.Opposite
 
 /-!
 # Congruences on the opposite ring
 
 This file defines the order isomorphism between the congruences on a ring `R` and the congruences on
 the opposite ring `Rᵐᵒᵖ`.
+
 -/
 
 @[expose] public section

@@ -5,8 +5,9 @@ Authors: Bhavik Mehta
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Shapes.WideEqualizers
+public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 
 /-!
 # Constructions related to weakly initial objects
@@ -22,7 +23,7 @@ These are primarily useful to show the General Adjoint Functor Theorem.
 public section
 
 
-universe w v u
+universe v u
 
 namespace CategoryTheory
 
@@ -34,7 +35,7 @@ variable {C : Type u} [Category.{v} C]
 If `C` has (small) products and a small weakly initial set of objects, then it has a weakly initial
 object.
 -/
-theorem has_weakly_initial_of_weakly_initial_set_and_hasProducts [HasProducts.{w} C] {ι : Type w}
+theorem has_weakly_initial_of_weakly_initial_set_and_hasProducts [HasProducts.{v} C] {ι : Type v}
     {B : ι → C} (hB : ∀ A : C, ∃ i, Nonempty (B i ⟶ A)) : ∃ T : C, ∀ X, Nonempty (T ⟶ X) :=
   ⟨∏ᶜ B, fun X => ⟨Pi.π _ _ ≫ (hB X).choose_spec.some⟩⟩
 
@@ -43,15 +44,11 @@ theorem has_weakly_initial_of_weakly_initial_set_and_hasProducts [HasProducts.{w
 The initial object is constructed as the wide equalizer of all endomorphisms on the given weakly
 initial object.
 -/
-theorem hasInitial_of_weakly_initial_and_hasWideEqualizers [HasWideEqualizers.{w} C] {T : C}
-    [LocallySmall.{w} C]
+theorem hasInitial_of_weakly_initial_and_hasWideEqualizers [HasWideEqualizers.{v} C] {T : C}
     (hT : ∀ X, Nonempty (T ⟶ X)) : HasInitial C := by
   let endos := T ⟶ T
-  have : HasLimitsOfShape (WalkingParallelFamily endos) C :=
-    hasLimitsOfShape_of_equivalence
-      (WalkingParallelFamily.equivalenceOfEquiv (equivShrink.{w} endos).symm)
   let i := wideEqualizer.ι (id : endos → endos)
-  have : Nonempty endos := ⟨𝟙 _⟩
+  haveI : Nonempty endos := ⟨𝟙 _⟩
   have : ∀ X : C, Unique (wideEqualizer (id : endos → endos) ⟶ X) := by
     intro X
     refine ⟨⟨i ≫ Classical.choice (hT X)⟩, fun a => ?_⟩
@@ -62,7 +59,7 @@ theorem hasInitial_of_weakly_initial_and_hasWideEqualizers [HasWideEqualizers.{w
       rw [Category.assoc, Category.assoc]
       apply wideEqualizer.condition (id : endos → endos) (h ≫ e ≫ i)
     rw [Category.comp_id, cancel_mono_id i] at this
-    have : IsSplitEpi e := IsSplitEpi.mk' ⟨i ≫ h, this⟩
+    haveI : IsSplitEpi e := IsSplitEpi.mk' ⟨i ≫ h, this⟩
     rw [← cancel_epi e]
     apply equalizer.condition
   exact hasInitial_of_unique (wideEqualizer (id : endos → endos))

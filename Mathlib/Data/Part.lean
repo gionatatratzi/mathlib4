@@ -5,13 +5,12 @@ Authors: Mario Carneiro, Jeremy Avigad, Simon Hudon
 -/
 module
 
-public meta import Aesop
+public import Mathlib.Algebra.Notation.Defs
 public import Mathlib.Data.Set.Subsingleton
-public import Mathlib.Tactic.ToAdditive
+public import Mathlib.Logic.Equiv.Defs
 
 /-!
 # Partial values of a type
-
 This file defines `Part α`, the partial values of a type.
 `o : Part α` carries a proposition `o.Dom`, its domain, along with a function `get : o.Dom → α`, its
 value. The rule is then that every partial value has a value but, to access it, you need to provide
@@ -22,7 +21,6 @@ translate back and forth between a partial value with a decidable domain and an 
 `Option α` and `Part α` are classically equivalent. In general, `Part α` is bigger than `Option α`.
 
 ## Main declarations
-
 `Option`-like declarations:
 * `Part.none`: The partial value whose domain is `False`.
 * `Part.some a`: The partial value whose domain is `True` and whose value is `a`.
@@ -30,20 +28,16 @@ translate back and forth between a partial value with a decidable domain and an 
   `some a`.
 * `Part.toOption`: Converts a `Part α` with a decidable domain to an `Option α`.
 * `Part.equivOption`: Classical equivalence between `Part α` and `Option α`.
-
 Monadic structure:
 * `Part.bind`: `o.bind f` has value `(f (o.get _)).get _` (`f o` morally) and is defined when `o`
   and `f (o.get _)` are defined.
 * `Part.map`: Maps the value and keeps the same domain.
-
 Other:
 * `Part.restrict`: `Part.restrict p o` replaces the domain of `o : Part α` by `p : Prop` so long as
   `p → o.Dom`.
 * `Part.assert`: `assert p f` appends `p` to the domains of the values of a partial function.
 * `Part.unwrap`: Gets the value of a partial value regardless of its domain. Unsound.
-
 ## Notation
-
 For `a : α`, `o : Part α`, `a ∈ o` means that `o` is defined and equal to `a`. Formally, it means
 `o.Dom` and `o.get _ = a`.
 -/
@@ -101,7 +95,6 @@ theorem mem_eq (a : α) (o : Part α) : (a ∈ o) = ∃ h, o.get h = a :=
 theorem dom_iff_mem : ∀ {o : Part α}, o.Dom ↔ ∃ y, y ∈ o
   | ⟨_, f⟩ => ⟨fun h => ⟨f h, h, rfl⟩, fun ⟨_, h, rfl⟩ => h⟩
 
-@[simp, grind →]
 theorem get_mem {o : Part α} (h) : get o h ∈ o :=
   ⟨_, rfl⟩
 
@@ -134,11 +127,9 @@ def some (a : α) : Part α :=
 theorem some_dom (a : α) : (some a).Dom :=
   trivial
 
-@[grind <=]
 theorem mem_unique : ∀ {a b : α} {o : Part α}, a ∈ o → b ∈ o → a = b
   | _, _, ⟨_, _⟩, ⟨_, rfl⟩, ⟨_, rfl⟩ => rfl
 
-@[grind <=]
 theorem mem_right_unique : ∀ {a : α} {o p : Part α}, a ∈ o → a ∈ p → o = p
   | _, _, _, ⟨ho, _⟩, ⟨hp, _⟩ => ext' (iff_of_true ho hp) (by simp [*])
 
@@ -234,11 +225,11 @@ theorem eq_of_mem {a b : Part α} (ha : a.Dom) (hb : a.get ha ∈ b) : a = b := 
 
 @[simp]
 theorem none_toOption [Decidable (@none α).Dom] : (none : Part α).toOption = Option.none :=
-  dite_eq_right id
+  dif_neg id
 
 @[simp]
 theorem some_toOption (a : α) [Decidable (some a).Dom] : (some a).toOption = Option.some a :=
-  dite_eq_left trivial
+  dif_pos trivial
 
 instance noneDecidable : Decidable (@none α).Dom :=
   instDecidableFalse
@@ -253,11 +244,11 @@ def getOrElse (a : Part α) [Decidable a.Dom] (d : α) :=
 
 theorem getOrElse_of_dom (a : Part α) (h : a.Dom) [Decidable a.Dom] (d : α) :
     getOrElse a d = a.get h :=
-  dite_eq_left h
+  dif_pos h
 
 theorem getOrElse_of_not_dom (a : Part α) (h : ¬a.Dom) [Decidable a.Dom] (d : α) :
     getOrElse a d = d :=
-  dite_eq_right h
+  dif_neg h
 
 @[simp]
 theorem getOrElse_none (d : α) [Decidable (none : Part α).Dom] : getOrElse none d = d :=
@@ -281,7 +272,7 @@ theorem toOption_eq_some_iff {o : Part α} [Decidable o.Dom] {a : α} :
   rw [← Option.mem_def, mem_toOption]
 
 protected theorem Dom.toOption {o : Part α} [Decidable o.Dom] (h : o.Dom) : o.toOption = o.get h :=
-  dite_eq_left h
+  dif_pos h
 
 theorem toOption_eq_none_iff {a : Part α} [Decidable a.Dom] : a.toOption = Option.none ↔ ¬a.Dom :=
   Ne.dite_eq_right_iff fun _ => Option.some_ne_none _
@@ -436,12 +427,6 @@ theorem mem_bind_iff {f : Part α} {g : α → Part β} {b} : b ∈ f.bind g ↔
     | _, ⟨⟨_, _⟩, rfl⟩ => ⟨_, ⟨_, rfl⟩, ⟨_, rfl⟩⟩,
     fun ⟨_, h₁, h₂⟩ => mem_bind h₁ h₂⟩
 
-/-- `Part.bind` produces `some b` iff the input is `some a` and the continuation maps `a` to
-`some b`. This is the `Part` analogue of `Option.bind_eq_some_iff`. -/
-theorem bind_eq_some_iff {b : β} {x : Part α} {f : α → Part β} :
-    x.bind f = some b ↔ ∃ a, x = some a ∧ f a = some b := by
-  simp only [eq_some_iff, mem_bind_iff]
-
 protected theorem Dom.bind {o : Part α} (h : o.Dom) (f : α → Part β) : o.bind f = f (o.get h) := by
   ext b
   simp only [Part.mem_bind_iff]
@@ -508,10 +493,10 @@ instance : LawfulMonad
   map_const := by simp [Functor.mapConst, Functor.map]
   --Porting TODO : In Lean3 these were automatic by a tactic
   seqLeft_eq x y := ext'
-    (by simp [SeqLeft.seqLeft, Part.bind, assert, Seq.seq, (· <$> ·), and_comm])
+    (by simp [SeqLeft.seqLeft, Part.bind, assert, Seq.seq, const, (· <$> ·), and_comm])
     (fun _ _ => rfl)
   seqRight_eq x y := ext'
-    (by simp [SeqRight.seqRight, Part.bind, assert, Seq.seq, (· <$> ·)])
+    (by simp [SeqRight.seqRight, Part.bind, assert, Seq.seq, const, (· <$> ·)])
     (fun _ _ => rfl)
   pure_seq x y := ext'
     (by simp [Seq.seq, Part.bind, assert, (· <$> ·), pure])
@@ -532,7 +517,7 @@ theorem bind_some_right (x : Part α) : x.bind some = x := by
 theorem pure_eq_some (a : α) : pure a = some a :=
   rfl
 
-@[deprecated pure_eq_some (since := "2026-11-24")]
+@[simp]
 theorem ret_eq_some (a : α) : (return a : Part α) = some a :=
   rfl
 

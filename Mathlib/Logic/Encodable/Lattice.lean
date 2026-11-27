@@ -6,16 +6,15 @@ Authors: Floris van Doorn
 module
 
 public import Mathlib.Logic.Encodable.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Logic.Pairwise
+public import Mathlib.Data.Set.Subsingleton
 
 /-!
 # Lattice operations on encodable types
 
 Lemmas about lattice and set operations on encodable types
 
-## Implementation notes
+## Implementation Notes
 
 This is a separate file, to avoid unnecessary imports in basic files.
 

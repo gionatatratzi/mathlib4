@@ -7,10 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Localization.Construction
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
+
 # Predicate for localized categories
 
 In this file, a predicate `L.IsLocalization W` is introduced for a functor `L : C ⥤ D`
@@ -31,6 +29,7 @@ that `F'` lifts `F`, and the associated isomorphism `L ⋙ F' ≅ F` is the
 datum that is part of the class `Lifting L W F F'`. The functions
 `liftNatTrans` and `liftNatIso` can be used to lift natural transformations
 and natural isomorphisms between functors.
+
 -/
 
 @[expose] public section
@@ -40,7 +39,7 @@ noncomputable section
 
 namespace CategoryTheory
 
-open Category CategoryTheory.Functor
+open Category Functor
 
 variable {C D : Type*} [Category* C] [Category* D] (L : C ⥤ D) (W : MorphismProperty C) (E : Type*)
   [Category* E]
@@ -70,9 +69,9 @@ end Functor
 
 namespace Localization
 
-/-- This universal property states that a functor `L : C ⥤ D` inverts the morphisms
-in `W` and every functor `F : C ⥤ E` (for a fixed category `E`) inverting `W` admits
-a unique factorisation through `L`. -/
+/-- This universal property states that a functor `L : C ⥤ D` inverts morphisms
+in `W` and that all functors `D ⥤ E` (for a fixed category `E`) uniquely factor
+through `L`. -/
 structure StrictUniversalPropertyFixedTarget where
   /-- the functor `L` inverts `W` -/
   inverts : W.IsInvertedBy L
@@ -128,9 +127,6 @@ theorem IsLocalization.for_id (hW : W ≤ MorphismProperty.isomorphisms C) : (�
   IsLocalization.mk' _ _ (Localization.strictUniversalPropertyFixedTargetId W _ hW)
     (Localization.strictUniversalPropertyFixedTargetId W _ hW)
 
-instance : (𝟭 C).IsLocalization (MorphismProperty.isomorphisms C) :=
-  IsLocalization.for_id _ (by rfl)
-
 end Functor
 
 namespace Localization
@@ -170,7 +166,7 @@ lemma Construction.wIso_eq_isoOfHom {X Y : C} (f : X ⟶ Y) (hf : W f) :
 
 lemma Construction.wInv_eq_isoOfHom_inv {X Y : C} (f : X ⟶ Y) (hf : W f) :
     Construction.wInv f hf = (isoOfHom W.Q W f hf).inv :=
-  congr($(wIso_eq_isoOfHom f hf).inv)
+  congr_arg Iso.inv (wIso_eq_isoOfHom f hf)
 
 instance : (Localization.Construction.lift L (inverts L W)).IsEquivalence :=
   (inferInstance : L.IsLocalization W).isEquivalence
@@ -212,8 +208,6 @@ def whiskeringLeftFunctor : (D ⥤ E) ⥤ W.FunctorsInverting E :=
   ObjectProperty.lift _ ((whiskeringLeft _ _ E).obj L)
     (MorphismProperty.IsInvertedBy.of_comp W L (inverts L W))
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 instance : (whiskeringLeftFunctor L W E).IsEquivalence := by
   let iso : (whiskeringLeft (MorphismProperty.Localization W) D E).obj
     (equivalenceFromModel L W).functor ⋙
@@ -237,7 +231,6 @@ the composition with a localization functor `L : C ⥤ D` with respect to
 def functorEquivalence : D ⥤ E ≌ W.FunctorsInverting E :=
   (whiskeringLeftFunctor L W E).asEquivalence
 
-set_option linter.overlappingInstances false in
 /-- The functor `(D ⥤ E) ⥤ (C ⥤ E)` given by the composition with a localization
 functor `L : C ⥤ D` with respect to `W : MorphismProperty C`. -/
 @[nolint unusedArguments]
@@ -274,19 +267,11 @@ lemma faithful_whiskeringLeft (L : C ⥤ D) (W) [L.IsLocalization W] (E : Type*)
     ((whiskeringLeft C D E).obj L).Faithful :=
   inferInstanceAs (whiskeringLeftFunctor' L W E).Faithful
 
-/-- The precomposition with a localization functor gives fully faithful functors
-between functor categories. -/
-def fullyFaithfulWhiskeringLeft (L : C ⥤ D) (W) [L.IsLocalization W] (E : Type*) [Category* E] :
-    ((whiskeringLeft C D E).obj L).FullyFaithful := by
-  have := full_whiskeringLeft L W E
-  have := faithful_whiskeringLeft L W E
-  exact FullyFaithful.ofFullyFaithful _
-
 variable {E}
 
 theorem natTrans_ext (L : C ⥤ D) (W) [L.IsLocalization W] {F₁ F₂ : D ⥤ E} {τ τ' : F₁ ⟶ F₂}
     (h : ∀ X : C, τ.app (L.obj X) = τ'.app (L.obj X)) : τ = τ' := by
-  have := essSurj L W
+  haveI := essSurj L W
   ext Y
   rw [← cancel_epi (F₁.map (L.objObjPreimageIso Y).hom), τ.naturality, τ'.naturality, h]
 
@@ -296,6 +281,8 @@ is commutative up to an isomorphism. -/
 class Lifting (L : C ⥤ D) (W : MorphismProperty C) (F : C ⥤ E) (F' : D ⥤ E) where
   /-- the isomorphism relating the localization functor and the two other given functors -/
   iso (L W F F') : L ⋙ F' ≅ F
+
+@[deprecated (since := "2025-08-22")] alias Lifting.iso' := Lifting.iso
 
 variable {W}
 
@@ -377,7 +364,7 @@ instance compLeft (F : D ⥤ E) : Localization.Lifting L W (L ⋙ F) F := ⟨Iso
 /-- Given a localization functor `L : C ⥤ D` for `W : MorphismProperty C`,
 if `F₁' : D ⥤ E` lifts a functor `F₁ : C ⥤ D`, then a functor `F₂'` which
 is isomorphic to `F₁'` also lifts a functor `F₂` that is isomorphic to `F₁`. -/
-@[simps, instance_reducible]
+@[simps]
 def ofIsos {F₁ F₂ : C ⥤ E} {F₁' F₂' : D ⥤ E} (e : F₁ ≅ F₂) (e' : F₁' ≅ F₂') [Lifting L W F₁ F₁'] :
     Lifting L W F₂ F₂' :=
   ⟨isoWhiskerLeft L e'.symm ≪≫ iso L W F₁ F₁' ≪≫ e⟩
@@ -422,7 +409,7 @@ instance (F : D ⥤ E) [F.IsEquivalence] [L.IsLocalization W] :
 lemma of_isEquivalence (L : C ⥤ D) (W : MorphismProperty C)
     (hW : W ≤ MorphismProperty.isomorphisms C) [IsEquivalence L] :
     L.IsLocalization W := by
-  have : (𝟭 C).IsLocalization W := for_id W hW
+  haveI : (𝟭 C).IsLocalization W := for_id W hW
   exact of_equivalence_target (𝟭 C) W L L.asEquivalence L.leftUnitor
 
 end IsLocalization
@@ -498,7 +485,6 @@ instance : IsGroupoid (⊤ : MorphismProperty C).Localization :=
   isGroupoid <| MorphismProperty.Q ⊤
 
 /-- Localization of a category with respect to all morphisms results in a groupoid. -/
-@[instance_reducible]
 def groupoid : Groupoid (⊤ : MorphismProperty C).Localization :=
   Groupoid.ofIsGroupoid
 

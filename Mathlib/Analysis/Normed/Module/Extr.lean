@@ -6,9 +6,7 @@ Authors: Yury Kudryashov
 module
 
 public import Mathlib.Analysis.Normed.Module.Ray
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Topology.Order.LocalExtr
 
 /-!
 # (Local) maximums in a normed space

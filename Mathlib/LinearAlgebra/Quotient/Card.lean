@@ -7,17 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
+public import Mathlib.GroupTheory.Coset.Basic
 
-import Mathlib.GroupTheory.Coset.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
-/-! # Results about the cardinality of a quotient module -/
+/-! Results about the cardinality of a quotient module. -/
 
 public section
 
 namespace Submodule
+
+open LinearMap QuotientAddGroup
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 

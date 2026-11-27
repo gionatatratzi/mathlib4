@@ -43,6 +43,7 @@ If `μ, ν` are two measures with `ν` s-finite, then there exists a set `s` suc
 ## References
 
 * [P. R. Halmos, *Measure theory*, 17.3 and 30.11][halmos1950measure]
+
 -/
 
 @[expose] public section
@@ -58,12 +59,10 @@ namespace MeasureTheory
 
 variable {α : Type*} {mα : MeasurableSpace α} {μ ν : Measure α} {s t : Set α}
 
-open scoped Classical in
+open Classical in
 /-- A measurable set such that `μ.restrict (μ.sigmaFiniteSetWRT ν)` is sigma-finite and for all
 measurable sets `t ⊆ sᶜ`, either `ν t = 0` or `μ t = ∞`. -/
--- Note: `Set` has no computational content, but Lean still attempts to compile it.
--- See https://github.com/leanprover/lean4/issues/14084.
-noncomputable def Measure.sigmaFiniteSetWRT (μ ν : Measure α) : Set α :=
+def Measure.sigmaFiniteSetWRT (μ ν : Measure α) : Set α :=
   if h : ∃ s : Set α, MeasurableSet s ∧ SigmaFinite (μ.restrict s)
     ∧ (∀ t, t ⊆ sᶜ → ν t ≠ 0 → μ t = ∞)
   then h.choose
@@ -119,14 +118,12 @@ lemma exists_isSigmaFiniteSet_measure_ge (μ ν : Measure α) [IsFiniteMeasure �
     exact ht.le
   · refine ⟨∅, MeasurableSet.empty, by rw [Measure.restrict_empty]; infer_instance, ?_⟩
     rw [tsub_eq_zero_of_le hC_lt]
-    exact zero_le
+    exact zero_le _
 
 /-- A measurable set such that `μ.restrict (μ.sigmaFiniteSetGE ν n)` is sigma-finite and
 for `C` the supremum of `ν s` over all measurable sets `s` with `μ.restrict s` sigma-finite,
 `ν (μ.sigmaFiniteSetGE ν n) ≥ C - 1/n`. -/
--- Note: `Set` has no computational content, but Lean still attempts to compile it.
--- See https://github.com/leanprover/lean4/issues/14084.
-noncomputable def Measure.sigmaFiniteSetGE (μ ν : Measure α) [IsFiniteMeasure ν] (n : ℕ) : Set α :=
+def Measure.sigmaFiniteSetGE (μ ν : Measure α) [IsFiniteMeasure ν] (n : ℕ) : Set α :=
   (exists_isSigmaFiniteSet_measure_ge μ ν n).choose
 
 lemma measurableSet_sigmaFiniteSetGE [IsFiniteMeasure ν] (n : ℕ) :
@@ -162,9 +159,7 @@ lemma tendsto_measure_sigmaFiniteSetGE (μ ν : Measure α) [IsFiniteMeasure ν]
 
 /-- A measurable set such that `μ.restrict (μ.sigmaFiniteSetWRT' ν)` is sigma-finite and
 `ν (μ.sigmaFiniteSetWRT' ν)` has maximal measure among such sets. -/
--- Note: `Set` has no computational content, but Lean still attempts to compile it.
--- See https://github.com/leanprover/lean4/issues/14084.
-noncomputable def Measure.sigmaFiniteSetWRT' (μ ν : Measure α) [IsFiniteMeasure ν] : Set α :=
+def Measure.sigmaFiniteSetWRT' (μ ν : Measure α) [IsFiniteMeasure ν] : Set α :=
   ⋃ n, μ.sigmaFiniteSetGE ν n
 
 lemma measurableSet_sigmaFiniteSetWRT' [IsFiniteMeasure ν] :
@@ -184,7 +179,7 @@ lemma sigmaFinite_restrict_sigmaFiniteSetWRT' (μ ν : Measure α) [IsFiniteMeas
     rw [Measure.restrict_apply' measurableSet_sigmaFiniteSetWRT', Set.compl_inter_self,
       Measure.restrict_apply' measurableSet_sigmaFiniteSetWRT']
     simp only [measure_empty, ENNReal.zero_lt_top, true_and]
-    grw [Set.inter_subset_left]
+    refine (measure_mono Set.inter_subset_left).trans_lt ?_
     rw [← Measure.restrict_apply' (measurableSet_sigmaFiniteSetGE _)]
     exact measure_spanningSets_lt_top _ _
   · simp only [Nat.pairEquiv_symm_apply, f, e]
@@ -235,8 +230,8 @@ lemma measure_eq_top_of_subset_compl_sigmaFiniteSetWRT'_of_measurableSet [IsFini
       (f := fun (_ : SigmaFinite (μ.restrict (μ.sigmaFiniteSetWRT' ν ∪ s))) ↦ _) ?_).trans ?_
     · have := sigmaFinite_restrict_sigmaFiniteSetWRT' μ ν
       infer_instance
-    · grw [← le_iSup₂ _ ?_]
-      exact measurableSet_sigmaFiniteSetWRT'.union hs
+    · exact le_iSup₂ (f := fun s _ ↦ ⨆ (_ : SigmaFinite (μ.restrict _)), ν s)
+        (μ.sigmaFiniteSetWRT' ν ∪ s) (measurableSet_sigmaFiniteSetWRT'.union hs)
   exact h_lt.not_ge h_le
 
 /-- For all sets `s` in `(μ.sigmaFiniteSetWRT ν)ᶜ`, if `ν s ≠ 0` then `μ s = ∞`. -/
@@ -271,13 +266,14 @@ lemma measure_eq_top_of_subset_compl_sigmaFiniteSetWRT [SFinite ν]
       sigmaFinite_restrict_sigmaFiniteSetWRT' _ _,
       fun t ht_subset hνt ↦ measure_eq_top_of_subset_compl_sigmaFiniteSetWRT' ht_subset ?_⟩
     exact fun hν't ↦ hνt (hνν' hν't)
-  rw [Measure.sigmaFiniteSetWRT, dite_eq_left h] at hs_subset
+  rw [Measure.sigmaFiniteSetWRT, dif_pos h] at hs_subset
   exact h.choose_spec.2.2 s hs_subset hνs
 
 lemma restrict_compl_sigmaFiniteSetWRT [SFinite ν] (hμν : μ ≪ ν) :
     μ.restrict (μ.sigmaFiniteSetWRT ν)ᶜ = ∞ • ν.restrict (μ.sigmaFiniteSetWRT ν)ᶜ := by
   ext s
-  rw [Measure.restrict_apply' measurableSet_sigmaFiniteSetWRT.compl, smul_apply, smul_eq_mul,
+  rw [Measure.restrict_apply' measurableSet_sigmaFiniteSetWRT.compl,
+    Measure.smul_apply, smul_eq_mul,
     Measure.restrict_apply' measurableSet_sigmaFiniteSetWRT.compl]
   by_cases hνs : ν (s ∩ (μ.sigmaFiniteSetWRT ν)ᶜ) = 0
   · rw [hνs, mul_zero]
@@ -308,9 +304,7 @@ section SigmaFiniteSet
 
 /-- A measurable set such that `μ.restrict μ.sigmaFiniteSet` is sigma-finite,
   and for all measurable sets `s ⊆ μ.sigmaFiniteSetᶜ`, either `μ s = 0` or `μ s = ∞`. -/
--- Note: `Set` has no computational content, but Lean still attempts to compile it.
--- See https://github.com/leanprover/lean4/issues/14084.
-noncomputable def Measure.sigmaFiniteSet (μ : Measure α) : Set α := μ.sigmaFiniteSetWRT μ
+def Measure.sigmaFiniteSet (μ : Measure α) : Set α := μ.sigmaFiniteSetWRT μ
 
 @[measurability]
 lemma measurableSet_sigmaFiniteSet : MeasurableSet μ.sigmaFiniteSet :=

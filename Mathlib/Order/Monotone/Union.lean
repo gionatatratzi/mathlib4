@@ -6,11 +6,7 @@ Authors: Yury Kudryashov, Sébastien Gouëzel
 module
 
 public import Mathlib.Order.Bounds.Basic
-
-import Mathlib.Order.Interval.Set.LinearOrder
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Interval.Set.LinearOrder
 
 /-!
 # Monotonicity on intervals

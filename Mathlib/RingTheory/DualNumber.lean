@@ -7,11 +7,7 @@ module
 
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-
-import Mathlib.RingTheory.PrincipalIdealDomain
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
 # Algebraic properties of dual numbers
@@ -21,9 +17,10 @@ set_option doc.verso.suggestions false
 * `DualNumber.instLocalRing`: The dual numbers over a field `K` form a local ring.
 * `DualNumber.instPrincipalIdealRing`: The dual numbers over a field `K` form a principal ideal
   ring.
+
 -/
 
-public section
+@[expose] public section
 
 namespace TrivSqZeroExt
 
@@ -119,7 +116,7 @@ lemma ideal_trichotomy [DivisionRing K] (I : Ideal K[ε]) :
     have : ε * r = (fst r) • ε := by ext <;> simp
     rw [this] at hxI hx0 ⊢
     have hr : fst r ≠ 0 := by
-      contrapose hx0
+      contrapose! hx0
       simp [hx0]
     refine ⟨r⁻¹, ?_⟩
     simp [TrivSqZeroExt.ext_iff, inv_mul_cancel₀ hr]

@@ -5,8 +5,9 @@ Authors: Vasilii Nesterov
 -/
 module
 
+public import Mathlib.Topology.Algebra.Order.Field
+public import Mathlib.Topology.Maps.Basic
 public import Mathlib.Analysis.Asymptotics.Lemmas
-public import Mathlib.Topology.Algebra.Group.Order
 
 /-!
 # Conversion lemmas
@@ -29,11 +30,9 @@ We also use lemmas from other files:
 * `isEquivalent_of_tendsto_one` for `f ∼ g`
 -/
 
-public section
+@[expose] public section
 
-open Filter Asymptotics
-
-open scoped Topology
+open Filter Topology Asymptotics
 
 namespace Tactic.ComputeAsymptotics
 

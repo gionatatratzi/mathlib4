@@ -46,6 +46,7 @@ https://ncatlab.org/nlab/show/Nielsen-Schreier+theorem
 ## Tags
 
 free group, free groupoid, Nielsen-Schreier
+
 -/
 
 @[expose] public section
@@ -84,7 +85,7 @@ attribute [nolint docBlame] IsFreeGroupoid.of IsFreeGroupoid.unique_lift
 
 namespace IsFreeGroupoid
 
-attribute [instance_reducible, instance] quiverGenerators
+attribute [instance] quiverGenerators
 
 /-- Two functors from a free groupoid to a group are equal when they agree on the generating
 quiver. -/
@@ -95,7 +96,6 @@ theorem ext_functor {G} [Groupoid.{v} G] [IsFreeGroupoid G] {X : Type v} [Group 
   let ⟨_, _, u⟩ := @unique_lift G _ _ X _ fun (a b : Generators G) (e : a ⟶ b) => g.map (of e)
   _root_.trans (u _ h) (u _ fun _ _ _ => rfl).symm
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- An action groupoid over a free group is free. More generally, one could show that the groupoid
 of elements over a free groupoid is free, but this version is easier to prove and suffices for our
 purposes.
@@ -110,8 +110,7 @@ instance actionGroupoidIsFree {G A : Type u} [Group G] [IsFreeGroup G] [MulActio
   unique_lift := by
     intro X _ f
     let f' : IsFreeGroup.Generators G → (A → X) ⋊[mulAutArrow] G := fun e =>
-      ⟨fun b ↦ (@f (Functor.elementsMk _ () _) (Functor.elementsMk _ () b) ⟨e, smul_inv_smul _ b⟩),
-        IsFreeGroup.of e⟩
+      ⟨fun b => @f ⟨(), _⟩ ⟨(), b⟩ ⟨e, smul_inv_smul _ b⟩, IsFreeGroup.of e⟩
     rcases IsFreeGroup.unique_lift f' with ⟨F', hF', uF'⟩
     refine ⟨uncurry F' ?_, ?_, ?_⟩
     · suffices SemidirectProduct.rightHom.comp F' = MonoidHom.id _ by
@@ -119,12 +118,7 @@ instance actionGroupoidIsFree {G A : Type u} [Group G] [IsFreeGroup G] [MulActio
       apply IsFreeGroup.ext_hom (fun x ↦ ?_)
       rw [MonoidHom.comp_apply, hF']
       rfl
-    · intro a b e
-      induction a with | mk a
-      induction b with | mk b
-      induction e with | mk e h
-      change A at a b
-      change IsFreeGroup.of e • a = b at h
+    · rintro ⟨⟨⟩, a : A⟩ ⟨⟨⟩, b⟩ ⟨e, h : IsFreeGroup.of e • a = b⟩
       change (F' (IsFreeGroup.of _)).left _ = _
       rw [hF']
       cases inv_smul_eq_iff.mpr h.symm
@@ -134,7 +128,7 @@ instance actionGroupoidIsFree {G A : Type u} [Group G] [IsFreeGroup G] [MulActio
         apply uF'
         intro e
         ext
-        · convert! hE _ _ _
+        · convert hE _ _ _
           rfl
         · rfl
       apply Functor.hext
@@ -142,7 +136,7 @@ instance actionGroupoidIsFree {G A : Type u} [Group G] [IsFreeGroup G] [MulActio
         apply Unit.ext
       · refine ActionCategory.cases ?_
         intros
-        simp only [← this, uncurry_map, curry_apply_left, coe_back, homOfPair_hom]
+        simp only [← this, uncurry_map, curry_apply_left, coe_back, homOfPair.val]
         rfl
 
 namespace SpanningTree
@@ -161,7 +155,6 @@ private def root' : G :=
 
 -- this has to be marked noncomputable, see issue https://github.com/leanprover-community/mathlib4/pull/451.
 -- It might be nicer to define this in terms of `composePath`
-set_option backward.isDefEq.respectTransparency.types false in
 set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 /-- A path in the tree gives a hom, by composition. -/
@@ -169,14 +162,12 @@ def homOfPath : ∀ {a : G}, Path (root T) a → (root' T ⟶ a)
   | _, Path.nil => 𝟙 _
   | _, Path.cons p f => homOfPath p ≫ Sum.recOn f.val (fun e => of e) fun e => inv (of e)
 
-set_option backward.isDefEq.respectTransparency.types false in
 set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 /-- For every vertex `a`, there is a canonical hom from the root, given by the path in the tree. -/
 def treeHom (a : G) : root' T ⟶ a :=
   homOfPath T default
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- Any path to `a` gives `treeHom T a`, since paths in the tree are unique. -/
 theorem treeHom_eq {a : G} (p : Path (root T) a) : treeHom T a = homOfPath T p := by
   rw [treeHom, Unique.default_eq]
@@ -193,16 +184,14 @@ set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 /-- Any hom in `G` can be made into a loop, by conjugating with `treeHom`s. -/
 def loopOfHom {a b : G} (p : a ⟶ b) : End (root' T) :=
-  .of (treeHom T a ≫ p ≫ inv (treeHom T b))
+  treeHom T a ≫ p ≫ inv (treeHom T b)
 
-set_option backward.isDefEq.respectTransparency false in
 set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 /-- Turning an edge in the spanning tree into a loop gives the identity loop. -/
 theorem loopOfHom_eq_id {a b : Generators G} (e) (H : e ∈ wideSubquiverSymmetrify T a b) :
-    loopOfHom T (of e) = 1 := by
-  ext : 1
-  rw [loopOfHom, ← Category.assoc, IsIso.comp_inv_eq, End.one_asHom, Category.id_comp]
+    loopOfHom T (of e) = 𝟙 (root' T) := by
+  rw [loopOfHom, ← Category.assoc, IsIso.comp_inv_eq, Category.id_comp]
   rcases H with H | H
   · rw [treeHom_eq T (Path.cons default ⟨Sum.inl e, H⟩), homOfPath]
     rfl
@@ -221,15 +210,12 @@ def functorOfMonoidHom {X} [Monoid X] (f : End (root' T) →* X) :
   map_id := by
     intro a
     dsimp only [loopOfHom]
-    rw [Category.id_comp, IsIso.hom_inv_id, ← End.one_asHom, f.map_one, id_as_one]
+    rw [Category.id_comp, IsIso.hom_inv_id, ← End.one_def, f.map_one, id_as_one]
   map_comp := by
     intros
     rw [comp_as_mul, ← f.map_mul]
-    congr 1
-    ext : 1
-    simp [loopOfHom]
+    simp only [IsIso.inv_hom_id_assoc, loopOfHom, End.mul_def, Category.assoc]
 
-set_option backward.isDefEq.respectTransparency false in
 set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 open scoped Classical in
@@ -244,14 +230,13 @@ lemma endIsFree : IsFreeGroup (End (root' T)) :=
       let f' : Labelling (Generators G) X := fun a b e =>
         if h : e ∈ wideSubquiverSymmetrify T a b then 1 else f ⟨⟨a, b, e⟩, h⟩
       rcases unique_lift f' with ⟨F', hF', uF'⟩
-      refine ⟨(SingleObj.toEnd X).symm.toMonoidHom.comp (F'.mapEnd _), ?_, ?_⟩
-      · suffices ∀ {x y} (q : x ⟶ y), F'.map (loopOfHom T q).asHom = (F'.map q : X) by
+      refine ⟨F'.mapEnd _, ?_, ?_⟩
+      · suffices ∀ {x y} (q : x ⟶ y), F'.map (loopOfHom T q) = (F'.map q : X) by
           rintro ⟨⟨a, b, e⟩, h⟩
-          dsimp
-          rw [toEnd_symm_apply]
-          erw [F'.mapEnd_apply_asHom]
+          -- Work around the defeq `X = End (F'.obj (IsFreeGroupoid.SpanningTree.root' T))`
+          erw [Functor.mapEnd_apply]
           rw [this, hF']
-          apply dite_eq_right h
+          exact dif_neg h
         intro x y q
         suffices ∀ {a} (p : Path (root T) a), F'.map (homOfPath T p) = 1 by
           simp only [this, treeHom, comp_as_mul, inv_as_inv, loopOfHom, inv_one, mul_one,
@@ -263,29 +248,30 @@ lemma endIsFree : IsFreeGroup (End (root' T)) :=
           rw [homOfPath, F'.map_comp, comp_as_mul, ih, mul_one]
           rcases e with ⟨e | e, eT⟩
           · rw [hF']
-            exact dite_eq_left (Or.inl eT)
+            exact dif_pos (Or.inl eT)
           · rw [F'.map_inv, inv_as_inv, inv_eq_one, hF']
-            exact dite_eq_left (Or.inr eT)
+            exact dif_pos (Or.inr eT)
       · intro E hE
         ext x
-        suffices (functorOfMonoidHom T E).map x.asHom = F'.map x.asHom by
+        suffices (functorOfMonoidHom T E).map x = F'.map x by
           simpa only [loopOfHom, functorOfMonoidHom, IsIso.inv_id, treeHom_root,
-            Category.id_comp, Category.comp_id] using! this
+            Category.id_comp, Category.comp_id] using this
         congr
         apply uF'
         intro a b e
         change E (loopOfHom T _) = dite _ _ _
         split_ifs with h
-        · simp [loopOfHom_eq_id T e h]
+        · rw [loopOfHom_eq_id T e h, ← End.one_def, E.map_one]
         · exact hE ⟨⟨a, b, e⟩, h⟩)
 
 end SpanningTree
 
 set_option backward.privateInPublic true in
 /-- Another name for the identity function `G → G`, to help type checking. -/
-private def symgen {G : Type u} [Groupoid.{v} G] : G → Symmetrify (Generators G) := id
+private def symgen {G : Type u} [Groupoid.{v} G] [IsFreeGroupoid G] :
+    G → Symmetrify (Generators G) :=
+  id
 
-set_option backward.isDefEq.respectTransparency.types false in
 set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 /-- If there exists a morphism `a → b` in a free groupoid, then there also exists a zigzag
@@ -322,16 +308,6 @@ instance endIsFreeOfConnectedFree
 end IsFreeGroupoid
 
 /-- The Nielsen-Schreier theorem: a subgroup of a free group is free. -/
-instance Subgroup.isFreeGroupOfIsFreeGroup {G : Type u} [Group G] [IsFreeGroup G] (H : Subgroup G) :
+instance subgroupIsFreeOfIsFree {G : Type u} [Group G] [IsFreeGroup G] (H : Subgroup G) :
     IsFreeGroup H :=
   IsFreeGroup.ofMulEquiv (endMulEquivSubgroup H)
-
-@[deprecated (since := "2026-10-05")]
-alias subgroupIsFreeOfIsFree := Subgroup.isFreeGroupOfIsFreeGroup
-
-/-- The Nielsen-Schreier theorem: an additive subgroup of an additive free group is free. -/
-instance AddSubgroup.isFreeAddGroupOfIsFreeAddGroup {G : Type u} [AddGroup G] [IsFreeAddGroup G]
-    (H : AddSubgroup G) : IsFreeAddGroup H :=
-  isFreeGroup_toSubgroup_iff.mp H.toSubgroup.isFreeGroupOfIsFreeGroup
-
-attribute [to_additive existing] Subgroup.isFreeGroupOfIsFreeGroup

@@ -27,7 +27,7 @@ namespace ChainComplex
 /-- The truncation of an `ℕ`-indexed chain complex,
 deleting the object at `0` and shifting everything else down.
 -/
-@[simps, implicit_reducible]
+@[simps]
 def truncate [HasZeroMorphisms V] : ChainComplex V ℕ ⥤ ChainComplex V ℕ where
   obj C :=
     { X := fun i => C.X (i + 1)
@@ -180,7 +180,7 @@ namespace CochainComplex
 /-- The truncation of an `ℕ`-indexed cochain complex,
 deleting the object at `0` and shifting everything else down.
 -/
-@[simps, implicit_reducible]
+@[simps]
 def truncate [HasZeroMorphisms V] : CochainComplex V ℕ ⥤ CochainComplex V ℕ where
   obj C :=
     { X := fun i => C.X (i + 1)
@@ -200,6 +200,8 @@ def toTruncate [HasZeroObject V] [HasZeroMorphisms V] (C : CochainComplex V ℕ)
 
 variable [HasZeroMorphisms V]
 
+-- TODO: fix non-terminal simp (acting on six goals, with different simp sets)
+set_option linter.flexible false in
 /-- We can "augment" a cochain complex by inserting an arbitrary object in degree zero
 (shifting everything else up), along with a suitable differential.
 -/
@@ -211,15 +213,19 @@ def augment (C : CochainComplex V ℕ) {X : V} (f : X ⟶ C.X 0) (w : f ≫ C.d 
     | i + 1, j + 1 => C.d i j
     | _, _ => 0
   shape i j s := by
-    rcases j with (_ | _ | j) <;> cases i <;> simp_all
+    rcases j with (_ | _ | j) <;> cases i <;> try simp
+    · contradiction
+    · rw [C.shape]
+      simp only [ComplexShape.up_Rel] at ⊢ s
+      contrapose! s
+      rw [← s]
   d_comp_d' i j k hij hjk := by
-    have (k : ℕ) : f ≫ C.d 0 (k + 1) = 0 := by
-      cases k
-      · exact w
-      · rw [C.shape, comp_zero]
-        simp only [ComplexShape.up_Rel, zero_add]
-        exact (Nat.one_lt_succ_succ _).ne
-    rcases k with (_ | _ | k) <;> rcases j with (_ | _ | j) <;> cases i <;> simp [this]
+    rcases k with (_ | _ | k) <;> rcases j with (_ | _ | j) <;> cases i <;> try simp
+    cases k
+    · exact w
+    · rw [C.shape, comp_zero]
+      simp only [ComplexShape.up_Rel, zero_add]
+      exact (Nat.one_lt_succ_succ _).ne
 
 @[simp]
 theorem augment_X_zero (C : CochainComplex V ℕ) {X : V} (f : X ⟶ C.X 0) (w : f ≫ C.d 0 1 = 0) :

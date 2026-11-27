@@ -5,19 +5,15 @@ Authors: Yaël Dillies
 -/
 module
 
-public import Mathlib.Algebra.Order.Module.Defs
+public import Mathlib.Algebra.Module.Rat
 public import Mathlib.Data.Rat.Cast.Order
-
-import Mathlib.Algebra.Module.Rat
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Order.Module.Defs
 
 /-!
 # Monotonicity of the action by rational numbers
 -/
 
-public section
+@[expose] public section
 
 variable {α : Type*}
 

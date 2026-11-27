@@ -8,14 +8,12 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.LinearAlgebra.Span.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Tannaka duality for rings
 
 A ring `R` is equivalent to
 the endomorphisms of the additive forgetful functor `Module R ⥤ AddCommGroup`.
+
 -/
 
 @[expose] public section
@@ -24,7 +22,6 @@ universe u
 
 open CategoryTheory
 
-set_option backward.isDefEq.respectTransparency false in
 attribute [local simp] add_smul mul_smul in
 attribute [local ext] End.ext in
 /-- An ingredient of Tannaka duality for rings:
@@ -34,15 +31,15 @@ the endomorphisms of the additive forgetful functor `Module R ⥤ AddCommGroup`.
 def ringEquivEndForget₂ (R : Type u) [Ring R] :
     R ≃+* End (AdditiveFunctor.of (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})) where
   toFun r :=
-    .of (ObjectProperty.homMk
+    ObjectProperty.homMk
       { app M := @AddCommGrpCat.ofHom M.carrier M.carrier _ _
-          (DistribSMul.toAddMonoidHom M r) })
-  invFun φ := φ.asHom.hom.app ↧R (1 : R)
+          (DistribSMul.toAddMonoidHom M r) }
+  invFun φ := φ.hom.app (ModuleCat.of R R) (1 : R)
   left_inv _ := by simp
   right_inv φ := by
     ext M (x : M)
     have w := CategoryTheory.congr_fun
-      (φ.asHom.hom.naturality (ModuleCat.ofHom (LinearMap.toSpanSingleton R M x))) (1 : R)
-    exact w.symm.trans congr(φ.asHom.hom.app M $(one_smul R x))
+      (φ.hom.naturality (ModuleCat.ofHom (LinearMap.toSpanSingleton R M x))) (1 : R)
+    exact w.symm.trans (congr_arg (φ.hom.app M) (one_smul R x))
   map_add' := by cat_disch
   map_mul' := by cat_disch

@@ -6,15 +6,14 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.Algebra.Order.Sub.Defs
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Notation.Pi.Defs
+public import Mathlib.Algebra.Notation.Prod
 
 /-!
 # Products of `OrderedSub` types.
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists MonoidWithZero
 

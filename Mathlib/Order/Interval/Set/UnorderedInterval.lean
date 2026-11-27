@@ -9,12 +9,8 @@ public import Mathlib.Data.Set.Order
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Image
 public import Mathlib.Order.Interval.Set.LinearOrder
-public import Mathlib.Order.MinMax
-public import Mathlib.Tactic.Attr.Core
 public import Mathlib.Tactic.Common
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.MinMax
 
 /-!
 # Intervals without endpoints ordering
@@ -39,6 +35,7 @@ subcube containing both `a` and `b`.
 
 We use the localized notation `[[a, b]]` for `uIcc a b`. One can open the scope `Interval` to
 make the notation available.
+
 -/
 
 @[expose] public section
@@ -64,7 +61,7 @@ def uIcc (a b : α) : Set α := Icc (a ⊓ b) (a ⊔ b)
 /-- `[[a, b]]` denotes the set of elements lying between `a` and `b`, inclusive. -/
 scoped[Interval] notation "[[" a ", " b "]]" => Set.uIcc a b
 
-open scoped Interval
+open Interval
 
 @[simp]
 lemma uIcc_toDual (a b : α) : [[toDual a, toDual b]] = ofDual ⁻¹' [[a, b]] :=
@@ -140,7 +137,7 @@ end Prod
 
 end Lattice
 
-open scoped Interval
+open Interval
 
 section DistribLattice
 
@@ -237,7 +234,7 @@ lemma monotone_or_antitone_iff_uIcc :
 
 lemma monotoneOn_or_antitoneOn_iff_uIcc :
     MonotoneOn f s ∨ AntitoneOn f s ↔
-      ∀ a ∈ s, ∀ b ∈ s, ∀ c ∈ s, c ∈ [[a, b]] → f c ∈ [[f a, f b]] := by
+      ∀ᵉ (a ∈ s) (b ∈ s) (c ∈ s), c ∈ [[a, b]] → f c ∈ [[f a, f b]] := by
   simp [monotoneOn_iff_monotone, antitoneOn_iff_antitone, monotone_or_antitone_iff_uIcc,
     mem_uIcc]
 
@@ -370,6 +367,9 @@ lemma uIoo_of_not_ge (h : ¬b ≤ a) : uIoo a b = Ioo a b := uIoo_of_lt <| lt_of
 
 lemma uIoo_subset_uIcc_self : uIoo a b ⊆ uIcc a b := by
   simp [uIoo, uIcc, Ioo_subset_Icc_self]
+
+@[deprecated uIoo_subset_uIcc_self (since := "2025-11-09")]
+lemma uIoo_subset_uIcc (a b : α) : uIoo a b ⊆ uIcc a b := uIoo_subset_uIcc_self
 
 lemma uIoo_subset_Ioo (ha : a₁ ∈ Icc a₂ b₂) (hb : b₁ ∈ Icc a₂ b₂) : uIoo a₁ b₁ ⊆ Ioo a₂ b₂ :=
   Ioo_subset_Ioo (le_inf ha.1 hb.1) (sup_le ha.2 hb.2)

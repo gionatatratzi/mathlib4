@@ -6,16 +6,14 @@ Authors: Joël Riou
 module
 
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
-public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 
 /-!
 # Initial and terminal objects in the category of functors
 
 We show that if a functor `F : C ⥤ D` is such that `F.obj X`
 is terminal for all `X`, then `F` is a terminal object.
+
 -/
 
 @[expose] public section
@@ -32,7 +30,7 @@ def isTerminal {F : C ⥤ D} (hF : ∀ (X : C), IsTerminal (F.obj X)) :
     IsTerminal F := by
   refine evaluationJointlyReflectsLimits _
     fun X ↦ IsLimit.equivOfNatIsoOfIso (Functor.emptyExt _ _) _ _ ?_ (hF X)
-  exact Cone.ext (Iso.refl _)
+  exact Cones.ext (Iso.refl _)
 
 /-- If `F : C ⥤ D` is such that `F.obj X` is initial for any `X : C`,
 then `F` is an initial object. -/
@@ -40,6 +38,6 @@ def isInitial {F : C ⥤ D} (hF : ∀ (X : C), IsInitial (F.obj X)) :
     IsInitial F := by
   refine evaluationJointlyReflectsColimits _
     fun X ↦ IsColimit.equivOfNatIsoOfIso (Functor.emptyExt _ _) _ _ ?_ (hF X)
-  exact Cocone.ext (Iso.refl _)
+  exact Cocones.ext (Iso.refl _)
 
 end CategoryTheory.Functor

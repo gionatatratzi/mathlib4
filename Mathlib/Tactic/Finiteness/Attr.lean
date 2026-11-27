@@ -5,13 +5,11 @@ Authors: Floris van Doorn
 -/
 module
 
-public meta import Aesop.Frontend
-
-import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Init
+public import Aesop.Frontend
 
 /-! # Finiteness tactic attribute -/
+
+public meta section
 
 declare_aesop_rule_sets [finiteness]

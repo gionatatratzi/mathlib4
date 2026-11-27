@@ -5,14 +5,13 @@ Authors: Mario Carneiro
 -/
 module
 
-public meta import Aesop
-public import Mathlib.Basic.IsEmpty.Defs
 public import Mathlib.Control.Combinators
 public import Mathlib.Data.Option.Defs
-public import Mathlib.Logic.Function.Basic
+public import Mathlib.Logic.IsEmpty.Basic
 public import Mathlib.Logic.Relator
-
-import Batteries.Linter.Simp
+public import Mathlib.Util.CompileInductive
+public import Aesop
+public import Batteries.Tactic.Lint.Simp
 
 /-!
 # Option of a type
@@ -32,6 +31,7 @@ This is useful in multiple ways:
 
 `Part` is an alternative to `Option` that can be seen as the type of `True`/`False` values
 along with a term `a : α` if the value is `True`.
+
 -/
 
 @[expose] public section
@@ -47,7 +47,11 @@ theorem coe_def : (fun a ↦ ↑a : α → Option α) = some :=
 
 theorem mem_map {f : α → β} {y : β} {o : Option α} : y ∈ o.map f ↔ ∃ x ∈ o, f x = y := by simp
 
-@[simp 1100]
+-- The simpNF linter says that the LHS can be simplified via `Option.mem_def`.
+-- However this is a higher priority lemma.
+-- It seems the side condition `H` is not applied by `simpNF`.
+-- https://github.com/leanprover/std4/issues/207
+@[simp 1100, nolint simpNF]
 theorem mem_map_of_injective {f : α → β} (H : Function.Injective f) {a : α} {o : Option α} :
     f a ∈ o.map f ↔ a ∈ o := by
   aesop
@@ -87,7 +91,7 @@ theorem bind_eq_bind' {α β : Type u} {f : α → Option β} {x : Option α} : 
 theorem map_coe {α β} {a : α} {f : α → β} : f <$> (a : Option α) = ↑(f a) :=
   rfl
 
-@[deprecated map_some (since := "2026-11-26")]
+@[simp]
 theorem map_coe' {a : α} {f : α → β} : Option.map f (a : Option α) = ↑(f a) :=
   rfl
 
@@ -146,6 +150,21 @@ end pmap
 theorem seq_some {α β} {a : α} {f : α → β} : some f <*> some a = some (f a) :=
   rfl
 
+set_option linter.deprecated false in
+@[deprecated "Use `Option.get` with proof of `isSome`." (since := "2026-01-05")]
+theorem iget_mem [Inhabited α] : ∀ {o : Option α}, isSome o → o.iget ∈ o
+  | some _, _ => rfl
+
+set_option linter.deprecated false in
+@[deprecated "Use `Option.getD`." (since := "2026-01-05")]
+theorem iget_of_mem [Inhabited α] {a : α} : ∀ {o : Option α}, a ∈ o → o.iget = a
+  | _, rfl => rfl
+
+set_option linter.deprecated false in
+@[deprecated "Use `Option.getD` directly." (since := "2026-01-05")]
+theorem getD_default_eq_iget [Inhabited α] (o : Option α) :
+    o.getD default = o.iget := by cases o <;> rfl
+
 @[simp, grind =]
 theorem failure_eq_none {α} : failure = (none : Option α) := rfl
 
@@ -167,6 +186,7 @@ theorem casesOn'_none (x : β) (f : α → β) : casesOn' none x f = x :=
 theorem casesOn'_some (x : β) (f : α → β) (a : α) : casesOn' (some a) x f = f a :=
   rfl
 
+@[simp]
 theorem casesOn'_coe (x : β) (f : α → β) (a : α) : casesOn' (a : Option α) x f = f a :=
   rfl
 
@@ -211,7 +231,7 @@ lemma elim'_update {α : Type*} {β : Type*} [DecidableEq α]
     (f : β) (g : α → β) (a : α) (x : β) :
     Option.elim' f (update g a x) = update (Option.elim' f g) (some a) x :=
   -- Can't reuse `Option.rec_update` as `Option.elim'` is not defeq.
-  Function.rec_update (α := fun _ => β) (Option.elim' f) (fun _ _ => rfl) (fun
+  Function.rec_update (α := fun _ => β) (@Option.some.inj _) (Option.elim' f) (fun _ _ => rfl) (fun
     | _, _, some _, h => (h _ rfl).elim
     | _, _, none, _ => rfl) _ _ _
 
@@ -219,14 +239,5 @@ lemma elim'_update {α : Type*} {β : Type*} [DecidableEq α]
 lemma getD_comp_some (d : α) : (fun x ↦ x.getD d) ∘ some = id := by
   ext
   simp only [Function.comp_apply, getD_some, id_eq]
-
-@[simp]
-theorem none_eq_map_iff {x : Option α} {f : α → β} : none = x.map f ↔ x = none := by
-  rw [eq_comm, map_eq_none_iff]
-
-@[simp]
-theorem some_eq_map_iff {b : β} {x : Option α} {f : α → β} :
-    some b = x.map f ↔ ∃ (a : α), x = some a ∧ f a = b := by
-  rw [eq_comm, map_eq_some_iff]
 
 end Option

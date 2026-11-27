@@ -6,10 +6,8 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.Logic.Equiv.Defs
+public import Mathlib.Tactic.MkIffOfInductiveProp
 public import Mathlib.Tactic.PPWithUniv
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Small types
@@ -31,11 +29,7 @@ universe u w v v'
 
 /-- A type is `Small.{w}` if there exists an equivalence to some `S : Type w`.
 -/
--- After https://github.com/leanprover/lean4/pull/12286 and
--- https://github.com/leanprover/lean4/pull/12423: `v` is a true output (determined by `α`),
--- but we need the attribute to prevent `w` from also being treated as output.
--- See Note [universe output parameters and typeclass caching].
-@[univ_out_params v, mk_iff, pp_with_univ]
+@[mk_iff, pp_with_univ]
 class Small (α : Type v) : Prop where
   /-- If a type is `Small.{w}`, then there exists an equivalence with some `S : Type w` -/
   equiv_small : ∃ S : Type w, Nonempty (α ≃ S)
@@ -122,10 +116,9 @@ instance small_sigma {α} (β : α → Type*) [Small.{w} α] [∀ a, Small.{w} (
 
 theorem not_small_type : ¬Small.{u} (Type max u v)
   | ⟨⟨S, ⟨e⟩⟩⟩ =>
-    @Function.cantor_injective (Σ α, e.symm α) (fun a => ⟨_, cast (e.left_inv _).symm a⟩)
-      fun a b e => by
-        dsimp at e
-        injection e with h₁ h₂
-        simpa using h₂
+    @Function.cantor_injective (Σ α, e.symm α) (fun a => ⟨_, cast (e.3 _).symm a⟩) fun a b e => by
+      dsimp at e
+      injection e with h₁ h₂
+      simpa using h₂
 
 end

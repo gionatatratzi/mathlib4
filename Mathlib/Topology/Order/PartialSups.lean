@@ -6,9 +6,7 @@ Authors: Yury Kudryashov
 module
 
 public import Mathlib.Topology.Order.Lattice
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.PartialSups
 
 /-!
 # Continuity of `partialSups`

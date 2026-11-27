@@ -5,23 +5,21 @@ Authors: Simon Hudon
 -/
 module
 
-public import Batteries.Data.Except
 public import Mathlib.Logic.Equiv.Defs
+public import Batteries.Lean.Except
 
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+import Mathlib.Tactic.Attr.Register
 
 /-!
 # Monad
 
 ## Attributes
 
-* `ext`
-* `functor_norm`
-* `monad_norm`
+* ext
+* functor_norm
+* monad_norm
 
-## Implementation notes
+## Implementation Details
 
 Set of rewrite rules and automation for monads in general and
 `ReaderT`, `StateT`, `ExceptT` and `OptionT` in particular.
@@ -38,6 +36,7 @@ and use regular `functor_norm` rules as well.
 ## Tags
 
 functor, applicative, monad, simp
+
 -/
 
 @[expose] public section

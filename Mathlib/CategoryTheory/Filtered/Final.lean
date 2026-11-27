@@ -6,10 +6,9 @@ Authors: Markus Himmel
 module
 
 public import Mathlib.CategoryTheory.Filtered.Connected
-public import Mathlib.CategoryTheory.Limits.Sifted
+public import Mathlib.CategoryTheory.Limits.Final.Connected
 public import Mathlib.CategoryTheory.Limits.Types.Filtered
-
-import Mathlib.CategoryTheory.Limits.Final.Connected
+public import Mathlib.CategoryTheory.Limits.Sifted
 
 /-!
 # Final functors with filtered (co)domain
@@ -34,9 +33,10 @@ final can be restated. We show:
 ## References
 
 * [M. Kashiwara, P. Schapira, *Categories and Sheaves*][Kashiwara2006], Section 3.2
+
 -/
 
-public section
+@[expose] public section
 
 universe v₁ v₂ v₃ u₁ u₂ u₃
 
@@ -60,12 +60,12 @@ theorem Functor.initial_of_isCofiltered_costructuredArrow
     [∀ d, IsCofiltered (CostructuredArrow F d)] : Initial F where
   out _ := IsCofiltered.isConnected _
 
-theorem isFiltered_structuredArrow_of_isFiltered_of_exists [IsFilteredOrEmpty C] (d : D)
-    (h₁ : ∃ c, Nonempty (d ⟶ F.obj c)) (h₂ : ∀ {c : C} (s s' : d ⟶ F.obj c),
-      ∃ (c' : C) (t : c ⟶ c'), s ≫ F.map t = s' ≫ F.map t) :
+theorem isFiltered_structuredArrow_of_isFiltered_of_exists [IsFilteredOrEmpty C]
+    (h₁ : ∀ d, ∃ c, Nonempty (d ⟶ F.obj c)) (h₂ : ∀ {d : D} {c : C} (s s' : d ⟶ F.obj c),
+      ∃ (c' : C) (t : c ⟶ c'), s ≫ F.map t = s' ≫ F.map t) (d : D) :
     IsFiltered (StructuredArrow d F) := by
   have : Nonempty (StructuredArrow d F) := by
-    obtain ⟨c, ⟨f⟩⟩ := h₁
+    obtain ⟨c, ⟨f⟩⟩ := h₁ d
     exact ⟨.mk f⟩
   suffices IsFilteredOrEmpty (StructuredArrow d F) from IsFiltered.mk
   refine ⟨fun f g => ?_, fun f g η μ => ?_⟩
@@ -78,27 +78,20 @@ theorem isFiltered_structuredArrow_of_isFiltered_of_exists [IsFilteredOrEmpty C]
       StructuredArrow.homMk (IsFiltered.coeqHom η.right μ.right) (by simp), ?_⟩
     simpa using IsFiltered.coeq_condition _ _
 
-theorem isCofiltered_costructuredArrow_of_isCofiltered_of_exists [IsCofilteredOrEmpty C] (d : D)
-    (h₁ : ∃ c, Nonempty (F.obj c ⟶ d)) (h₂ : ∀ {c : C} (s s' : F.obj c ⟶ d),
-      ∃ (c' : C) (t : c' ⟶ c), F.map t ≫ s = F.map t ≫ s') :
+theorem isCofiltered_costructuredArrow_of_isCofiltered_of_exists [IsCofilteredOrEmpty C]
+    (h₁ : ∀ d, ∃ c, Nonempty (F.obj c ⟶ d)) (h₂ : ∀ {d : D} {c : C} (s s' : F.obj c ⟶ d),
+      ∃ (c' : C) (t : c' ⟶ c), F.map t ≫ s = F.map t ≫ s') (d : D) :
     IsCofiltered (CostructuredArrow F d) := by
   suffices IsFiltered (CostructuredArrow F d)ᵒᵖ from isCofiltered_of_isFiltered_op _
   suffices IsFiltered (StructuredArrow (op d) F.op) from
     IsFiltered.of_equivalence (costructuredArrowOpEquivalence _ _).symm
   apply isFiltered_structuredArrow_of_isFiltered_of_exists
-  · obtain ⟨c, ⟨t⟩⟩ := h₁
+  · intro d
+    obtain ⟨c, ⟨t⟩⟩ := h₁ d.unop
     exact ⟨op c, ⟨Quiver.Hom.op t⟩⟩
-  · intro c s s'
+  · intro d c s s'
     obtain ⟨c', t, ht⟩ := h₂ s.unop s'.unop
     exact ⟨op c', Quiver.Hom.op t, Quiver.Hom.unop_inj ht⟩
-
-theorem exists_eq_of_isCofiltered_costructuredArrow {d : D}
-    [IsCofiltered (CostructuredArrow F d)] {c₁ c₂ : C}
-    (s₁ : F.obj c₁ ⟶ d) (s₂ : F.obj c₂ ⟶ d) :
-    ∃ (c : C) (t₁ : c ⟶ c₁) (t₂ : c ⟶ c₂), F.map t₁ ≫ s₁ = F.map t₂ ≫ s₂ := by
-  obtain ⟨W, p₁, p₂, -⟩ := IsCofilteredOrEmpty.cone_objs
-    (CostructuredArrow.mk s₁) (CostructuredArrow.mk s₂)
-  exact ⟨W.left, p₁.left, p₂.left, (CostructuredArrow.w p₁).trans (CostructuredArrow.w p₂).symm⟩
 
 /-- If `C` is filtered, then we can give an explicit condition for a functor `F : C ⥤ D` to
 be final. The converse is also true, see `final_iff_of_isFiltered`. -/
@@ -106,7 +99,7 @@ theorem Functor.final_of_exists_of_isFiltered [IsFilteredOrEmpty C]
     (h₁ : ∀ d, ∃ c, Nonempty (d ⟶ F.obj c)) (h₂ : ∀ {d : D} {c : C} (s s' : d ⟶ F.obj c),
       ∃ (c' : C) (t : c ⟶ c'), s ≫ F.map t = s' ≫ F.map t) : Functor.Final F := by
   suffices ∀ d, IsFiltered (StructuredArrow d F) from final_of_isFiltered_structuredArrow F
-  exact fun d => isFiltered_structuredArrow_of_isFiltered_of_exists F d (h₁ d) h₂
+  exact isFiltered_structuredArrow_of_isFiltered_of_exists F h₁ h₂
 
 /-- The inclusion of a terminal object is final. -/
 theorem Functor.final_const_of_isTerminal [IsFiltered C] {X : D} (hX : IsTerminal X) :
@@ -126,7 +119,7 @@ theorem Functor.initial_of_exists_of_isCofiltered [IsCofilteredOrEmpty C]
       ∃ (c' : C) (t : c' ⟶ c), F.map t ≫ s = F.map t ≫ s') : Functor.Initial F := by
   suffices ∀ d, IsCofiltered (CostructuredArrow F d) from
     initial_of_isCofiltered_costructuredArrow F
-  exact fun d => isCofiltered_costructuredArrow_of_isCofiltered_of_exists F d (h₁ d) h₂
+  exact isCofiltered_costructuredArrow_of_isCofiltered_of_exists F h₁ h₂
 
 /-- The inclusion of an initial object is initial. -/
 theorem Functor.initial_const_of_isInitial [IsCofiltered C] {X : D} (hX : IsInitial X) :
@@ -203,14 +196,16 @@ theorem Functor.initial_of_exists_of_isCofiltered_of_fullyFaithful [IsCofiltered
 /-- Any under category on a filtered or empty category is filtered.
 (Note that under categories are always cofiltered since they have an initial object.) -/
 instance IsFiltered.under [IsFilteredOrEmpty C] (c : C) : IsFiltered (Under c) :=
-  isFiltered_structuredArrow_of_isFiltered_of_exists _ c ⟨c, ⟨𝟙 _⟩⟩
-    (fun s s' => IsFilteredOrEmpty.cocone_maps s s')
+  isFiltered_structuredArrow_of_isFiltered_of_exists _
+    (fun c' => ⟨c', ⟨𝟙 _⟩⟩)
+    (fun s s' => IsFilteredOrEmpty.cocone_maps s s') c
 
 /-- Any over category on a cofiltered or empty category is cofiltered.
 (Note that over categories are always filtered since they have a terminal object.) -/
 instance IsCofiltered.over [IsCofilteredOrEmpty C] (c : C) : IsCofiltered (Over c) :=
-  isCofiltered_costructuredArrow_of_isCofiltered_of_exists _ c ⟨c, ⟨𝟙 _⟩⟩
-    (fun s s' => IsCofilteredOrEmpty.cone_maps s s')
+  isCofiltered_costructuredArrow_of_isCofiltered_of_exists _
+    (fun c' => ⟨c', ⟨𝟙 _⟩⟩)
+    (fun s s' => IsCofilteredOrEmpty.cone_maps s s') c
 
 /-- The forgetful functor of the under category on any filtered or empty category is final. -/
 instance Under.final_forget [IsFilteredOrEmpty C] (c : C) : Final (Under.forget c) :=
@@ -219,7 +214,7 @@ instance Under.final_forget [IsFilteredOrEmpty C] (c : C) : Final (Under.forget 
     (fun {_} {x} s s' => by
       use mk (x.hom ≫ IsFiltered.coeqHom s s')
       use homMk (IsFiltered.coeqHom s s') (by simp)
-      simp only [forget_obj, mk_right, forget_map, homMk_right]
+      simp only [forget_obj, id_obj, mk_right, forget_map, homMk_right]
       rw [IsFiltered.coeq_condition])
 
 /-- The forgetful functor of the over category on any cofiltered or empty category is initial. -/
@@ -245,13 +240,11 @@ theorem Functor.Final.exists_coeq_of_locally_small [IsFilteredOrEmpty C] [Final 
   obtain ⟨c', t₁, t₂, h⟩ := (Types.FilteredColimit.colimit_eq_iff.{v₁, v₁, v₁} _).mp this
   refine ⟨IsFiltered.coeq t₁ t₂, t₁ ≫ IsFiltered.coeqHom t₁ t₂, ?_⟩
   conv_rhs => rw [IsFiltered.coeq_condition t₁ t₂]
-  dsimp at h
+  dsimp only [comp_obj, flip_obj_obj, yoneda_obj_obj, comp_map, flip_obj_map, yoneda_map_app] at h
   simp [reassoc_of% h]
 
 end LocallySmall
 
-set_option backward.isDefEq.respectTransparency.types false in
-set_option backward.defeqAttrib.useBackward true in
 /-- If `C` is filtered, then we can give an explicit condition for a functor `F : C ⥤ D` to
 be final. -/
 theorem Functor.final_iff_of_isFiltered [IsFilteredOrEmpty C] :
@@ -298,7 +291,7 @@ theorem Functor.final_iff_isFiltered_structuredArrow [IsFilteredOrEmpty C] :
     Final F ↔ ∀ d, IsFiltered (StructuredArrow d F) := by
   refine ⟨?_, fun h => final_of_isFiltered_structuredArrow F⟩
   rw [final_iff_of_isFiltered]
-  exact fun h d => isFiltered_structuredArrow_of_isFiltered_of_exists F d (h.1 d) h.2
+  exact fun h => isFiltered_structuredArrow_of_isFiltered_of_exists F h.1 h.2
 
 /-- If `C` is cofiltered, then `F : C ⥤ D` is initial if and only if `CostructuredArrow F d` is
 cofiltered for all `d : D`. -/
@@ -306,12 +299,12 @@ theorem Functor.initial_iff_isCofiltered_costructuredArrow [IsCofilteredOrEmpty 
     Initial F ↔ ∀ d, IsCofiltered (CostructuredArrow F d) := by
   refine ⟨?_, fun h => initial_of_isCofiltered_costructuredArrow F⟩
   rw [initial_iff_of_isCofiltered]
-  exact fun h d => isCofiltered_costructuredArrow_of_isCofiltered_of_exists F d (h.1 d) h.2
+  exact fun h => isCofiltered_costructuredArrow_of_isCofiltered_of_exists F h.1 h.2
 
 /-- If `C` is filtered, then the structured arrow category on the diagonal functor `C ⥤ C × C`
 is filtered as well. -/
 instance [IsFilteredOrEmpty C] (X : C × C) : IsFiltered (StructuredArrow X (diag C)) := by
-  have : ∀ Y, IsFiltered (StructuredArrow Y (Under.forget X.1)) := by
+  haveI : ∀ Y, IsFiltered (StructuredArrow Y (Under.forget X.1)) := by
     rw [← final_iff_isFiltered_structuredArrow (Under.forget X.1)]
     infer_instance
   apply IsFiltered.of_equivalence (StructuredArrow.ofDiagEquivalence X).symm
@@ -331,7 +324,7 @@ theorem IsFiltered.isSifted [IsFiltered C] : IsSifted C where
 /-- If `C` is cofiltered, then the costructured arrow category on the diagonal functor `C ⥤ C × C`
 is cofiltered as well. -/
 instance [IsCofilteredOrEmpty C] (X : C × C) : IsCofiltered (CostructuredArrow (diag C) X) := by
-  have : ∀ Y, IsCofiltered (CostructuredArrow (Over.forget X.1) Y) := by
+  haveI : ∀ Y, IsCofiltered (CostructuredArrow (Over.forget X.1) Y) := by
     rw [← initial_iff_isCofiltered_costructuredArrow (Over.forget X.1)]
     infer_instance
   apply IsCofiltered.of_equivalence (CostructuredArrow.ofDiagEquivalence X).symm
@@ -381,14 +374,14 @@ instance StructuredArrow.final_map₂_id [IsFiltered C] {E : Type u₃} [Categor
     {T : C ⥤ D} [T.Final] {S : D ⥤ E} [S.Final] {T' : C ⥤ E}
     {d : D} {e : E} (u : e ⟶ S.obj d) (α : T ⋙ S ⟶ T') [IsIso α] :
     Final (map₂ (F := 𝟭 _) u α) := by
-  have : IsFiltered (StructuredArrow e (T ⋙ S)) :=
+  haveI : IsFiltered (StructuredArrow e (T ⋙ S)) :=
     (T ⋙ S).final_iff_isFiltered_structuredArrow.mp inferInstance e
   apply final_of_natIso (map₂IsoPreEquivalenceInverseCompProj d e u α).symm
 
 /-- `StructuredArrow.map` is final if the functor `T` is final and its domain is filtered. -/
 instance StructuredArrow.final_map [IsFiltered C] {S S' : D} (f : S ⟶ S') (T : C ⥤ D) [T.Final] :
     Final (map (T := T) f) := by
-  have := NatIso.isIso_of_isIso_app (𝟙 T)
+  haveI := NatIso.isIso_of_isIso_app (𝟙 T)
   have : (map₂ (F := 𝟭 C) (G := 𝟭 D) f (𝟙 T)).Final := by
     apply StructuredArrow.final_map₂_id (S := 𝟭 D) (T := T) (T' := T) f (𝟙 T)
   apply final_of_natIso (mapIsoMap₂ f).symm
@@ -404,7 +397,7 @@ induces via `CostructuredArrow.map₂` is initial, if `T` and `S` are initial an
 filtered. -/
 instance CostructuredArrow.initial_map₂_id [IsCofiltered C] {E : Type u₃} [Category.{v₃} E]
     (T : C ⥤ D) [T.Initial] (S : D ⥤ E) [S.Initial] (d : D) (e : E)
-    (u : S.obj d ⟶ e) : Initial (map₂ (F := 𝟭 _) (R' := T ⋙ S) (𝟙 (T ⋙ S)) u) := by
+    (u : S.obj d ⟶ e) : Initial (map₂ (F := 𝟭 _) (U := T ⋙ S) (𝟙 (T ⋙ S)) u) := by
   have := (T ⋙ S).initial_iff_isCofiltered_costructuredArrow.mp inferInstance e
   apply initial_of_natIso (map₂IsoPreEquivalenceInverseCompProj T S d e u).symm
 
@@ -418,7 +411,6 @@ section Pi
 
 variable {α : Type u₁} {I : α → Type u₂} [∀ s, Category.{v₂} (I s)]
 
-set_option backward.defeqAttrib.useBackward true in
 open IsFiltered in
 instance final_eval [∀ s, IsFiltered (I s)] (s : α) : (Pi.eval I s).Final := by
   classical
@@ -432,7 +424,6 @@ instance final_eval [∀ s, IsFiltered (I s)] (s : α) : (Pi.eval I s).Final := 
     rw [Function.update_self]
     simpa using coeq_condition _ _
 
-set_option backward.defeqAttrib.useBackward true in
 open IsCofiltered in
 instance initial_eval [∀ s, IsCofiltered (I s)] (s : α) : (Pi.eval I s).Initial := by
   classical
@@ -485,19 +476,3 @@ lemma Monotone.final_functor_iff {J₁ J₂ : Type*} [Preorder J₁] [Preorder J
       exact ⟨j₁, ⟨homOfLE h₁⟩⟩
     · intro _ c _ _
       exact ⟨c, 𝟙 _, rfl⟩
-
-lemma Monotone.initial_functor_iff {J₁ J₂ : Type*} [Preorder J₁] [Preorder J₂]
-    [IsCodirectedOrder J₁] {f : J₁ → J₂} (hf : Monotone f) :
-    hf.functor.Initial ↔ ( ∀ j₁,∃ j₂, f j₂ ≤ j₁) := by
-  rw [Functor.initial_iff_of_isCofiltered]
-  constructor
-  · rintro ⟨h, _⟩ j₂
-    obtain ⟨j₁, ⟨φ⟩⟩ := h j₂
-    exact ⟨j₁,leOfHom φ⟩
-  · intro h
-    constructor
-    · intro j₂
-      obtain ⟨j₁, h₁⟩ := h j₂
-      exact ⟨j₁, ⟨homOfLE h₁⟩⟩
-    · intro _ c _ _
-      exact ⟨ c, 𝟙 _, rfl⟩

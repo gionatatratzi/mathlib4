@@ -5,8 +5,10 @@ Authors: Jujian Zhang
 -/
 module
 
+public import Mathlib.LinearAlgebra.PiTensorProduct
 public import Mathlib.Algebra.Algebra.Bilinear
-public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
+public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Data.Finset.NoncommProd
 
 /-!
 # Tensor product of `R`-algebras and rings
@@ -35,7 +37,7 @@ instance instOne : One (⨂[R] i, A i) where
 lemma one_def : 1 = tprod R (1 : Π i, A i) := rfl
 
 instance instAddCommMonoidWithOne : AddCommMonoidWithOne (⨂[R] i, A i) where
-  __ := (inferInstance : AddCommMonoid (⨂[R] i, A i))
+  __ := inferInstanceAs (AddCommMonoid (⨂[R] i, A i))
   __ := instOne
 
 end AddCommMonoidWithOne
@@ -80,7 +82,7 @@ lemma smul_tprod_mul_smul_tprod (r s : R) (x y : Π i, A i) :
 
 instance instNonUnitalNonAssocSemiring : NonUnitalNonAssocSemiring (⨂[R] i, A i) where
   __ := instMul
-  __ := (inferInstance : AddCommMonoid (⨂[R] i, A i))
+  __ := inferInstanceAs (AddCommMonoid (⨂[R] i, A i))
   left_distrib _ _ _ := (mul _).map_add _ _
   right_distrib _ _ _ := mul.map_add₂ _ _ _
   zero_mul _ := mul.map_zero₂ _
@@ -124,10 +126,14 @@ variable [CommSemiring R] [∀ i, NonUnitalSemiring (A i)]
 variable [∀ i, Module R (A i)] [∀ i, SMulCommClass R (A i) (A i)] [∀ i, IsScalarTower R (A i) (A i)]
 
 protected lemma mul_assoc (x y z : ⨂[R] i, A i) : mul (mul x y) z = mul x (mul y z) := by
-  apply mul.assoc_iff.mpr
+  -- restate as an equality of morphisms so that we can use `ext`
+  suffices LinearMap.llcomp R _ _ _ mul ∘ₗ mul =
+      (LinearMap.llcomp R _ _ _ LinearMap.lflip.toLinearMap <|
+        LinearMap.llcomp R _ _ _ mul.flip ∘ₗ mul).flip by
+    exact DFunLike.congr_fun (DFunLike.congr_fun (DFunLike.congr_fun this x) y) z
   ext x y z
   dsimp [← mul_def]
-  simpa only [tprod_mul_tprod] using congr(tprod R $(mul_assoc x y z))
+  simpa only [tprod_mul_tprod] using congr_arg (tprod R) (mul_assoc x y z)
 
 instance instNonUnitalSemiring : NonUnitalSemiring (⨂[R] i, A i) where
   __ := instNonUnitalNonAssocSemiring
@@ -177,7 +183,7 @@ lemma algebraMap_apply (r : R') (i : ι) [DecidableEq ι] :
   have : Pi.mulSingle i (algebraMap R' (A i) r) = update (fun i ↦ 1) i (r • 1) := by
     rw [Algebra.algebraMap_eq_smul_one]; rfl
   rw [this, ← smul_one_smul R r (1 : A i), MultilinearMap.map_update_smul, update_eq_self,
-    RingHom.id_apply, smul_one_smul, Pi.one_def]
+    smul_one_smul, Pi.one_def]
 
 /--
 The map `Aᵢ ⟶ ⨂ᵢ Aᵢ` given by `a ↦ 1 ⊗ ... ⊗ a ⊗ 1 ⊗ ...`
@@ -198,7 +204,8 @@ def singleAlgHom [DecidableEq ι] (i : ι) : A i →ₐ[R] ⨂[R] i, A i where
 Lifting a multilinear map to an algebra homomorphism from tensor product
 -/
 @[simps!]
-def liftAlgHom {S : Type*} [Semiring S] [Algebra R S] (f : (Π i, A i) →ₘₗ[R] S)
+def liftAlgHom {S : Type*} [Semiring S] [Algebra R S]
+    (f : MultilinearMap R A S)
     (one : f 1 = 1) (mul : ∀ x y, f (x * y) = f x * f y) : (⨂[R] i, A i) →ₐ[R] S :=
   AlgHom.ofLinearMap (lift f) (show lift f (tprod R 1) = 1 by simp [one]) <|
     LinearMap.map_mul_iff _ |>.mpr <| by aesop
@@ -216,8 +223,8 @@ theorem algHom_ext {S : Type*} [Finite ι] [DecidableEq ι] [Semiring S] [Algebr
     f = g :=
   AlgHom.toLinearMap_injective <| PiTensorProduct.ext <| MultilinearMap.ext fun x =>
     suffices f.toMonoidHom.comp (tprodMonoidHom R) = g.toMonoidHom.comp (tprodMonoidHom R) from
-      congr($this x)
-    MonoidHom.pi_ext fun i xi => congr($(h i) xi)
+      DFunLike.congr_fun this x
+    MonoidHom.pi_ext fun i xi => DFunLike.congr_fun (h i) xi
 
 end Semiring
 
@@ -227,7 +234,7 @@ variable [CommRing R] [∀ i, Ring (A i)] [∀ i, Algebra R (A i)]
 
 instance instRing : Ring (⨂[R] i, A i) where
   __ := instSemiring
-  __ := (inferInstance : AddCommGroup (⨂[R] i, A i))
+  __ := inferInstanceAs <| AddCommGroup (⨂[R] i, A i)
 
 end Ring
 
@@ -237,14 +244,14 @@ variable [CommSemiring R] [∀ i, CommSemiring (A i)] [∀ i, Algebra R (A i)]
 
 protected lemma mul_comm (x y : ⨂[R] i, A i) : mul x y = mul y x := by
   suffices mul (R := R) (A := A) = mul.flip from
-    congr($this x y)
+    DFunLike.congr_fun (DFunLike.congr_fun this x) y
   ext x y
   dsimp
   simp only [mul_tprod_tprod, mul_tprod_tprod, mul_comm x y]
 
 instance instCommSemiring : CommSemiring (⨂[R] i, A i) where
   __ := instSemiring
-  __ := (inferInstance : AddCommMonoid (⨂[R] i, A i))
+  __ := inferInstanceAs <| AddCommMonoid (⨂[R] i, A i)
   mul_comm := PiTensorProduct.mul_comm
 
 @[simp] lemma tprod_prod {κ : Type*} (s : Finset κ) (x : κ → Π i, A i) :
@@ -269,9 +276,9 @@ noncomputable def constantBaseRingEquiv : (⨂[R] _ : ι, R) ≃ₐ[R] R :=
       ((lift.tprod _).trans Finset.prod_const_one)
       (by
         -- one of these is required, the other is a performance optimization
-        let : IsScalarTower R (⨂[R] x : ι, R) (⨂[R] x : ι, R) :=
+        letI : IsScalarTower R (⨂[R] x : ι, R) (⨂[R] x : ι, R) :=
           IsScalarTower.right (R := R) (A := ⨂[R] (x : ι), R)
-        let : SMulCommClass R (⨂[R] x : ι, R) (⨂[R] x : ι, R) :=
+        letI : SMulCommClass R (⨂[R] x : ι, R) (⨂[R] x : ι, R) :=
           Algebra.to_smulCommClass (R := R) (A := ⨂[R] x : ι, R)
         rw [LinearMap.map_mul_iff]
         ext
@@ -302,7 +309,7 @@ noncomputable section CommRing
 variable [CommRing R] [∀ i, CommRing (A i)] [∀ i, Algebra R (A i)]
 instance instCommRing : CommRing (⨂[R] i, A i) where
   __ := instCommSemiring
-  __ := (inferInstance : AddCommGroup (⨂[R] i, A i))
+  __ := inferInstanceAs <| AddCommGroup (⨂[R] i, A i)
 
 end CommRing
 

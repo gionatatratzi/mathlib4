@@ -7,15 +7,13 @@ module
 
 public import Mathlib.Algebra.Order.Star.Basic
 public import Mathlib.Algebra.Star.Prod
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Ring.Prod
 
 /-!
 # Products of star-ordered rings
 -/
 
-public section
+@[expose] public section
 
 variable {α β : Type*}
 

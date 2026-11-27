@@ -17,6 +17,7 @@ interaction between union, intersection, empty set and inserting elements.
 ## Tags
 
 finite sets, finset
+
 -/
 
 public section
@@ -25,9 +26,11 @@ public section
 -- Note that we cannot use `List.sublists` itself as that is defined very early.
 assert_not_exists List.sublistsLen Multiset.powerset CompleteLattice Monoid
 
+open Multiset Subtype Function
+
 universe u
 
-variable {α : Type*}
+variable {α : Type*} {β : Type*} {γ : Type*}
 
 namespace Finset
 
@@ -39,16 +42,20 @@ attribute [local trans] Subset.trans Superset.trans
 
 section Lattice
 
-variable [DecidableEq α] {s s₁ s₂ t : Finset α} {a b : α}
+variable [DecidableEq α] {s s₁ s₂ t t₁ t₂ u v : Finset α} {a b : α}
 
 theorem disjoint_iff_inter_eq_empty : Disjoint s t ↔ s ∩ t = ∅ :=
   disjoint_iff
 
 /-! #### union -/
 
-theorem union_empty (s : Finset α) : s ∪ ∅ = s := by simp
+@[simp]
+theorem union_empty (s : Finset α) : s ∪ ∅ = s :=
+  ext fun x => mem_union.trans <| by simp
 
-theorem empty_union (s : Finset α) : ∅ ∪ s = s := by simp
+@[simp]
+theorem empty_union (s : Finset α) : ∅ ∪ s = s :=
+  ext fun x => mem_union.trans <| by simp
 
 @[aesop unsafe apply (rule_sets := [finsetNonempty])]
 theorem Nonempty.inl {s t : Finset α} (h : s.Nonempty) : (s ∪ t).Nonempty :=
@@ -103,9 +110,13 @@ theorem induction_on_union (P : Finset α → Finset α → Prop) (symm : ∀ {a
 
 /-! #### inter -/
 
-theorem inter_empty (s : Finset α) : s ∩ ∅ = ∅ := by simp
+@[simp]
+theorem inter_empty (s : Finset α) : s ∩ ∅ = ∅ :=
+  ext fun _ => mem_inter.trans <| by simp
 
-theorem empty_inter (s : Finset α) : ∅ ∩ s = ∅ := by simp
+@[simp]
+theorem empty_inter (s : Finset α) : ∅ ∩ s = ∅ :=
+  ext fun _ => mem_inter.trans <| by simp
 
 @[simp]
 theorem insert_inter_of_mem {s₁ s₂ : Finset α} {a : α} (h : a ∈ s₂) :
@@ -139,8 +150,9 @@ theorem insert_inter {s₁ s₂ : Finset α} {a : α} :
     s₁ ∩ insert a s₂ = if a ∈ s₁ then insert a (s₁ ∩ s₂) else s₁ ∩ s₂ := by
   split_ifs <;> simp [*]
 
-theorem singleton_inter_of_mem {a : α} {s : Finset α} (H : a ∈ s) : {a} ∩ s = {a} := by
-  simp [H]
+@[simp]
+theorem singleton_inter_of_mem {a : α} {s : Finset α} (H : a ∈ s) : {a} ∩ s = {a} :=
+  show insert a ∅ ∩ s = insert a ∅ by rw [insert_inter_of_mem H, empty_inter]
 
 @[simp]
 theorem singleton_inter_of_notMem {a : α} {s : Finset α} (H : a ∉ s) : {a} ∩ s = ∅ :=
@@ -152,8 +164,9 @@ lemma singleton_inter {a : α} {s : Finset α} :
     {a} ∩ s = if a ∈ s then {a} else ∅ := by
   split_ifs with h <;> simp [h]
 
+@[simp]
 theorem inter_singleton_of_mem {a : α} {s : Finset α} (h : a ∈ s) : s ∩ {a} = {a} := by
-  simp [h]
+  rw [inter_comm, singleton_inter_of_mem h]
 
 @[simp]
 theorem inter_singleton_of_notMem {a : α} {s : Finset α} (h : a ∉ s) : s ∩ {a} = ∅ := by

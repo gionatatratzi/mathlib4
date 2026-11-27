@@ -6,9 +6,7 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.Algebra.Category.Grp.Abelian
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Shapes.Images
 
 /-!
 # The category of commutative additive groups has images.
@@ -19,11 +17,15 @@ from the fact that `AddCommGrpCat` is an abelian category.
 
 @[expose] public section
 
-open CategoryTheory Limits
+
+open CategoryTheory
+
+open CategoryTheory.Limits
 
 universe u
 
 namespace AddCommGrpCat
+
 
 -- Note that because `injective_of_mono` is currently only proved in `Type 0`,
 -- we restrict to the lowest universe here for now.
@@ -35,7 +37,8 @@ section
 
 -- implementation details of `IsImage` for `AddCommGrpCat`; use the API, not these
 /-- the image of a morphism in `AddCommGrpCat` is just the bundling of `AddMonoidHom.range f` -/
-def image : AddCommGrpCat := ↧f.hom.range
+def image : AddCommGrpCat :=
+  AddCommGrpCat.of (AddMonoidHom.range f.hom)
 
 /-- the inclusion of `image f` into the target -/
 def image.ι : image f ⟶ H :=
@@ -56,33 +59,32 @@ attribute [local simp] image.fac
 
 variable {f}
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- the universal property for the image factorisation -/
 noncomputable def image.lift (F' : MonoFactorisation f) : image f ⟶ F'.I :=
   ofHom
-  { toFun := (fun x => F'.e (Classical.indefiniteDescription _ x.property).val : image f → F'.I)
+  { toFun := (fun x => F'.e (Classical.indefiniteDescription _ x.2).1 : image f → F'.I)
     map_zero' := by
-      have := F'.m_mono
+      haveI := F'.m_mono
       apply injective_of_mono F'.m
       change (F'.e ≫ F'.m) _ = _
       rw [F'.fac, map_zero]
-      exact (Classical.indefiniteDescription (fun y => f y = 0) _).property
+      exact (Classical.indefiniteDescription (fun y => f y = 0) _).2
     map_add' := by
       intro x y
-      have := F'.m_mono
+      haveI := F'.m_mono
       apply injective_of_mono F'.m
       rw [map_add]
       change (F'.e ≫ F'.m) _ = (F'.e ≫ F'.m) _ + (F'.e ≫ F'.m) _
       rw [F'.fac]
-      rw [(Classical.indefiniteDescription (fun z => f z = _) _).property]
-      rw [(Classical.indefiniteDescription (fun z => f z = _) _).property]
-      rw [(Classical.indefiniteDescription (fun z => f z = _) _).property]
+      rw [(Classical.indefiniteDescription (fun z => f z = _) _).2]
+      rw [(Classical.indefiniteDescription (fun z => f z = _) _).2]
+      rw [(Classical.indefiniteDescription (fun z => f z = _) _).2]
       rfl }
 
 theorem image.lift_fac (F' : MonoFactorisation f) : image.lift F' ≫ F'.m = image.ι f := by
   ext x
   change (F'.e ≫ F'.m) _ = _
-  rw [F'.fac, (Classical.indefiniteDescription _ x.property).property]
+  rw [F'.fac, (Classical.indefiniteDescription _ x.2).2]
   rfl
 
 end
@@ -103,7 +105,7 @@ noncomputable def isImage : IsImage (monoFactorisation f) where
 agrees with the usual group-theoretical range.
 -/
 noncomputable def imageIsoRange {G H : AddCommGrpCat.{0}} (f : G ⟶ H) :
-    Limits.image f ≅ ↧f.hom.range :=
+    Limits.image f ≅ AddCommGrpCat.of f.hom.range :=
   IsImage.isoExt (Image.isImage f) (isImage f)
 
 end AddCommGrpCat

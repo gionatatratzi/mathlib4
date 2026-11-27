@@ -5,11 +5,10 @@ Authors: Kim Morrison
 -/
 module
 
+public import Mathlib.Init
 public meta import Lean.Elab.Tactic.Basic
-public meta import Qq
-
-meta import Qq.Typ
-import Mathlib.Init
+public import Qq
+public import Qq.Typ
 
 /-!
 # `SynthesizeUsing`

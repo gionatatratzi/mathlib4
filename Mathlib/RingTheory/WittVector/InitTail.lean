@@ -5,9 +5,11 @@ Authors: Johan Commelin, Robert Y. Lewis
 -/
 module
 
+public import Mathlib.RingTheory.WittVector.Basic
 public import Mathlib.RingTheory.WittVector.IsPoly
 
 /-!
+
 # `init` and `tail`
 
 Given a Witt vector `x`, we are sometimes interested
@@ -30,6 +32,7 @@ and shows how that polynomial interacts with `MvPolynomial.bind₁`.
 * [Hazewinkel, *Witt Vectors*][Haze09]
 
 * [Commelin and Lewis, *Formalizing the Ring of Witt Vectors*][CL21]
+
 -/
 
 @[expose] public section
@@ -88,24 +91,24 @@ theorem select_add_select_not : ∀ x : 𝕎 R, select P x + select (fun i => ¬
   intro n
   simp only [map_add]
   suffices
-    (aeval (selectPoly P)) (wittPolynomial p ℤ n) +
-        (aeval (selectPoly fun i => ¬P i)) (wittPolynomial p ℤ n) =
+    (bind₁ (selectPoly P)) (wittPolynomial p ℤ n) +
+        (bind₁ (selectPoly fun i => ¬P i)) (wittPolynomial p ℤ n) =
       wittPolynomial p ℤ n by
     apply_fun aeval x.coeff at this
-    simpa only [map_add, comp_aeval_apply, ← coeff_select]
+    simpa only [map_add, aeval_bind₁, ← coeff_select]
   simp only [wittPolynomial_eq_sum_C_mul_X_pow, selectPoly, map_sum, map_pow, map_mul,
-    aeval_X, aeval_C, algebraMap_eq, ← Finset.sum_add_distrib, ← mul_add]
+    bind₁_X_right, bind₁_C_right, ← Finset.sum_add_distrib, ← mul_add]
   apply Finset.sum_congr rfl
   refine fun m _ => mul_eq_mul_left_iff.mpr (Or.inl ?_)
   rw [ite_pow, zero_pow (pow_ne_zero _ hp.out.ne_zero)]
   by_cases Pm : P m
-  · rw [ite_eq_left Pm, ite_eq_right <| not_not_intro Pm, zero_pow Fin.pos'.ne', add_zero]
-  · rwa [ite_eq_right Pm, ite_eq_left, zero_add]
+  · rw [if_pos Pm, if_neg <| not_not_intro Pm, zero_pow Fin.pos'.ne', add_zero]
+  · rwa [if_neg Pm, if_pos, zero_add]
 
 theorem coeff_add_of_disjoint (x y : 𝕎 R) (h : ∀ n, x.coeff n = 0 ∨ y.coeff n = 0) :
     (x + y).coeff n = x.coeff n + y.coeff n := by
   let P : ℕ → Prop := fun n => y.coeff n = 0
-  have : DecidablePred P := Classical.decPred P
+  haveI : DecidablePred P := Classical.decPred P
   set z := mk p fun n => if P n then x.coeff n else y.coeff n
   have hx : select P z = x := by
     ext1 n; rw [select, coeff_mk, coeff_mk]
@@ -120,7 +123,7 @@ theorem coeff_add_of_disjoint (x y : 𝕎 R) (h : ∀ n, x.coeff n = 0 ∨ y.coe
   calc
     (x + y).coeff n = z.coeff n := by rw [← hx, ← hy, select_add_select_not P z]
     _ = x.coeff n + y.coeff n := by
-      simp only [z]
+      simp only [z, mk.eq_1]
       split_ifs with y0
       · rw [y0, add_zero]
       · rw [h n |>.resolve_right y0, zero_add]
@@ -155,7 +158,7 @@ syntax (name := initRing) "init_ring" (" using " term)? : tactic
 
 -- Porting note: this tactic requires that we turn hygiene off (note the free `n`).
 -- TODO: make this tactic hygienic.
-open Lean Elab Elab.Tactic in
+open Lean Elab Tactic in
 elab_rules : tactic
 | `(tactic| init_ring $[ using $a:term]?) => withMainContext <| set_option hygiene false in do
   evalTactic <|← `(tactic|(
@@ -176,7 +179,7 @@ elab_rules : tactic
       fin_cases b <;> simp only [Function.uncurry, Matrix.cons_val_zero, Matrix.head_cons,
         WittVector.coeff_mk, Matrix.cons_val_one, WittVector.mk, Fin.mk_zero, Matrix.cons_val',
         Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.cons_val_zero,
-        hk, ite_true]
+        hk, if_true]
     ))
 
 @[simp]

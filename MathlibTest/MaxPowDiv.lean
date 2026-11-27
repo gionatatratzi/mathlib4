@@ -1,6 +1,4 @@
-module
-
-public meta import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
 /--
 info: 100000

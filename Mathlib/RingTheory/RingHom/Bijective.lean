@@ -6,24 +6,22 @@ Authors: Christian Merten
 module
 
 public import Mathlib.RingTheory.LocalProperties.Basic
-
-import Mathlib.RingTheory.LocalProperties.Exactness
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.RingTheory.LocalProperties.Exactness
 
 /-!
 # Meta properties of bijective ring homomorphisms
 
 We show some meta properties of bijective ring homomorphisms.
 
-## Implementation notes
+## Implementation details
 
 We don't define a `RingHom.Bijective` predicate, but use `fun f ↦ Function.Bijective f` as
 the ring hom property.
 -/
 
 public section
+
+open TensorProduct
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 

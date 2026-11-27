@@ -6,13 +6,11 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 module
 
 public import Batteries.Data.List.Basic
+public import Batteries.Tactic.Alias
+public import Mathlib.Tactic.TypeStar
+import all Init.Data.Array.Basic
 
-import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
-/-! # `List.modifyLast` -/
+/-! ### List.modifyLast -/
 
 public section
 
@@ -24,7 +22,7 @@ private theorem modifyLast.go_concat (f : α → α) (a : α) (tl : List α) (r 
     modifyLast.go f (tl ++ [a]) r = (r.toListAppend <| modifyLast.go f (tl ++ [a]) #[]) := by
   cases tl with
   | nil =>
-    simp only [nil_append, modifyLast.go]; simp
+    simp only [nil_append, modifyLast.go]; rfl
   | cons hd tl =>
     simp only [cons_append]
     rw [modifyLast.go, modifyLast.go]
@@ -52,9 +50,7 @@ theorem modifyLast_append_of_right_ne_nil (f : α → α) (l₁ l₂ : List α) 
   | nil => contradiction
   | cons hd tl =>
     cases tl with
-    | nil =>
-      simp only [modifyLast, modifyLast.go, Array.toListAppend_eq, nil_append]
-      exact modifyLast_concat _ hd _
+    | nil => exact modifyLast_concat _ hd _
     | cons hd' tl' =>
       rw [append_cons, ← nil_append (hd :: hd' :: tl'), append_cons [], nil_append,
         modifyLast_append_of_right_ne_nil _ (l₁ ++ [hd]) (hd' :: tl') _,

@@ -9,23 +9,21 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Order.Ring.Unbundled.Rat
 public import Mathlib.Algebra.Ring.Rat
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
-# The rational numbers form a linear ordered commutative ring
+# The rational numbers form a linear ordered field
 
-This file proves that the linear order on `ℚ` makes it into an ordered ring.
+This file constructs the order on `ℚ` and proves that `ℚ` is a discrete, linearly ordered
+commutative ring.
 
-`ℚ` is in fact a linearly ordered field. To access this fact, one must also import
-`Mathlib/Algebra/Field/Rat.lean`.
+`ℚ` is in fact a linearly ordered field, but this fact is located in `Data.Rat.Field` instead of
+here because we need the order on `ℚ` to define `ℚ≥0`, which we itself need to define `Field`.
 
 ## Tags
 
 rat, rationals, field, ℚ, numerator, denominator, num, denom, order, ordering
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists Field Finset Set.Icc GaloisConnection
 

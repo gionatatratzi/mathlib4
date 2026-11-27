@@ -6,11 +6,9 @@ Authors: Dagur Asgeirsson
 module
 
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
+public import Mathlib.CategoryTheory.Elementwise
 /-!
+
 # Compactly generated topological spaces
 
 This file defines the category of compactly generated topological spaces. These are spaces `X` such
@@ -28,7 +26,7 @@ compact Hausdorff spaces `S` mapping continuously to `X`.
 
 universe u w
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory Topology TopologicalSpace
 
 /-- `CompactlyGenerated.{u, w}` is the type of `u`-compactly generated `w`-small topological spaces.
 This should always be used with explicit universe parameters. -/
@@ -41,7 +39,7 @@ structure CompactlyGenerated where
 namespace CompactlyGenerated
 
 instance : Inhabited CompactlyGenerated.{u, w} :=
-  ⟨{ toTop := ↧(ULift (Fin 37)) }⟩
+  ⟨{ toTop := TopCat.of (ULift (Fin 37)) }⟩
 
 instance : CoeSort CompactlyGenerated Type* :=
   ⟨fun X => X.toTop⟩
@@ -49,22 +47,17 @@ instance : CoeSort CompactlyGenerated Type* :=
 attribute [instance] is_compactly_generated
 
 instance : Category.{w, w + 1} CompactlyGenerated.{u, w} :=
-  inferInstanceAs <| Category (InducedCategory _ toTop)
+  inferInstanceAs (Category (InducedCategory _ toTop))
 
 instance : ConcreteCategory.{w} CompactlyGenerated.{u, w} (C(·, ·)) :=
-  inferInstanceAs <| ConcreteCategory (InducedCategory _ toTop) _
+  InducedCategory.concreteCategory toTop
 
 variable (X : Type w) [TopologicalSpace X] [UCompactlyGeneratedSpace.{u} X]
 
 /-- Constructor for objects of the category `CompactlyGenerated`. -/
 abbrev of : CompactlyGenerated.{u, w} where
-  toTop := ↧X
+  toTop := TopCat.of X
   is_compactly_generated := ‹_›
-
-open Lean.PrettyPrinter.Delaborator in
-/-- This prints `CompactlyGenerated.of X` as `↧X`. -/
-@[app_delab CompactlyGenerated.of]
-meta def delabOf : Delab := CategoryTheory.delabOf
 
 section
 

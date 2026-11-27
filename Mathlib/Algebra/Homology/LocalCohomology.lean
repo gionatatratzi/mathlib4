@@ -6,11 +6,11 @@ Authors: Emily Witt, Kim Morrison, Jake Levinson, Sam van Gool
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
-public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Category.ModuleCat.Projective
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import Mathlib.CategoryTheory.Abelian.Ext
 public import Mathlib.CategoryTheory.Limits.Final
 public import Mathlib.RingTheory.Finiteness.Ideal
+public import Mathlib.RingTheory.Ideal.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
 
@@ -32,13 +32,13 @@ Ext into `M`.  One can, of course, take the collection to simply be the integral
 * [M. Brodmann and R. Sharp, *Local cohomology: An algebraic introduction with geometric
   applications*][brodmannsharp13]
 * [S. Iyengar, G. Leuschke, A. Leykin, Anton, C. Miller, E. Miller, A. Singh, U. Walther,
-  *Twenty-four hours of local cohomology*][iyengaretal07]
+  *Twenty-four hours of local cohomology*][iyengaretal13]
 
 ## Tags
 
 local cohomology, local cohomology modules
 
-## TODO
+## Future work
 
 * Prove that this definition is equivalent to:
     * the right-derived functor definition
@@ -49,41 +49,34 @@ local cohomology, local cohomology modules
 
 @[expose] public section
 
-open Opposite CategoryTheory Limits
+
+open Opposite
+
+open CategoryTheory
+
+open CategoryTheory.Limits
 
 noncomputable section
 
-universe u v₁ v₂ v₃ u₁ u₂ u₃
+universe u v v'
 
 namespace localCohomology
 
 -- We define local cohomology, implemented as a direct limit of `Ext(R/J, -)`.
 section
 
-variable {R : Type u} [CommRing R] {D : Type u₁} [Category.{v₁} D]
+variable {R : Type u} [CommRing R] {D : Type v} [SmallCategory D]
 
 /-- The directed system of `R`-modules of the form `R/J`, where `J` is an ideal of `R`,
 determined by the functor `I` -/
-@[implicit_reducible, simps]
 def ringModIdeals (I : D ⥤ Ideal R) : D ⥤ ModuleCat.{u} R where
   obj t := ModuleCat.of R <| R ⧸ I.obj t
-  map w := ModuleCat.ofHom <| Submodule.mapQ _ _ LinearMap.id (leOfHom (I.map w))
+  map w := ModuleCat.ofHom <| Submodule.mapQ _ _ LinearMap.id (I.map w).down.down
 
 /-- The diagram we will take the colimit of to define local cohomology, corresponding to the
 directed system determined by the functor `I` -/
-abbrev diagram (I : D ⥤ Ideal R) (i : ℕ) : Dᵒᵖ ⥤ ModuleCat.{u} R ⥤ ModuleCat.{u} R :=
-  (ringModIdeals I).op ⋙ Abelian.linearExtFunctor R (ModuleCat.{u} R) i
-
-end
-section
-
-variable {R : Type u} [CommRing R] {D : Type u₁} [Category.{v₁} D]
-variable {E : Type u₂} [Category.{v₂} E] (I' : E ⥤ D) (I : D ⥤ Ideal R)
-
-/-- The diagram `ringModIdeals (I' ⋙ I)` is isomorphism (in fact, definitionally equal)
-to the diagram `I' ⋙ ringModIdeals I`. -/
-def ringModIdealComp : ringModIdeals (I' ⋙ I) ≅ I' ⋙ ringModIdeals I :=
-  NatIso.ofComponents (fun _ ↦ .refl _)
+def diagram (I : D ⥤ Ideal R) (i : ℕ) : Dᵒᵖ ⥤ ModuleCat.{u} R ⥤ ModuleCat.{u} R :=
+  (ringModIdeals I).op ⋙ Ext R (ModuleCat.{u} R) i
 
 end
 
@@ -91,7 +84,10 @@ section
 
 -- We momentarily need to work with a type inequality, as later we will take colimits
 -- along diagrams either in Type, or in the same universe as the ring, and we need to cover both.
-variable {R : Type u} [CommRing R] {D : Type u₁} [Category.{v₁} D]
+variable {R : Type max u v} [CommRing R] {D : Type v} [SmallCategory D]
+
+lemma hasColimitDiagram (I : D ⥤ Ideal R) (i : ℕ) :
+    HasColimit (diagram I i) := inferInstance
 
 /-
 In this definition we do not assume any special property of the diagram `I`, but the relevant case
@@ -103,31 +99,27 @@ in an ideal `J`, `localCohomology` and `localCohomology.ofSelfLERadical`.
 /-- `localCohomology.ofDiagram I i` is the functor sending a module `M` over a commutative
 ring `R` to the direct limit of `Ext^i(R/J, M)`, where `J` ranges over a collection of ideals
 of `R`, represented as a functor `I`. -/
-abbrev ofDiagram (I : D ⥤ Ideal R) (i : ℕ) [HasColimit (diagram I i)] :
-    ModuleCat.{u} R ⥤ ModuleCat.{u} R :=
+def ofDiagram (I : D ⥤ Ideal R) (i : ℕ) : ModuleCat.{max u v} R ⥤ ModuleCat.{max u v} R :=
+  have := hasColimitDiagram.{u, v} I i
   colimit (diagram I i)
 
 end
 
 section
 
-variable {R : Type u} [CommRing R] {D : Type u₁} [Category.{v₁} D]
-variable {E : Type u₂} [Category.{v₂} E] (I' : E ⥤ D) (I : D ⥤ Ideal R)
+variable {R : Type max u v v'} [CommRing R] {D : Type v} [SmallCategory D]
+variable {E : Type v'} [SmallCategory E] (I' : E ⥤ D) (I : D ⥤ Ideal R)
 
 /-- Local cohomology along a composition of diagrams. -/
 def diagramComp (i : ℕ) : diagram (I' ⋙ I) i ≅ I'.op ⋙ diagram I i :=
-  -- Iso.refl _ could work but would be very slow.
-  calc diagram (I' ⋙ I) i
-    _ ≅ (I' ⋙ ringModIdeals I).op ⋙ Abelian.linearExtFunctor R (ModuleCat.{u} R) i :=
-      Functor.isoWhiskerRight (NatIso.op (ringModIdealComp I' I)) _
-    _ ≅ (I'.op ⋙ (ringModIdeals I).op) ⋙ Abelian.linearExtFunctor R (ModuleCat.{u} R) i :=
-      Functor.isoWhiskerRight (Functor.opComp ..) _
-    _ ≅ I'.op ⋙ diagram I i := Functor.associator _ _ _
+  Iso.refl _
 
 /-- Local cohomology agrees along precomposition with a cofinal diagram. -/
-abbrev isoOfFinal [Functor.Initial I'] (i : ℕ)
-    [HasColimit (diagram (I' ⋙ I) i)] [HasColimit (diagram I i)] :
-    ofDiagram.{u} (I' ⋙ I) i ≅ ofDiagram I i :=
+@[nolint unusedHavesSuffices]
+def isoOfFinal [Functor.Initial I'] (i : ℕ) :
+    ofDiagram.{max u v, v'} (I' ⋙ I) i ≅ ofDiagram.{max u v', v} I i :=
+  have := hasColimitDiagram.{max u v', v} I i
+  have := hasColimitDiagram.{max u v, v'} (I' ⋙ I) i
   HasColimit.isoOfNatIso (diagramComp.{u} I' I i) ≪≫ Functor.Final.colimitIso _ _
 
 end
@@ -205,7 +197,7 @@ def idealPowersToSelfLERadical (J : Ideal R) : ℕᵒᵖ ⥤ SelfLERadical J :=
     · simp [Ideal.radical_top, pow_zero, Ideal.one_eq_top, le_top]
     · simp only [J.radical_pow n.succ_ne_zero, Ideal.le_radical]
 
-variable {J K : Ideal R}
+variable {I J K : Ideal R}
 
 /-- The diagram of powers of `J` is initial in the diagram of all ideals with
 radical containing `J`. This uses Noetherianness. -/
@@ -213,8 +205,7 @@ instance ideal_powers_initial [hR : IsNoetherian R R] :
     Functor.Initial (idealPowersToSelfLERadical J) where
   out J' := by
     apply +allowSynthFailures zigzag_isConnected
-    · obtain ⟨k, hk⟩ := Ideal.exists_pow_le_of_le_radical_of_fg J'.property
-        (isNoetherian_def.mp hR _)
+    · obtain ⟨k, hk⟩ := Ideal.exists_pow_le_of_le_radical_of_fg J'.2 (isNoetherian_def.mp hR _)
       exact ⟨CostructuredArrow.mk (⟨⟨⟨hk⟩⟩⟩ : (idealPowersToSelfLERadical J).obj (op k) ⟶ J')⟩
     · intro j1 j2
       apply Relation.ReflTransGen.single

@@ -5,8 +5,9 @@ Authors: Chris Hughes
 -/
 module
 
-public import Mathlib.Algebra.Ring.Equiv
+public import Mathlib.ModelTheory.Syntax
 public import Mathlib.ModelTheory.Semantics
+public import Mathlib.Algebra.Ring.Equiv
 
 /-!
 # First-Order Language of Rings
@@ -23,7 +24,7 @@ etc. on terms in the language.
 - `FirstOrder.Ring.compatibleRingOfRing` : Given a type `R` with instances for each of the `Ring`
   operations, make a `compatibleRing` instance.
 
-## Implementation notes
+## Implementation Notes
 
 There are implementation difficulties with the model theory of rings caused by the fact that there
 are two different ways to say that `R` is a `Ring`. We can say `Ring R` or
@@ -46,7 +47,7 @@ variable {α : Type*}
 namespace FirstOrder
 
 /-- The type of Ring functions, to be used in the definition of the language of rings.
-It contains the operations `(+,*,-,0,1)` -/
+It contains the operations (+,*,-,0,1) -/
 inductive ringFunc : ℕ → Type
   | add : ringFunc 2
   | mul : ringFunc 2
@@ -55,7 +56,7 @@ inductive ringFunc : ℕ → Type
   | one : ringFunc 0
   deriving DecidableEq
 
-/-- The language of rings contains the operations `(+,*,-,0,1)` -/
+/-- The language of rings contains the operations (+,*,-,0,1) -/
 def Language.ring : Language :=
   { Functions := ringFunc
     Relations := fun _ => Empty }
@@ -65,7 +66,6 @@ namespace Ring
 
 open ringFunc Language
 
-set_option backward.isDefEq.respectTransparency false in
 /-- This instance does not get inferred without `instDecidableEqFunctions` in
 `ModelTheory/Basic`. -/
 example (n : ℕ) : DecidableEq (Language.ring.Functions n) := inferInstance
@@ -122,7 +122,6 @@ instance (α : Type*) : Neg (Language.ring.Term α) :=
 theorem neg_def (α : Type*) (t : Language.ring.Term α) :
     -t = negFunc.apply₁ t := rfl
 
-set_option backward.isDefEq.respectTransparency false in
 instance : Fintype Language.ring.Symbols :=
   ⟨⟨Multiset.ofList
       [Sum.inl ⟨2, .add⟩,
@@ -219,7 +218,6 @@ This is a `def` and not an `instance`, because the path
 `Ring` => `Language.ring.Structure` => `Ring` cannot be made to
 commute by definition
 -/
-@[instance_reducible]
 def compatibleRingOfRing (R : Type*) [Add R] [Mul R] [Neg R] [One R] [Zero R] :
     CompatibleRing R :=
   { funMap := fun {n} f =>
@@ -244,10 +242,10 @@ def languageEquivEquivRingEquiv {R S : Type*}
     { f with
       map_add' := by
         intro x y
-        simpa using! f.map_fun addFunc ![x, y]
+        simpa using f.map_fun addFunc ![x, y]
       map_mul' := by
         intro x y
-        simpa using! f.map_fun mulFunc ![x, y] }
+        simpa using f.map_fun mulFunc ![x, y] }
     invFun f :=
     { f with
       map_fun' := fun {n} f => by

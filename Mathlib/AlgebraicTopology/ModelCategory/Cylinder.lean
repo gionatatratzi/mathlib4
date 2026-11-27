@@ -31,9 +31,9 @@ The existence of very good cylinder objects in model categories is stated
 in the lemma `Cylinder.exists_very_good`.
 
 ## References
-
 * [Daniel G. Quillen, Homotopical algebra][Quillen1967]
 * https://ncatlab.org/nlab/show/cylinder+object
+
 -/
 
 @[expose] public section
@@ -67,7 +67,7 @@ attribute [reassoc (attr := simp)] i₀_π i₁_π
 variable {A : C} (P : Precylinder A)
 
 /-- The precylinder object obtained by switching the two inclusions. -/
-@[simps, implicit_reducible]
+@[simps]
 def symm : Precylinder A where
   I := P.I
   i₀ := P.i₁
@@ -75,7 +75,7 @@ def symm : Precylinder A where
   π := P.π
 
 /-- The gluing of two precylinders. -/
-@[simps, implicit_reducible]
+@[simps]
 noncomputable def trans (P' : Precylinder A) [HasPushout P.i₁ P'.i₀] :
     Precylinder A where
   I := pushout P.i₁ P'.i₀
@@ -103,28 +103,6 @@ end
 @[simp, reassoc]
 lemma symm_i [HasBinaryCoproducts C] : P.symm.i = (coprod.braiding A A).hom ≫ P.i := by cat_disch
 
-/-- The precylinder in a full subcategory of `C` induced by a precylinder
-in the category `C`. -/
-@[simps, implicit_reducible]
-def toFullSubcategory {P : ObjectProperty C} {X : P.FullSubcategory} (Q : Precylinder X.obj)
-    (hQ : P Q.I) :
-    Precylinder X where
-  I := ⟨Q.I, hQ⟩
-  i₀ := P.homMk Q.i₀
-  i₁ := P.homMk Q.i₁
-  π := P.homMk Q.π
-
-/-- The image of a precylinder by a functor. -/
-@[simps, implicit_reducible]
-def map {X : C} (P : Precylinder X) {D : Type*} [Category* D] (F : C ⥤ D) :
-    Precylinder (F.obj X) where
-  I := F.obj P.I
-  i₀ := F.map P.i₀
-  i₁ := F.map P.i₁
-  π := F.map P.π
-  i₀_π := by simp [← F.map_comp]
-  i₁_π := by simp [← F.map_comp]
-
 end Precylinder
 
 /-- In a category with weak equivalences, a cylinder is the
@@ -141,7 +119,7 @@ section
 variable {A : C} [CategoryWithWeakEquivalences C] (P : Cylinder A)
 
 /-- The cylinder object obtained by switching the two inclusions. -/
-@[simps!, implicit_reducible]
+@[simps!]
 def symm : Cylinder A where
   __ := P.toPrecylinder.symm
   weakEquivalence_π := by dsimp; infer_instance
@@ -229,7 +207,7 @@ variable (h : MorphismProperty.MapFactorizationData (cofibrations C) (trivialFib
 
 /-- A cylinder object for `A` can be obtained from a factorization of the obvious
 map `A ⨿ A ⟶ A` as a cofibration followed by a trivial fibration. -/
-@[simps, implicit_reducible]
+@[simps]
 noncomputable def ofFactorizationData : Cylinder A where
   I := h.Z
   i₀ := coprod.inl ≫ h.i
@@ -258,7 +236,7 @@ lemma exists_very_good :
 instance : Nonempty (Cylinder A) := ⟨(exists_very_good A).choose⟩
 
 /-- The gluing of two good cylinders. -/
-@[simps!, implicit_reducible]
+@[simps!]
 noncomputable def trans [IsCofibrant A] (P P' : Cylinder A) [P'.IsGood] :
     Cylinder A where
   __ := P.toPrecylinder.trans P'.toPrecylinder

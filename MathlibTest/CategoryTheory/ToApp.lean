@@ -1,7 +1,5 @@
-module
-
-public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
-public import Mathlib.Tactic.CategoryTheory.ToApp
+import Mathlib.Tactic.CategoryTheory.ToApp
+import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
 
 universe w v u
 

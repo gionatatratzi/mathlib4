@@ -8,9 +8,6 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.FiberBundle.IsHomeomorphicTrivialBundle
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Closure, interior, and frontier of preimages under `re` and `im`
 
@@ -27,8 +24,8 @@ Each statement about `Complex.re` listed below has a counterpart about `Complex.
   and is a quotient map;
 * `Complex.interior_preimage_re`, `Complex.closure_preimage_re`, `Complex.frontier_preimage_re`:
   formulas for `interior (Complex.re ⁻¹' s)` etc;
-* `Complex.interior_setOfPred_re_le` etc: particular cases of the above formulas in the cases
-  when `s` is one of the infinite intervals `Set.Ioi a`, `Set.Ici a`, `Set.Iio a`, and `Set.Iic a`,
+* `Complex.interior_setOf_re_le` etc: particular cases of the above formulas in the cases when `s`
+  is one of the infinite intervals `Set.Ioi a`, `Set.Ici a`, `Set.Iio a`, and `Set.Iic a`,
   formulated as `interior {z : ℂ | z.re ≤ a} = {z | z.re < a}` etc.
 
 ## Tags
@@ -39,6 +36,8 @@ complex, real part, imaginary part, closure, interior, frontier
 public section
 
 open Set Topology
+
+noncomputable section
 
 namespace Complex
 
@@ -81,118 +80,72 @@ theorem frontier_preimage_im (s : Set ℝ) : frontier (im ⁻¹' s) = im ⁻¹' 
   (isOpenMap_im.preimage_frontier_eq_frontier_preimage continuous_im _).symm
 
 @[simp]
-theorem interior_setOfPred_re_le (a : ℝ) : interior { z : ℂ | z.re ≤ a } = { z | z.re < a } := by
-  simpa only [interior_Iic] using! interior_preimage_re (Iic a)
-
-@[deprecated (since := "2026-07-09")]
-alias interior_setOf_re_le := interior_setOfPred_re_le
+theorem interior_setOf_re_le (a : ℝ) : interior { z : ℂ | z.re ≤ a } = { z | z.re < a } := by
+  simpa only [interior_Iic] using interior_preimage_re (Iic a)
 
 @[simp]
-theorem interior_setOfPred_im_le (a : ℝ) : interior { z : ℂ | z.im ≤ a } = { z | z.im < a } := by
-  simpa only [interior_Iic] using! interior_preimage_im (Iic a)
-
-@[deprecated (since := "2026-07-09")]
-alias interior_setOf_im_le := interior_setOfPred_im_le
+theorem interior_setOf_im_le (a : ℝ) : interior { z : ℂ | z.im ≤ a } = { z | z.im < a } := by
+  simpa only [interior_Iic] using interior_preimage_im (Iic a)
 
 @[simp]
-theorem interior_setOfPred_le_re (a : ℝ) : interior { z : ℂ | a ≤ z.re } = { z | a < z.re } := by
-  simpa only [interior_Ici] using! interior_preimage_re (Ici a)
-
-@[deprecated (since := "2026-07-09")]
-alias interior_setOf_le_re := interior_setOfPred_le_re
+theorem interior_setOf_le_re (a : ℝ) : interior { z : ℂ | a ≤ z.re } = { z | a < z.re } := by
+  simpa only [interior_Ici] using interior_preimage_re (Ici a)
 
 @[simp]
-theorem interior_setOfPred_le_im (a : ℝ) : interior { z : ℂ | a ≤ z.im } = { z | a < z.im } := by
-  simpa only [interior_Ici] using! interior_preimage_im (Ici a)
-
-@[deprecated (since := "2026-07-09")]
-alias interior_setOf_le_im := interior_setOfPred_le_im
+theorem interior_setOf_le_im (a : ℝ) : interior { z : ℂ | a ≤ z.im } = { z | a < z.im } := by
+  simpa only [interior_Ici] using interior_preimage_im (Ici a)
 
 @[simp]
-theorem closure_setOfPred_re_lt (a : ℝ) : closure { z : ℂ | z.re < a } = { z | z.re ≤ a } := by
-  simpa only [closure_Iio] using! closure_preimage_re (Iio a)
-
-@[deprecated (since := "2026-07-09")]
-alias closure_setOf_re_lt := closure_setOfPred_re_lt
+theorem closure_setOf_re_lt (a : ℝ) : closure { z : ℂ | z.re < a } = { z | z.re ≤ a } := by
+  simpa only [closure_Iio] using closure_preimage_re (Iio a)
 
 @[simp]
-theorem closure_setOfPred_im_lt (a : ℝ) : closure { z : ℂ | z.im < a } = { z | z.im ≤ a } := by
-  simpa only [closure_Iio] using! closure_preimage_im (Iio a)
-
-@[deprecated (since := "2026-07-09")] alias closure_setOf_im_lt := closure_setOfPred_im_lt
+theorem closure_setOf_im_lt (a : ℝ) : closure { z : ℂ | z.im < a } = { z | z.im ≤ a } := by
+  simpa only [closure_Iio] using closure_preimage_im (Iio a)
 
 @[simp]
-theorem closure_setOfPred_lt_re (a : ℝ) : closure { z : ℂ | a < z.re } = { z | a ≤ z.re } := by
-  simpa only [closure_Ioi] using! closure_preimage_re (Ioi a)
-
-@[deprecated (since := "2026-07-09")]
-alias closure_setOf_lt_re := closure_setOfPred_lt_re
+theorem closure_setOf_lt_re (a : ℝ) : closure { z : ℂ | a < z.re } = { z | a ≤ z.re } := by
+  simpa only [closure_Ioi] using closure_preimage_re (Ioi a)
 
 @[simp]
-theorem closure_setOfPred_lt_im (a : ℝ) : closure { z : ℂ | a < z.im } = { z | a ≤ z.im } := by
-  simpa only [closure_Ioi] using! closure_preimage_im (Ioi a)
-
-@[deprecated (since := "2026-07-09")] alias closure_setOf_lt_im := closure_setOfPred_lt_im
+theorem closure_setOf_lt_im (a : ℝ) : closure { z : ℂ | a < z.im } = { z | a ≤ z.im } := by
+  simpa only [closure_Ioi] using closure_preimage_im (Ioi a)
 
 @[simp]
-theorem frontier_setOfPred_re_le (a : ℝ) : frontier { z : ℂ | z.re ≤ a } = { z | z.re = a } := by
-  simpa only [frontier_Iic] using! frontier_preimage_re (Iic a)
-
-@[deprecated (since := "2026-07-09")]
-alias frontier_setOf_re_le := frontier_setOfPred_re_le
+theorem frontier_setOf_re_le (a : ℝ) : frontier { z : ℂ | z.re ≤ a } = { z | z.re = a } := by
+  simpa only [frontier_Iic] using frontier_preimage_re (Iic a)
 
 @[simp]
-theorem frontier_setOfPred_im_le (a : ℝ) : frontier { z : ℂ | z.im ≤ a } = { z | z.im = a } := by
-  simpa only [frontier_Iic] using! frontier_preimage_im (Iic a)
-
-@[deprecated (since := "2026-07-09")]
-alias frontier_setOf_im_le := frontier_setOfPred_im_le
+theorem frontier_setOf_im_le (a : ℝ) : frontier { z : ℂ | z.im ≤ a } = { z | z.im = a } := by
+  simpa only [frontier_Iic] using frontier_preimage_im (Iic a)
 
 @[simp]
-theorem frontier_setOfPred_le_re (a : ℝ) : frontier { z : ℂ | a ≤ z.re } = { z | z.re = a } := by
-  simpa only [frontier_Ici] using! frontier_preimage_re (Ici a)
-
-@[deprecated (since := "2026-07-09")]
-alias frontier_setOf_le_re := frontier_setOfPred_le_re
+theorem frontier_setOf_le_re (a : ℝ) : frontier { z : ℂ | a ≤ z.re } = { z | z.re = a } := by
+  simpa only [frontier_Ici] using frontier_preimage_re (Ici a)
 
 @[simp]
-theorem frontier_setOfPred_le_im (a : ℝ) : frontier { z : ℂ | a ≤ z.im } = { z | z.im = a } := by
-  simpa only [frontier_Ici] using! frontier_preimage_im (Ici a)
-
-@[deprecated (since := "2026-07-09")]
-alias frontier_setOf_le_im := frontier_setOfPred_le_im
+theorem frontier_setOf_le_im (a : ℝ) : frontier { z : ℂ | a ≤ z.im } = { z | z.im = a } := by
+  simpa only [frontier_Ici] using frontier_preimage_im (Ici a)
 
 @[simp]
-theorem frontier_setOfPred_re_lt (a : ℝ) : frontier { z : ℂ | z.re < a } = { z | z.re = a } := by
-  simpa only [frontier_Iio] using! frontier_preimage_re (Iio a)
-
-@[deprecated (since := "2026-07-09")]
-alias frontier_setOf_re_lt := frontier_setOfPred_re_lt
+theorem frontier_setOf_re_lt (a : ℝ) : frontier { z : ℂ | z.re < a } = { z | z.re = a } := by
+  simpa only [frontier_Iio] using frontier_preimage_re (Iio a)
 
 @[simp]
-theorem frontier_setOfPred_im_lt (a : ℝ) : frontier { z : ℂ | z.im < a } = { z | z.im = a } := by
-  simpa only [frontier_Iio] using! frontier_preimage_im (Iio a)
-
-@[deprecated (since := "2026-07-09")]
-alias frontier_setOf_im_lt := frontier_setOfPred_im_lt
+theorem frontier_setOf_im_lt (a : ℝ) : frontier { z : ℂ | z.im < a } = { z | z.im = a } := by
+  simpa only [frontier_Iio] using frontier_preimage_im (Iio a)
 
 @[simp]
-theorem frontier_setOfPred_lt_re (a : ℝ) : frontier { z : ℂ | a < z.re } = { z | z.re = a } := by
-  simpa only [frontier_Ioi] using! frontier_preimage_re (Ioi a)
-
-@[deprecated (since := "2026-07-09")]
-alias frontier_setOf_lt_re := frontier_setOfPred_lt_re
+theorem frontier_setOf_lt_re (a : ℝ) : frontier { z : ℂ | a < z.re } = { z | z.re = a } := by
+  simpa only [frontier_Ioi] using frontier_preimage_re (Ioi a)
 
 @[simp]
-theorem frontier_setOfPred_lt_im (a : ℝ) : frontier { z : ℂ | a < z.im } = { z | z.im = a } := by
-  simpa only [frontier_Ioi] using! frontier_preimage_im (Ioi a)
-
-@[deprecated (since := "2026-07-09")]
-alias frontier_setOf_lt_im := frontier_setOfPred_lt_im
+theorem frontier_setOf_lt_im (a : ℝ) : frontier { z : ℂ | a < z.im } = { z | z.im = a } := by
+  simpa only [frontier_Ioi] using frontier_preimage_im (Ioi a)
 
 theorem closure_reProdIm (s t : Set ℝ) : closure (s ×ℂ t) = closure s ×ℂ closure t := by
   simpa only [← preimage_eq_preimage equivRealProdCLM.symm.toHomeomorph.surjective,
-    equivRealProdCLM.symm.toHomeomorph.preimage_closure] using! @closure_prod_eq _ _ _ _ s t
+    equivRealProdCLM.symm.toHomeomorph.preimage_closure] using @closure_prod_eq _ _ _ _ s t
 
 theorem interior_reProdIm (s t : Set ℝ) : interior (s ×ℂ t) = interior s ×ℂ interior t := by
   rw [reProdIm, reProdIm, interior_inter, interior_preimage_re, interior_preimage_im]
@@ -200,26 +153,20 @@ theorem interior_reProdIm (s t : Set ℝ) : interior (s ×ℂ t) = interior s ×
 theorem frontier_reProdIm (s t : Set ℝ) :
     frontier (s ×ℂ t) = closure s ×ℂ frontier t ∪ frontier s ×ℂ closure t := by
   simpa only [← preimage_eq_preimage equivRealProdCLM.symm.toHomeomorph.surjective,
-    equivRealProdCLM.symm.toHomeomorph.preimage_frontier] using! frontier_prod_eq s t
+    equivRealProdCLM.symm.toHomeomorph.preimage_frontier] using frontier_prod_eq s t
 
-theorem frontier_setOfPred_le_re_and_le_im (a b : ℝ) :
+theorem frontier_setOf_le_re_and_le_im (a b : ℝ) :
     frontier { z | a ≤ re z ∧ b ≤ im z } = { z | a ≤ re z ∧ im z = b ∨ re z = a ∧ b ≤ im z } := by
-  simpa only [closure_Ici, frontier_Ici] using! frontier_reProdIm (Ici a) (Ici b)
+  simpa only [closure_Ici, frontier_Ici] using frontier_reProdIm (Ici a) (Ici b)
 
-@[deprecated (since := "2026-07-09")]
-alias frontier_setOf_le_re_and_le_im := frontier_setOfPred_le_re_and_le_im
-
-theorem frontier_setOfPred_le_re_and_im_le (a b : ℝ) :
+theorem frontier_setOf_le_re_and_im_le (a b : ℝ) :
     frontier { z | a ≤ re z ∧ im z ≤ b } = { z | a ≤ re z ∧ im z = b ∨ re z = a ∧ im z ≤ b } := by
-  simpa only [closure_Ici, closure_Iic, frontier_Ici, frontier_Iic] using!
+  simpa only [closure_Ici, closure_Iic, frontier_Ici, frontier_Iic] using
     frontier_reProdIm (Ici a) (Iic b)
-
-@[deprecated (since := "2026-07-09")]
-alias frontier_setOf_le_re_and_im_le := frontier_setOfPred_le_re_and_im_le
 
 end Complex
 
-open Complex
+open Complex Metric
 
 variable {s t : Set ℝ}
 

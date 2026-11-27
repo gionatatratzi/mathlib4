@@ -22,7 +22,7 @@ ultrafilter. Definitions and properties that work for any filter should go to `O
 ultrafilter, ultraproduct
 -/
 
-public section
+@[expose] public section
 
 
 universe u v
@@ -87,7 +87,7 @@ instance total [LE β] [@Std.Total β (· ≤ ·)] : @Std.Total β* (· ≤ ·) 
   ⟨fun f g =>
     inductionOn₂ f g fun _f _g => eventually_or.1 <| Eventually.of_forall fun _x => total_of _ _ _⟩
 
-open scoped Classical in
+open Classical in
 /-- If `φ` is an ultrafilter then the ultraproduct is a linear order. -/
 noncomputable instance instLinearOrder [LinearOrder β] : LinearOrder β* :=
   Lattice.toLinearOrder _
@@ -119,13 +119,13 @@ theorem abs_def [AddCommGroup β] [LinearOrder β] (x : β*) :
     |x| = map abs x :=
   inductionOn x fun _a => rfl
 
-@[deprecated const_sup +typeChanged (since := "2026-10-06")]
+@[simp]
 theorem const_max [LinearOrder β] (x y : β) : (↑(max x y : β) : β*) = max ↑x ↑y := by
-  simp
+  rw [max_def, map₂_const]
 
-@[deprecated const_inf +typeChanged (since := "2026-10-06")]
+@[simp]
 theorem const_min [LinearOrder β] (x y : β) : (↑(min x y : β) : β*) = min ↑x ↑y := by
-  simp
+  rw [min_def, map₂_const]
 
 @[simp]
 theorem const_abs [AddCommGroup β] [LinearOrder β] (x : β) :

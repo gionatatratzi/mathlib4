@@ -1,8 +1,4 @@
-module
-
-public import Lean.Elab.AssertExists
-
-@[expose] public section
+import Lean.Elab.AssertExists
 
 /-- info: No assertions made. -/
 #guard_msgs in

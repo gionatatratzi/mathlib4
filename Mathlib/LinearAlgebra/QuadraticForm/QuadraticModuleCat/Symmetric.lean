@@ -5,11 +5,8 @@ Authors: Eric Wieser
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.LinearAlgebra.QuadraticForm.QuadraticModuleCat.Monoidal
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 
 /-!
 # The monoidal structure on `QuadraticModuleCat` is symmetric.
@@ -23,7 +20,7 @@ In this file we show:
 This file essentially mirrors `Mathlib/Algebra/Category/AlgCat/Symmetric.lean`.
 -/
 
-public section
+@[expose] public section
 
 open CategoryTheory
 

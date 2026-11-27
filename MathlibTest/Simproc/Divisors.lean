@@ -1,7 +1,5 @@
-module
-
-public import Mathlib.NumberTheory.Primorial
-public import Mathlib.Tactic.Simproc.Divisors
+import Mathlib.Tactic.Simproc.Divisors
+import Mathlib.NumberTheory.Primorial
 
 open Nat
 

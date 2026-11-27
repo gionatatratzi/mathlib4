@@ -6,6 +6,7 @@ Authors: Oliver Nash
 module
 
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
@@ -38,8 +39,6 @@ open scoped Matrix
 variable {R : Type u} [CommRing R]
 variable {n : Type w} [DecidableEq n] [Fintype n]
 
-attribute [local instance 100] LieRing.ofAssociativeRing
-
 /-- The natural equivalence between linear endomorphisms of finite free modules and square matrices
 is compatible with the Lie algebra structures. -/
 def lieEquivMatrix' : Module.End R (n → R) ≃ₗ⁅R⁆ Matrix n n R :=
@@ -57,7 +56,7 @@ theorem lieEquivMatrix'_apply (f : Module.End R (n → R)) :
 
 @[simp]
 theorem lieEquivMatrix'_symm_apply (A : Matrix n n R) :
-    (@lieEquivMatrix' R _ n _ _).symm A = A.mulVecLin :=
+    (@lieEquivMatrix' R _ n _ _).symm A = Matrix.toLin' A :=
   rfl
 
 namespace Matrix
@@ -69,12 +68,14 @@ def lieConj (P : Matrix n n R) (h : Invertible P) : Matrix n n R ≃ₗ⁅R⁆ M
 @[simp]
 theorem lieConj_apply (P A : Matrix n n R) (h : Invertible P) :
     P.lieConj h A = P * A * P⁻¹ := by
-  simp [LinearEquiv.conj_apply, Matrix.lieConj, LinearMap.toMatrix'_comp]
+  simp [LinearEquiv.conj_apply, Matrix.lieConj, LinearMap.toMatrix'_comp,
+    LinearMap.toMatrix'_toLin']
 
 @[simp]
 theorem lieConj_symm_apply (P A : Matrix n n R) (h : Invertible P) :
     (P.lieConj h).symm A = P⁻¹ * A * P := by
-  simp [LinearEquiv.symm_conj_apply, Matrix.lieConj, LinearMap.toMatrix'_comp]
+  simp [LinearEquiv.symm_conj_apply, Matrix.lieConj, LinearMap.toMatrix'_comp,
+    LinearMap.toMatrix'_toLin']
 
 variable {m : Type w₁} [DecidableEq m] [Fintype m] (e : n ≃ m)
 

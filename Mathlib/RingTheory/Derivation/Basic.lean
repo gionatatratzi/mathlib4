@@ -5,12 +5,8 @@ Authors: Nicolò Cavalleri, Andrew Yang
 -/
 module
 
-public import Mathlib.Algebra.GroupWithZero.Action.FunLike
-public import Mathlib.Algebra.Module.FunLike
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivative
-
-import Mathlib.Algebra.Group.Action.FunLike
 
 /-!
 # Derivations
@@ -34,6 +30,7 @@ and `Mathlib/RingTheory/Derivation/ToSquareZero.lean` for
 ## Future project
 
 - Generalize derivations into bimodules.
+
 -/
 
 @[expose] public section
@@ -66,10 +63,9 @@ variable [Module A M] [Module B M] [Module R M]
 
 variable (D : Derivation R A M) {D1 D2 : Derivation R A M} (r : R) (a b : A)
 
-@[macro_inline]
 instance : FunLike (Derivation R A M) A M where
   coe D := D.toFun
-  coe_injective D1 D2 h := by cases D1; cases D2; congr; exact DFunLike.coe_injective h
+  coe_injective' D1 D2 h := by cases D1; cases D2; congr; exact DFunLike.coe_injective h
 
 instance : AddMonoidHomClass (Derivation R A M) A M where
   map_add D := D.toLinearMap.map_add'
@@ -105,7 +101,7 @@ theorem ext (H : ∀ a, D1 a = D2 a) : D1 = D2 :=
   DFunLike.ext _ _ H
 
 theorem congr_fun (h : D1 = D2) (a : A) : D1 a = D2 a :=
-  congr($h a)
+  DFunLike.congr_fun h a
 
 protected theorem map_add : D (a + b) = D a + D b :=
   map_add D a b
@@ -143,7 +139,7 @@ theorem leibniz_pow (n : ℕ) : D (a ^ n) = n • a ^ (n - 1) • D a := by
   induction n with
   | zero => rw [pow_zero, map_one_eq_zero, zero_smul]
   | succ n ihn =>
-    rcases eq_zero_or_pos n with (rfl | hpos)
+    rcases (zero_le n).eq_or_lt with (rfl | hpos)
     · simp
     · have : a * a ^ (n - 1) = a ^ n := by rw [← pow_succ', Nat.sub_add_cancel hpos]
       simp only [pow_succ', leibniz, ihn, smul_comm a n (_ : M), smul_smul a, add_smul, this,
@@ -174,9 +170,7 @@ instance : Zero (Derivation R A M) :=
       map_one_eq_zero' := rfl
       leibniz' := fun a b => by simp only [add_zero, LinearMap.zero_apply, smul_zero] }⟩
 
-instance : IsZeroApply (Derivation R A M) where
-
-@[deprecated FunLike.coe_zero +typeChanged (since := "2026-10-26")]
+@[simp]
 theorem coe_zero : ⇑(0 : Derivation R A M) = 0 :=
   rfl
 
@@ -184,8 +178,7 @@ theorem coe_zero : ⇑(0 : Derivation R A M) = 0 :=
 theorem coe_zero_linearMap : ↑(0 : Derivation R A M) = (0 : A →ₗ[R] M) :=
   rfl
 
-@[deprecated zero_apply +typeChanged (since := "2026-10-26")]
-protected theorem zero_apply (a : A) : (0 : Derivation R A M) a = 0 :=
+theorem zero_apply (a : A) : (0 : Derivation R A M) a = 0 :=
   rfl
 
 instance : Add (Derivation R A M) :=
@@ -195,9 +188,7 @@ instance : Add (Derivation R A M) :=
       leibniz' := fun a b => by
         simp only [leibniz, LinearMap.add_apply, coeFn_coe, smul_add, add_add_add_comm] }⟩
 
-instance : IsAddApply (Derivation R A M) where
-
-@[deprecated FunLike.coe_add +typeChanged (since := "2026-10-26")]
+@[simp]
 theorem coe_add (D1 D2 : Derivation R A M) : ⇑(D1 + D2) = D1 + D2 :=
   rfl
 
@@ -205,8 +196,7 @@ theorem coe_add (D1 D2 : Derivation R A M) : ⇑(D1 + D2) = D1 + D2 :=
 theorem coe_add_linearMap (D1 D2 : Derivation R A M) : ↑(D1 + D2) = (D1 + D2 : A →ₗ[R] M) :=
   rfl
 
-@[deprecated add_apply +typeChanged (since := "2026-10-26")]
-protected theorem add_apply : (D1 + D2) a = D1 a + D2 a :=
+theorem add_apply : (D1 + D2) a = D1 a + D2 a :=
   rfl
 
 instance : Inhabited (Derivation R A M) :=
@@ -220,14 +210,12 @@ variable [Monoid T] [DistribMulAction T M] [SMulCommClass R T M] [SMulCommClass 
 
 instance : SMul S (Derivation R A M) :=
   ⟨fun r D =>
-    { toLinearMap := r • D.toLinearMap
+    { toLinearMap := r • D.1
       map_one_eq_zero' := by rw [LinearMap.smul_apply, coeFn_coe, D.map_one_eq_zero, smul_zero]
       leibniz' := fun a b => by simp only [LinearMap.smul_apply, coeFn_coe, leibniz, smul_add,
         smul_comm r (_ : A) (_ : M)] }⟩
 
-instance : IsSMulApply S (Derivation R A M) where
-
-@[deprecated FunLike.coe_smul +typeChanged (since := "2026-10-26")]
+@[simp]
 theorem coe_smul (r : S) (D : Derivation R A M) : ⇑(r • D) = r • ⇑D :=
   rfl
 
@@ -235,50 +223,39 @@ theorem coe_smul (r : S) (D : Derivation R A M) : ⇑(r • D) = r • ⇑D :=
 theorem coe_smul_linearMap (r : S) (D : Derivation R A M) : ↑(r • D) = r • (D : A →ₗ[R] M) :=
   rfl
 
-@[deprecated smul_apply +typeChanged (since := "2026-10-26")]
-protected theorem smul_apply (r : S) (D : Derivation R A M) : (r • D) a = r • D a :=
+theorem smul_apply (r : S) (D : Derivation R A M) : (r • D) a = r • D a :=
   rfl
 
-instance : AddCommMonoid (Derivation R A M) := fast_instance% FunLike.addCommMonoid
-
-/-- `coe` as an `AddMonoidHom`. -/
-def coeAddMonoidHom : Derivation R A M →+ A →ₗ[R] M where
-  toFun := (↑)
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-@[simp]
-lemma coeAddMonoidHom_apply (D : Derivation R A M) : coeAddMonoidHom D = D := rfl
+instance : AddCommMonoid (Derivation R A M) :=
+  coe_injective.addCommMonoid _ coe_zero coe_add fun _ _ => rfl
 
 /-- `coeFn` as an `AddMonoidHom`. -/
-@[deprecated FunLike.coeAddMonoidHom +typeChanged (since := "2026-10-26")]
 def coeFnAddMonoidHom : Derivation R A M →+ A → M where
   toFun := (⇑)
   map_zero' := coe_zero
   map_add' := coe_add
 
-@[deprecated FunLike.coeAddMonoidHom_apply +typeChanged (since := "2026-10-26")]
+@[simp]
 lemma coeFnAddMonoidHom_apply (D : Derivation R A M) : coeFnAddMonoidHom D = D := rfl
 
-instance : DistribMulAction S (Derivation R A M) := fast_instance% FunLike.distribMulAction
+instance : DistribMulAction S (Derivation R A M) :=
+  Function.Injective.distribMulAction coeFnAddMonoidHom coe_injective coe_smul
 
 instance [DistribMulAction Sᵐᵒᵖ M] [IsCentralScalar S M] :
-    IsCentralScalar S (Derivation R A M) := FunLike.isCentralScalar
+    IsCentralScalar S (Derivation R A M) where
+  op_smul_eq_smul _ _ := ext fun _ => op_smul_eq_smul _ _
 
 instance [SMul S T] [IsScalarTower S T M] : IsScalarTower S T (Derivation R A M) :=
-  FunLike.isScalarTower
+  ⟨fun _ _ _ => ext fun _ => smul_assoc _ _ _⟩
 
 instance [SMulCommClass S T M] : SMulCommClass S T (Derivation R A M) :=
-  FunLike.smulCommClass
-
-theorem coe_sum_linearMap {ι : Type*} (t : Finset ι) (f : ι → Derivation R A M) :
-    ∑ i ∈ t, f i = ∑ i ∈ t, (f i : A →ₗ[R] M) :=
-  _root_.map_sum coeAddMonoidHom f t
+  ⟨fun _ _ _ => ext fun _ => smul_comm _ _ _⟩
 
 end Scalar
 
 instance instModule {S : Type*} [Semiring S] [Module S M] [SMulCommClass R S M]
-    [SMulCommClass S A M] : Module S (Derivation R A M) := fast_instance% FunLike.module
+    [SMulCommClass S A M] : Module S (Derivation R A M) :=
+  Function.Injective.module S coeFnAddMonoidHom coe_injective coe_smul
 
 section PushForward
 
@@ -297,7 +274,7 @@ def _root_.LinearMap.compDer : Derivation R A M →ₗ[A] Derivation R A N where
         simp only [coeFn_coe, LinearMap.comp_apply, map_add, leibniz,
           LinearMap.coe_restrictScalars, LinearMap.map_smul] }
   map_add' D₁ D₂ := by ext; exact LinearMap.map_add _ _ _
-  map_smul' r D := by ext; simp
+  map_smul' r D := by ext; dsimp; simp only [_root_.map_smul]
 
 @[simp]
 theorem coe_to_linearMap_comp : (f.compDer D : A →ₗ[R] N) = (f : M →ₗ[R] N).comp (D : A →ₗ[R] M) :=
@@ -467,7 +444,7 @@ variable {A : Type*} [CommRing A] [Algebra R A]
 section
 
 variable {M : Type*} [AddCommGroup M] [Module A M] [Module R M]
-variable (D : Derivation R A M) {D1 D2 : Derivation R A M} (a b : A)
+variable (D : Derivation R A M) {D1 D2 : Derivation R A M} (r : R) (a b : A)
 
 protected theorem map_neg : D (-a) = -D a :=
   map_neg D a
@@ -538,9 +515,7 @@ instance : Neg (Derivation R A M) :=
     mk' (-D) fun a b => by
       simp only [LinearMap.neg_apply, smul_neg, neg_add_rev, leibniz, coeFn_coe, add_comm]⟩
 
-instance : IsNegApply (Derivation R A M) where
-
-@[deprecated FunLike.coe_smul +typeChanged (since := "2026-10-26")]
+@[simp]
 theorem coe_neg (D : Derivation R A M) : ⇑(-D) = -D :=
   rfl
 
@@ -548,8 +523,7 @@ theorem coe_neg (D : Derivation R A M) : ⇑(-D) = -D :=
 theorem coe_neg_linearMap (D : Derivation R A M) : ↑(-D) = (-D : A →ₗ[R] M) :=
   rfl
 
-@[deprecated neg_apply +typeChanged (since := "2026-10-26")]
-protected theorem neg_apply : (-D) a = -D a :=
+theorem neg_apply : (-D) a = -D a :=
   rfl
 
 instance : Sub (Derivation R A M) :=
@@ -557,9 +531,7 @@ instance : Sub (Derivation R A M) :=
     mk' (D1 - D2 : A →ₗ[R] M) fun a b => by
       simp only [LinearMap.sub_apply, leibniz, coeFn_coe, smul_sub, add_sub_add_comm]⟩
 
-instance : IsSubApply (Derivation R A M) where
-
-@[deprecated FunLike.coe_smul +typeChanged (since := "2026-10-26")]
+@[simp]
 theorem coe_sub (D1 D2 : Derivation R A M) : ⇑(D1 - D2) = D1 - D2 :=
   rfl
 
@@ -567,11 +539,11 @@ theorem coe_sub (D1 D2 : Derivation R A M) : ⇑(D1 - D2) = D1 - D2 :=
 theorem coe_sub_linearMap (D1 D2 : Derivation R A M) : ↑(D1 - D2) = (D1 - D2 : A →ₗ[R] M) :=
   rfl
 
-@[deprecated sub_apply +typeChanged (since := "2026-10-26")]
-protected theorem sub_apply : (D1 - D2) a = D1 a - D2 a :=
+theorem sub_apply : (D1 - D2) a = D1 a - D2 a :=
   rfl
 
-instance : AddCommGroup (Derivation R A M) := fast_instance% FunLike.addCommGroup
+instance : AddCommGroup (Derivation R A M) :=
+  coe_injective.addCommGroup _ coe_zero coe_add coe_neg coe_sub (fun _ _ => rfl) fun _ _ => rfl
 
 end
 

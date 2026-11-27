@@ -1,9 +1,7 @@
-module
+import Mathlib.Tactic.Widget.StringDiagram
+import ProofWidgets.Component.Panel.SelectionPanel
 
-public import Mathlib.Tactic.Widget.StringDiagram
-public import ProofWidgets.Component.Panel.SelectionPanel
-
-/-! # Example use of string diagram widgets -/
+/-! ## Example use of string diagram widgets -/
 
 open ProofWidgets Mathlib.Tactic.Widget
 

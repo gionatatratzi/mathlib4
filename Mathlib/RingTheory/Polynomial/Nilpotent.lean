@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Polynomial.Identities
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
@@ -16,15 +17,13 @@ public import Mathlib.RingTheory.Nilpotent.Lemmas
 
 This file is a place for results related to nilpotency in (single-variable) polynomial rings.
 
-## Main results
-
+## Main results:
 * `Polynomial.isNilpotent_iff`
 * `Polynomial.isUnit_iff_coeff_isUnit_isNilpotent`
+
 -/
 
-public section
-
-open AddMonoidAlgebra
+@[expose] public section
 
 namespace Polynomial
 
@@ -82,7 +81,7 @@ protected lemma isNilpotent_iff :
       obtain ⟨k, hk⟩ := hpr
       replace hp : eval 0 p = 0 := by rwa [coeff_zero_eq_aeval_zero] at hp₀
       refine isNilpotent_C_iff.mpr ⟨k, ?_⟩
-      simpa [coeff_zero_eq_aeval_zero, hp] using congr(coeff $hk 0)
+      simpa [coeff_zero_eq_aeval_zero, hp] using congr_arg (fun q ↦ coeff q 0) hk
     rcases i with - | i
     · simpa [hp₀] using hr
     simp only [coeff_add, coeff_C_succ, add_zero]
@@ -139,7 +138,7 @@ theorem coeff_isUnit_isNilpotent_of_isUnit (hunit : IsUnit P) :
   constructor
   · refine .of_mul_eq_one (Q.coeff 0) ?_
     have h := (mul_coeff_zero P Q).symm
-    rwa [hQ, AddMonoidAlgebra.coeff_one_zero] at h
+    rwa [hQ, coeff_one_zero] at h
   · intro n hn
     rw [nilpotent_iff_mem_prime]
     intro I hI
@@ -172,7 +171,7 @@ lemma isUnit_iff' :
     IsUnit P ↔ IsUnit (eval 0 P) ∧ IsNilpotent (P /ₘ X) := by
   suffices P = C (eval 0 P) + X * (P /ₘ X) by
     conv_lhs => rw [this]; simp
-  conv_lhs => rw [← modByMonic_add_div P X]
+  conv_lhs => rw [← modByMonic_add_div P monic_X]
   simp [modByMonic_X]
 
 theorem not_isUnit_of_natDegree_pos_of_isReduced [IsReduced R] (p : R[X])
@@ -190,7 +189,10 @@ theorem not_isUnit_of_degree_pos_of_isReduced [IsReduced R] (p : R[X])
   not_isUnit_of_natDegree_pos_of_isReduced _ (natDegree_pos_iff_degree_pos.mpr hpl)
 
 instance : IsLocalHom (C : _ →+* Polynomial R) where
-  map_nonunit := by simp +contextual [isUnit_iff_coeff_isUnit_isNilpotent, coeff_C]
+  map_nonunit := by classical simp +contextual [isUnit_iff_coeff_isUnit_isNilpotent, coeff_C]
+
+instance : IsLocalHom (algebraMap R (Polynomial R)) :=
+  inferInstanceAs (IsLocalHom C)
 
 end CommRing
 

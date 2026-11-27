@@ -1,4 +1,3 @@
-module
 import Mathlib.Tactic.Basic
 
 example : let x := 22; 0 ≤ x := by

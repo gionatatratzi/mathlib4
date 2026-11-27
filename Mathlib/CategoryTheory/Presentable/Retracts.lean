@@ -6,15 +6,14 @@ Authors: Joël Riou
 module
 
 public import Mathlib.CategoryTheory.Presentable.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 
 /-!
 # Presentable objects are stable under retracts
+
 -/
 
-public section
+@[expose] public section
 
 universe w v u
 

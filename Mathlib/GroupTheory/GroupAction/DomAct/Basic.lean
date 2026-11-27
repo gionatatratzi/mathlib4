@@ -5,11 +5,12 @@ Authors: Yury Kudryashov
 -/
 module
 
-public meta import Mathlib.Tactic.ToDual
 public import Mathlib.Algebra.Group.Action.Basic
+public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.Algebra.GroupWithZero.Action.Hom
 public import Mathlib.Algebra.Ring.Defs
+public meta import Mathlib.Tactic.ToDual
 
 /-!
 # Type tags for right action on the domain of a function
@@ -33,7 +34,7 @@ We also define actions of `Mᵈᵐᵃ` on:
 - `A →* B` provided that `M` acts on `A` by a `MulDistribMulAction`;
 - `A →+ B` provided that `M` acts on `A` by a `DistribMulAction`.
 
-## Implementation notes
+## Implementation details
 
 ### Motivation
 
@@ -78,7 +79,7 @@ The left action can be written in terms of `DomMulAct` as `(DomMulAct.mk c)⁻¹
 level dynamics objects (orbits, invariant functions etc), they coincide for the left and for the
 right action, so lemmas can be formulated in terms of `DomMulAct`.
 
-## Tags
+## Keywords
 
 group action, function, domain
 -/
@@ -110,19 +111,21 @@ def mk : M ≃ Mᵈᵐᵃ := MulOpposite.opEquiv
 ### Copy instances from `Mᵐᵒᵖ`
 -/
 
+set_option hygiene false in
 run_cmd
-  for n in [``Mul, ``One, ``Inv, ``Semigroup, ``CommSemigroup, ``MulOneClass, ``Monoid,
-      ``CommMonoid, ``CancelMonoid, ``CancelCommMonoid, ``InvolutiveInv, ``DivInvMonoid,
-      ``DivisionMonoid, ``DivisionCommMonoid, ``Group, ``CommGroup].map Lean.mkIdent do
-    Lean.Elab.Command.elabCommand (← `(
-      @[to_additive] instance [$n M] : $n Mᵈᵐᵃ := inferInstanceAs <| $n Mᵐᵒᵖ))
+  for n in [`Mul, `One, `Inv, `Semigroup, `CommSemigroup, `LeftCancelSemigroup,
+    `RightCancelSemigroup, `MulOneClass, `Monoid, `CommMonoid, `LeftCancelMonoid,
+    `RightCancelMonoid, `CancelMonoid, `CancelCommMonoid, `InvolutiveInv, `DivInvMonoid,
+    `InvOneClass, `DivInvOneMonoid, `DivisionMonoid, `DivisionCommMonoid, `Group,
+    `CommGroup, `NonAssocSemiring, `NonUnitalSemiring, `Semiring,
+    `Ring, `CommRing].map Lean.mkIdent do
+  Lean.Elab.Command.elabCommand (← `(
+    @[to_additive] instance [$n Mᵐᵒᵖ] : $n Mᵈᵐᵃ := ‹_›
+  ))
 
-@[to_additive] instance [Mul M] [IsRightCancelMul M] : IsLeftCancelMul Mᵈᵐᵃ :=
-  inferInstanceAs <| IsLeftCancelMul Mᵐᵒᵖ
-@[to_additive] instance [Mul M] [IsLeftCancelMul M] : IsRightCancelMul Mᵈᵐᵃ :=
-  inferInstanceAs <| IsRightCancelMul Mᵐᵒᵖ
-@[to_additive] instance [Mul M] [IsCancelMul M] : IsCancelMul Mᵈᵐᵃ :=
-  inferInstanceAs <| IsCancelMul Mᵐᵒᵖ
+@[to_additive] instance [Mul Mᵐᵒᵖ] [IsLeftCancelMul Mᵐᵒᵖ] : IsLeftCancelMul Mᵈᵐᵃ := ‹_›
+@[to_additive] instance [Mul Mᵐᵒᵖ] [IsRightCancelMul Mᵐᵒᵖ] : IsRightCancelMul Mᵈᵐᵃ := ‹_›
+@[to_additive] instance [Mul Mᵐᵒᵖ] [IsCancelMul Mᵐᵒᵖ] : IsCancelMul Mᵈᵐᵃ := ‹_›
 
 @[to_additive (attr := simp)]
 lemma mk_one [One M] : mk (1 : M) = 1 := rfl
@@ -180,7 +183,7 @@ instance [SMul M α] [FaithfulSMul M α] [Nontrivial β] : FaithfulSMul Mᵈᵐ�
   eq_of_smul_eq_smul {c₁ c₂} h := mk.symm.injective <| eq_of_smul_eq_smul fun a : α ↦ by
     rcases exists_pair_ne β with ⟨x, y, hne⟩
     contrapose! hne
-    have := Classical.decEq α
+    haveI := Classical.decEq α
     replace h := congr_fun (h (update (const α x) (mk.symm c₂ • a) y)) a
     simpa [smul_apply, hne] using h
 

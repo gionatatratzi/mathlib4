@@ -6,15 +6,13 @@ Authors: Jujian Zhang
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Ideal
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.RingTheory.SimpleRing.Basic
 
 /-!
-# The matrix ring over a simple ring is simple
+The matrix ring over a simple ring is simple
 -/
 
-public section
+@[expose] public section
 
 namespace IsSimpleRing
 

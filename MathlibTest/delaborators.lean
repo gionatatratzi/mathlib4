@@ -1,7 +1,5 @@
-module
-
-public import Mathlib.Data.Set.BooleanAlgebra
-public import Mathlib.Util.Delaborators
+import Mathlib.Util.Delaborators
+import Mathlib.Data.Set.Lattice
 
 section PiNotation
 variable (P : Nat → Prop) (α : Nat → Type) (s : Set ℕ)

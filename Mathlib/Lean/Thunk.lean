@@ -5,10 +5,7 @@ Authors: Simon Hudon
 -/
 module
 
-import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Init
 
 /-!
 # Basic facts about `Thunk`.

@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Order.Monoid.Submonoid
 public import Mathlib.Algebra.Order.Ring.InjSurj
 public import Mathlib.Algebra.Ring.Subsemiring.Defs
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Interval.Set.Defs
+public import Mathlib.Tactic.FastInstance
 
 /-!
 # `Order`ed instances for `SubsemiringClass` and `Subsemiring`.

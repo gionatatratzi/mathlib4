@@ -5,11 +5,10 @@ Authors: Felix Weilacher
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.Topology.Perfect
-
-import Mathlib.Topology.MetricSpace.CantorScheme
-import Mathlib.Topology.Metrizable.Real
+public import Mathlib.Topology.MetricSpace.Polish
+public import Mathlib.Topology.MetricSpace.CantorScheme
+public import Mathlib.Topology.Metrizable.Real
 
 /-!
 # Perfect Sets
@@ -49,12 +48,12 @@ private theorem Perfect.small_diam_aux (hC : Perfect C) (ε_pos : 0 < ε) {x : �
     exact ⟨ne_of_gt ε_pos, by simp⟩
   have := hC.closure_nhds_inter x xC this Metric.isOpen_eball
   refine ⟨this.1, this.2, ?_, ?_⟩
-  · rw [IsClosed.closure_subset_iff hC.isClosed]
+  · rw [IsClosed.closure_subset_iff hC.closed]
     apply inter_subset_right
   rw [Metric.ediam_closure]
   apply le_trans (Metric.ediam_mono inter_subset_left)
   convert Metric.ediam_eball_le (x := x)
-  rw [mul_comm, ENNReal.div_mul_cancel] <;> simp
+  rw [mul_comm, ENNReal.div_mul_cancel] <;> norm_num
 
 /-- A refinement of `Perfect.splitting` for metric spaces, where we also control
 the diameter of the new perfect sets. -/
@@ -95,7 +94,7 @@ theorem Perfect.exists_nat_bool_injection
       exact ⟨(h1 _ _ _).1, (h1 _ _ _).2.1⟩
   let D : List Bool → Set α := fun l => (DP l).val
   have hanti : ClosureAntitone D := by
-    refine Antitone.closureAntitone ?_ fun l => (DP l).property.1.isClosed
+    refine Antitone.closureAntitone ?_ fun l => (DP l).property.1.closed
     intro l a
     cases a
     · exact (h0 _ _ _).2.2.1
@@ -136,7 +135,7 @@ from the Cantor space `ℕ → Bool`. -/
 theorem IsClosed.exists_nat_bool_injection_of_not_countable {α : Type*} [TopologicalSpace α]
     [PolishSpace α] {C : Set α} (hC : IsClosed C) (hunc : ¬C.Countable) :
     ∃ f : (ℕ → Bool) → α, range f ⊆ C ∧ Continuous f ∧ Function.Injective f := by
-  let := TopologicalSpace.upgradeIsCompletelyMetrizable α
+  letI := TopologicalSpace.upgradeIsCompletelyMetrizable α
   obtain ⟨D, hD, Dnonempty, hDC⟩ := exists_perfect_nonempty_of_isClosed_of_not_countable hC hunc
   obtain ⟨f, hfD, hf⟩ := hD.exists_nat_bool_injection Dnonempty
   exact ⟨f, hfD.trans hDC, hf⟩

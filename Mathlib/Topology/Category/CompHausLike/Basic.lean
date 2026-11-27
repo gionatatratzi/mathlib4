@@ -6,10 +6,10 @@ Authors: Adam Topaz, Dagur Asgeirsson, Filippo A. E. Nuccio, Riccardo Brasca
 module
 
 public import Mathlib.Topology.Category.TopCat.Basic
-
-import Mathlib.CategoryTheory.Functor.EpiMono
-
+public import Mathlib.CategoryTheory.Functor.EpiMono
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 /-!
+
 # Categories of Compact Hausdorff Spaces
 
 We construct the category of compact Hausdorff spaces satisfying an additional property `P`.
@@ -90,21 +90,21 @@ instance : CoeSort (CompHausLike P) (Type u) :=
   ⟨fun X => X.toTop⟩
 
 instance category : Category (CompHausLike P) :=
-  inferInstanceAs <| Category (InducedCategory _ toTop)
+  inferInstanceAs (Category (InducedCategory _ toTop))
 
 instance concreteCategory : ConcreteCategory (CompHausLike P) (C(·, ·)) :=
-  inferInstanceAs <| ConcreteCategory (InducedCategory _ toTop) _
+  InducedCategory.concreteCategory toTop
 
 instance hasForget₂ : HasForget₂ (CompHausLike P) TopCat :=
-  inferInstanceAs <| HasForget₂ (InducedCategory _ toTop) _
+  InducedCategory.hasForget₂ _
 
 variable (X : Type u) [TopologicalSpace X] [CompactSpace X] [T2Space X]
 
 /-- This wraps the predicate `P : TopCat → Prop` in a typeclass. -/
 class HasProp : Prop where
-  hasProp : P ↧X
+  hasProp : P (TopCat.of X)
 
-instance (X : CompHausLike P) : HasProp P X := ⟨X.prop⟩
+instance (X : CompHausLike P) : HasProp P X := ⟨X.4⟩
 
 variable [HasProp P X]
 
@@ -112,15 +112,10 @@ variable [HasProp P X]
 taking a type, and bundling the compact Hausdorff topology
 found by typeclass inference. -/
 abbrev of : CompHausLike P where
-  toTop := ↧X
+  toTop := TopCat.of X
   is_compact := ‹_›
   is_hausdorff := ‹_›
   prop := HasProp.hasProp
-
-open Lean.PrettyPrinter.Delaborator in
-/-- This prints `CompHausLike.of R X` as `↧X`. -/
-@[app_delab CompHausLike.of]
-meta def delabOf : Delab := CategoryTheory.delabOf
 
 theorem coe_of : (CompHausLike.of P X : Type _) = X := rfl
 
@@ -130,7 +125,7 @@ theorem coe_id (X : CompHausLike P) : (𝟙 X : X → X) = id :=
 
 @[simp]
 theorem coe_comp {X Y Z : CompHausLike P} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (f ≫ g : X → Z) = (g ∘ f) :=
+    (f ≫ g : X → Z) = g ∘ f :=
   rfl
 
 section
@@ -158,7 +153,7 @@ def toCompHausLike {P P' : TopCat → Prop} (h : ∀ (X : CompHausLike P), P X.t
     CompHausLike P ⥤ CompHausLike P' where
   obj X :=
     haveI : HasProp P' X := ⟨(h _ X.prop)⟩
-    ↧X
+    CompHausLike.of _ X
   map {X Y} f := ConcreteCategory.ofHom f.hom.hom
 
 section
@@ -208,7 +203,7 @@ variable {P}
 
 theorem epi_of_surjective {X Y : CompHausLike.{u} P} (f : X ⟶ Y) (hf : Function.Surjective f) :
     Epi f := by
-  rw [← CategoryTheory.ofHom_epi_iff_surjective] at hf
+  rw [← CategoryTheory.epi_iff_surjective] at hf
   exact (forget (CompHausLike P)).epi_of_epi_map hf
 
 theorem mono_iff_injective {X Y : CompHausLike.{u} P} (f : X ⟶ Y) :
@@ -218,8 +213,8 @@ theorem mono_iff_injective {X Y : CompHausLike.{u} P} (f : X ⟶ Y) :
     let g₁ : X ⟶ X := ofHom _ ⟨fun _ => x₁, continuous_const⟩
     let g₂ : X ⟶ X := ofHom _ ⟨fun _ => x₂, continuous_const⟩
     have : g₁ ≫ f = g₂ ≫ f := by ext; exact h
-    congrm $((cancel_mono _).mp this) x₁
-  · rw [← CategoryTheory.ofHom_mono_iff_injective]
+    exact CategoryTheory.congr_fun ((cancel_mono _).mp this) x₁
+  · rw [← CategoryTheory.mono_iff_injective]
     apply (forget (CompHausLike P)).mono_of_mono_map
 
 /-- Any continuous function on compact Hausdorff spaces is a closed map. -/

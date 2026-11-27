@@ -6,13 +6,13 @@ Authors: Eric Wieser, Daniel Weber
 module
 
 public import Mathlib.Algebra.FreeAbelianGroup.Finsupp
-public import Mathlib.Algebra.MonoidAlgebra.Cardinal
+public import Mathlib.Algebra.Ring.TransferInstance
+public import Mathlib.Data.Finsupp.Fintype
+public import Mathlib.Data.ZMod.Defs
+public import Mathlib.GroupTheory.FreeGroup.Reduce
 public import Mathlib.RingTheory.FreeCommRing
-
-import Mathlib.Algebra.Ring.TransferInstance
-import Mathlib.Data.Finsupp.Fintype
-import Mathlib.Data.ZMod.Defs
-import Mathlib.GroupTheory.FreeGroup.Reduce
+public import Mathlib.SetTheory.Cardinal.Arithmetic
+public import Mathlib.SetTheory.Cardinal.Finsupp
 
 /-!
 # Cardinalities of free constructions
@@ -24,7 +24,7 @@ Combined with the ring `Fin n` for the finite cases, this lets us show that ther
 any cardinality.
 -/
 
-public section
+@[expose] public section
 
 universe u
 variable (α : Type u)
@@ -32,19 +32,19 @@ variable (α : Type u)
 section Infinite
 
 @[to_additive]
-instance [Nonempty α] : Infinite (FreeMonoid α) := by
-  rw [FreeMonoid.toListEquiv.infinite_iff]
-  infer_instance
+instance [Nonempty α] : Infinite (FreeMonoid α) := inferInstanceAs <| Infinite (List α)
 
 @[to_additive]
 instance [Nonempty α] : Infinite (FreeGroup α) := by
   classical
   exact Infinite.of_surjective FreeGroup.norm FreeGroup.norm_surjective
 
-instance [Nonempty α] : Infinite (FreeAddCommGroup α) :=
-  (FreeAddCommGroup.equivFinsupp α).toEquiv.infinite_iff.2 inferInstance
+instance [Nonempty α] : Infinite (FreeAbelianGroup α) :=
+  (FreeAbelianGroup.equivFinsupp α).toEquiv.infinite_iff.2 inferInstance
 
-deriving instance Infinite for FreeRing, FreeCommRing
+instance : Infinite (FreeRing α) := by unfold FreeRing; infer_instance
+
+instance : Infinite (FreeCommRing α) := by unfold FreeCommRing; infer_instance
 
 end Infinite
 
@@ -53,34 +53,29 @@ section Countable
 variable [Countable α]
 
 @[to_additive]
-instance : Countable (FreeMonoid α) := .of_equiv _ FreeMonoid.toListEquiv.symm
+instance : Countable (FreeMonoid α) := by unfold FreeMonoid; infer_instance
 
 @[to_additive]
-instance : Countable (FreeGroup α) := inferInstanceAs <| Countable (Quot _)
+instance : Countable (FreeGroup α) := Quotient.countable
 
-@[to_additive]
-instance : Countable (FreeCommGroup α) := inferInstanceAs <| Countable (Quot _)
+instance : Countable (FreeAbelianGroup α) := Quotient.countable
 
-instance : Countable (FreeRing α) := inferInstanceAs <| Countable (MonoidAlgebra ℤ _)
+instance : Countable (FreeRing α) := Quotient.countable
 
-instance : Countable (FreeCommRing α) :=
-  have : Countable (Multiplicative (Multiset α)) := .of_equiv _ Multiplicative.ofAdd
-  inferInstanceAs <| Countable (MonoidAlgebra ℤ _)
+instance : Countable (FreeCommRing α) := by
+  unfold FreeCommRing Multiplicative
+  infer_instance
 
 end Countable
 
 namespace Cardinal
 
 theorem mk_abelianization_le (G : Type u) [Group G] :
-    #(Group.Abelianization G) ≤ #G := Cardinal.mk_le_of_surjective Quotient.mk_surjective
-
-@[to_additive]
-lemma mk_freeMonoid_eq_mk_list : #(FreeMonoid α) = #(List α) :=
-  mk_congr FreeMonoid.toListEquiv
+    #(Abelianization G) ≤ #G := Cardinal.mk_le_of_surjective Quotient.mk_surjective
 
 @[to_additive (attr := simp)]
-theorem mk_freeMonoid [Nonempty α] : #(FreeMonoid α) = max #α ℵ₀ := by
-  rw [← mk_list_eq_max_mk_aleph0, mk_freeMonoid_eq_mk_list]
+theorem mk_freeMonoid [Nonempty α] : #(FreeMonoid α) = max #α ℵ₀ :=
+    Cardinal.mk_list_eq_max_mk_aleph0 _
 
 @[to_additive (attr := simp)]
 theorem mk_freeGroup [Nonempty α] : #(FreeGroup α) = max #α ℵ₀ := by
@@ -100,12 +95,9 @@ theorem mk_freeGroup [Nonempty α] : #(FreeGroup α) = max #α ℵ₀ := by
     · simp
 
 @[simp]
-theorem mk_freeAddCommGroup [Nonempty α] : #(FreeAddCommGroup α) = max #α ℵ₀ := by
-  rw [Cardinal.mk_congr (FreeAddCommGroup.equivFinsupp α).toEquiv]
+theorem mk_freeAbelianGroup [Nonempty α] : #(FreeAbelianGroup α) = max #α ℵ₀ := by
+  rw [Cardinal.mk_congr (FreeAbelianGroup.equivFinsupp α).toEquiv]
   simp
-
-@[deprecated (since := "2026-11-11")] alias mk_freeAbelianGroup :=
-  Cardinal.mk_freeAddCommGroup
 
 @[simp]
 theorem mk_freeRing : #(FreeRing α) = max #α ℵ₀ := by

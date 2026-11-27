@@ -5,19 +5,14 @@ Authors: Chris Hughes
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Ring.Divisibility.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Algebra.Prime.Defs
 public import Mathlib.Algebra.Ring.Units
-
-import Mathlib.Algebra.Ring.Divisibility.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Prime elements in rings
-
 This file contains lemmas about prime elements of commutative rings.
 -/
 

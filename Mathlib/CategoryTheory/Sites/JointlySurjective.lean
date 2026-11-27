@@ -6,11 +6,7 @@ Authors: Christian Merten
 module
 
 public import Mathlib.CategoryTheory.Sites.Hypercover.Zero
-
-import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
 # The jointly surjective precoverage
@@ -37,7 +33,7 @@ namespace Types
 /-- The jointly surjective precoverage in the category of types has the jointly surjective
 families as coverings. -/
 def jointlySurjectivePrecoverage : Precoverage (Type u) where
-  coverings X := {R | ∀ x : X, ∃ (Y : Type u) (g : Y ⟶ X), R g ∧ x ∈ Set.range g}
+  coverings X R := ∀ x : X, ∃ (Y : Type u) (g : Y ⟶ X), R g ∧ x ∈ Set.range g
 
 lemma mem_jointlySurjectivePrecoverage_iff {X : Type u} {R : Presieve X} :
     R ∈ jointlySurjectivePrecoverage X ↔
@@ -52,8 +48,8 @@ lemma singleton_mem_jointlySurjectivePrecoverage_iff {X Y : Type u} {f : X ⟶ Y
   exact hx
 
 @[simp]
-lemma ofArrows_mem_jointlySurjectivePrecoverage_iff {X : Type u} {ι : Type*}
-    {Y : ι → Type u} {f : ∀ i, Y i ⟶ X} :
+lemma ofArrows_mem_jointlySurjectivePrecoverage_iff {X : Type u} {ι : Type*} {Y : ι → Type u}
+    {f : ∀ i, Y i ⟶ X} :
     Presieve.ofArrows Y f ∈ jointlySurjectivePrecoverage X ↔
       ∀ x, ∃ (i : ι), x ∈ Set.range (f i) := by
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
@@ -77,7 +73,7 @@ instance : jointlySurjectivePrecoverage.IsStableUnderComposition where
     simp
 
 instance : jointlySurjectivePrecoverage.IsStableUnderSup where
-  sup_mem_coverings hR _ x := by
+  sup_mem_coverings {X} R S hR _ x := by
     obtain ⟨Y, f, hf, hx⟩ := hR x
     use Y, f, .inl hf
 

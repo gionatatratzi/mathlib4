@@ -5,11 +5,8 @@ Authors: Yury Kudryashov
 -/
 module
 
-public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.Topology.Algebra.SeparationQuotient.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Separation quotient is a finite module
@@ -17,7 +14,7 @@ set_option doc.verso.suggestions false
 In this file we show that the separation quotient of a finite module is a finite module.
 -/
 
-public section
+@[expose] public section
 
 /-- The separation quotient of a finite module is a finite module. -/
 instance SeparationQuotient.instModuleFinite

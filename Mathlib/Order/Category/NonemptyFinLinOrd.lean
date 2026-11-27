@@ -6,8 +6,10 @@ Authors: Johan Commelin
 module
 
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+public import Mathlib.CategoryTheory.Limits.Shapes.Images
 public import Mathlib.CategoryTheory.Limits.Shapes.RegularMono
 public import Mathlib.Data.Fintype.Order
+public import Mathlib.Data.Set.Subsingleton
 public import Mathlib.Order.Category.FinPartOrd
 public import Mathlib.Order.Category.LinOrd
 
@@ -40,22 +42,17 @@ instance : CoeSort NonemptyFinLinOrd (Type _) where
   coe X := X.carrier
 
 instance : LargeCategory NonemptyFinLinOrd :=
-  inferInstanceAs <| Category (InducedCategory _ toLinOrd)
+  inferInstanceAs (Category (InducedCategory _ NonemptyFinLinOrd.toLinOrd))
 
 instance : ConcreteCategory NonemptyFinLinOrd (· →o ·) :=
-  inferInstanceAs <| ConcreteCategory (InducedCategory _ toLinOrd) _
+  InducedCategory.concreteCategory NonemptyFinLinOrd.toLinOrd
 
 instance (X : NonemptyFinLinOrd) : BoundedOrder X :=
-  Fintype.toBoundedOrder X
+    Fintype.toBoundedOrder X
 
 /-- Construct a bundled `NonemptyFinLinOrd` from the underlying type and typeclass. -/
 abbrev of (α : Type*) [Nonempty α] [Fintype α] [LinearOrder α] : NonemptyFinLinOrd where
   carrier := α
-
-open Lean.PrettyPrinter.Delaborator in
-/-- This prints `NonemptyFinLinOrd.of X` as `↧X`. -/
-@[app_delab NonemptyFinLinOrd.of]
-meta def delabOf : Delab := CategoryTheory.delabOf
 
 theorem coe_of (α : Type*) [Nonempty α] [Fintype α] [LinearOrder α] : ↥(of α) = α :=
   rfl
@@ -69,6 +66,8 @@ abbrev ofHom {X Y : Type u} [Nonempty X] [LinearOrder X] [Fintype X]
 @[simp]
 lemma hom_hom_id {X : NonemptyFinLinOrd} : (𝟙 X : X ⟶ X).hom.hom = OrderHom.id := rfl
 
+@[deprecated (since := "2025-12-18")] alias hom_id := hom_hom_id
+
 /- Provided for rewriting. -/
 lemma id_apply (X : NonemptyFinLinOrd) (x : X) :
     (𝟙 X : X ⟶ X) x = x := by simp
@@ -76,6 +75,8 @@ lemma id_apply (X : NonemptyFinLinOrd) (x : X) :
 @[simp]
 lemma hom_hom_comp {X Y Z : NonemptyFinLinOrd} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).hom.hom = g.hom.hom.comp f.hom.hom := rfl
+
+@[deprecated (since := "2025-12-18")] alias hom_comp := hom_hom_comp
 
 /- Provided for rewriting. -/
 lemma comp_apply {X Y Z : NonemptyFinLinOrd} (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) :
@@ -90,6 +91,8 @@ lemma hom_hom_ofHom {X Y : Type u} [Nonempty X] [LinearOrder X] [Fintype X] [Non
     [LinearOrder Y] [Fintype Y] (f : X →o Y) :
   (ofHom f).hom.hom = f := rfl
 
+@[deprecated (since := "2025-12-18")] alias hom_ofHom := hom_hom_ofHom
+
 @[simp]
 lemma ofHom_hom {X Y : NonemptyFinLinOrd} (f : X ⟶ Y) :
     ofHom f.hom.hom = f := rfl
@@ -98,10 +101,10 @@ instance : Inhabited NonemptyFinLinOrd :=
   ⟨of PUnit⟩
 
 instance hasForgetToLinOrd : HasForget₂ NonemptyFinLinOrd LinOrd :=
-  inferInstanceAs <| HasForget₂ (InducedCategory _ toLinOrd) _
+  InducedCategory.hasForget₂ _
 
 instance hasForgetToFinPartOrd : HasForget₂ NonemptyFinLinOrd FinPartOrd where
-  forget₂.obj X := ↧X
+  forget₂.obj X := .of X
   forget₂.map f := FinPartOrd.ofHom f.hom.hom
 
 /-- Constructs an equivalence between nonempty finite linear orders from an order isomorphism
@@ -139,7 +142,6 @@ theorem mono_iff_injective {A B : NonemptyFinLinOrd.{u}} (f : A ⟶ B) :
   rw [cancel_mono] at eq
   rw [eq]
 
-set_option backward.isDefEq.respectTransparency.types false in
 theorem epi_iff_surjective {A B : NonemptyFinLinOrd.{u}} (f : A ⟶ B) :
     Epi f ↔ Function.Surjective f := by
   constructor
@@ -167,7 +169,7 @@ theorem epi_iff_surjective {A B : NonemptyFinLinOrd.{u}} (f : A ⟶ B) :
       congr
       rw [← cancel_epi f]
       ext a : 3
-      simp only [p₁, p₂, hom_hom_comp, OrderHom.comp_coe, Function.comp_apply]
+      simp only [p₁, p₂, hom_hom_comp, OrderHom.comp_coe, Function.comp_apply, hom_hom_ofHom]
       change ite _ _ _ = ite _ _ _
       split_ifs with h₁ h₂ h₂
       any_goals rfl
@@ -185,8 +187,8 @@ instance : SplitEpiCategory NonemptyFinLinOrd.{u} :=
       rw [epi_iff_surjective] at hf
       intro y
       exact Nonempty.intro ⟨(hf y).choose, (hf y).choose_spec⟩
-    let φ : Y → X := fun y => (H y).some.val
-    have hφ : ∀ y : Y, f (φ y) = y := fun y => (H y).some.property
+    let φ : Y → X := fun y => (H y).some.1
+    have hφ : ∀ y : Y, f (φ y) = y := fun y => (H y).some.2
     refine IsSplitEpi.mk' ⟨ofHom ⟨φ, ?_⟩, ?_⟩
     swap
     · ext b
@@ -207,13 +209,13 @@ instance : HasStrongEpiMonoFactorisations NonemptyFinLinOrd.{u} :=
   ⟨fun {X Y} f => by
     let I := of (Set.image f ⊤)
     let e : X ⟶ I := ofHom ⟨fun x => ⟨f x, ⟨x, by tauto⟩⟩, fun x₁ x₂ h => f.hom.hom.monotone h⟩
-    let m : I ⟶ Y := ofHom ⟨fun y => y.val, by tauto⟩
-    have : Epi e := by
+    let m : I ⟶ Y := ofHom ⟨fun y => y.1, by tauto⟩
+    haveI : Epi e := by
       rw [epi_iff_surjective]
       rintro ⟨_, y, h, rfl⟩
       exact ⟨y, rfl⟩
-    have : StrongEpi e := strongEpi_of_epi e
-    have : Mono m := ConcreteCategory.mono_of_injective _ (fun x y h => Subtype.ext h)
+    haveI : StrongEpi e := strongEpi_of_epi e
+    haveI : Mono m := ConcreteCategory.mono_of_injective _ (fun x y h => Subtype.ext h)
     exact ⟨⟨I, m, e, rfl⟩⟩⟩
 
 end NonemptyFinLinOrd
@@ -231,7 +233,4 @@ def nonemptyFinLinOrdDualCompForgetToFinPartOrd :
   inv.app X := FinPartOrd.ofHom OrderHom.id
 
 /-- The generating arrow `i ⟶ i+1` in the category `Fin n` -/
-def Fin.homSucc {n} (i : Fin n) : i.castSucc ⟶ i.succ := homOfLE (Fin.castSucc_le_succ i)
-
-@[deprecated (since := "2026-07-18")]
-alias Fin.hom_succ := Fin.homSucc
+def Fin.hom_succ {n} (i : Fin n) : i.castSucc ⟶ i.succ := homOfLE (Fin.castSucc_le_succ i)

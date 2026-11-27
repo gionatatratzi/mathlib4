@@ -8,9 +8,6 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The properties of a graded Noetherian ring.
 
@@ -18,7 +15,7 @@ This file proves that the 0-th grade of a Noetherian ring is
 also a Noetherian ring.
 -/
 
-public section
+@[expose] public section
 
 variable {ι A σ : Type*}
 variable [Ring A] [IsNoetherianRing A]

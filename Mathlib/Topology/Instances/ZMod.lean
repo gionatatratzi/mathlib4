@@ -5,11 +5,8 @@ Authors: David Loeffler
 -/
 module
 
-public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Topology.Order
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.ZMod.Defs
 
 /-!
 # Topology on `ZMod N`
@@ -17,7 +14,7 @@ set_option doc.verso.suggestions false
 We equip `ZMod N` with the discrete topology.
 -/
 
-public section
+@[expose] public section
 
 namespace ZMod
 

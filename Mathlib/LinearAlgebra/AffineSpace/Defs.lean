@@ -5,10 +5,7 @@ Authors: Joseph Myers
 -/
 module
 
-public import Mathlib.Algebra.Torsor.Defs
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.AddTorsor.Defs
 
 /-!
 # Affine space

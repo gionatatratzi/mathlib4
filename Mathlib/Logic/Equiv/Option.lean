@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Control.EquivFunctor
 public import Mathlib.Data.Option.Basic
+public import Mathlib.Data.Subtype
+public import Mathlib.Logic.Equiv.Defs
 
 /-!
 # Equivalences for `Option α`
@@ -69,7 +71,7 @@ variable (e : Option α ≃ Option β)
 /-- If we have a value on one side of an `Equiv` of `Option`
 we also have a value on the other side of the equivalence
 -/
-def removeNoneAux (x : α) : β :=
+def removeNone_aux (x : α) : β :=
   if h : (e (some x)).isSome then Option.get _ h
   else
     Option.get _ <|
@@ -79,41 +81,35 @@ def removeNoneAux (x : α) : β :=
         rw [Option.not_isSome_iff_eq_none, ← hn] at h
         exact Option.some_ne_none _ (e.injective h)
 
-theorem removeNoneAux_some {x : α} (h : ∃ x', e (some x) = some x') :
-    some (removeNoneAux e x) = e (some x) := by
-  simp [removeNoneAux, Option.isSome_iff_exists.mpr h]
+theorem removeNone_aux_some {x : α} (h : ∃ x', e (some x) = some x') :
+    some (removeNone_aux e x) = e (some x) := by
+  simp [removeNone_aux, Option.isSome_iff_exists.mpr h]
 
-theorem removeNoneAux_none {x : α} (h : e (some x) = none) :
-    some (removeNoneAux e x) = e none := by
-  simp [removeNoneAux, Option.not_isSome_iff_eq_none.mpr h]
+theorem removeNone_aux_none {x : α} (h : e (some x) = none) :
+    some (removeNone_aux e x) = e none := by
+  simp [removeNone_aux, Option.not_isSome_iff_eq_none.mpr h]
 
--- FIXME: This declaration is misnamed.
-theorem removeNoneAux_inv (x : α) : removeNoneAux e.symm (removeNoneAux e x) = x :=
+theorem removeNone_aux_inv (x : α) : removeNone_aux e.symm (removeNone_aux e x) = x :=
   Option.some_injective _
     (by
-      cases h1 : e.symm (some (removeNoneAux e x)) <;> cases h2 : e (some x)
-      · rw [removeNoneAux_none _ h1]
+      cases h1 : e.symm (some (removeNone_aux e x)) <;> cases h2 : e (some x)
+      · rw [removeNone_aux_none _ h1]
         exact (e.eq_symm_apply.mpr h2).symm
-      · rw [removeNoneAux_some _ ⟨_, h2⟩] at h1
+      · rw [removeNone_aux_some _ ⟨_, h2⟩] at h1
         simp at h1
-      · rw [removeNoneAux_none _ h2] at h1
+      · rw [removeNone_aux_none _ h2] at h1
         simp at h1
-      · rw [removeNoneAux_some _ ⟨_, h1⟩]
-        rw [removeNoneAux_some _ ⟨_, h2⟩]
+      · rw [removeNone_aux_some _ ⟨_, h1⟩]
+        rw [removeNone_aux_some _ ⟨_, h2⟩]
         simp)
-
-@[deprecated (since := "2026-06-06")] alias removeNone_aux := removeNoneAux
-@[deprecated (since := "2026-06-06")] alias removeNone_aux_none := removeNoneAux_none
-@[deprecated (since := "2026-06-06")] alias removeNone_aux_some := removeNoneAux_some
-@[deprecated (since := "2026-06-06")] alias removeNone_aux_inv := removeNoneAux_inv
 
 /-- Given an equivalence between two `Option` types, eliminate `none` from that equivalence by
 mapping `e.symm none` to `e none`. -/
 def removeNone : α ≃ β where
-  toFun := removeNoneAux e
-  invFun := removeNoneAux e.symm
-  left_inv := removeNoneAux_inv e
-  right_inv := removeNoneAux_inv e.symm
+  toFun := removeNone_aux e
+  invFun := removeNone_aux e.symm
+  left_inv := removeNone_aux_inv e
+  right_inv := removeNone_aux_inv e.symm
 
 @[simp]
 theorem removeNone_symm : (removeNone e).symm = removeNone e.symm :=
@@ -121,10 +117,10 @@ theorem removeNone_symm : (removeNone e).symm = removeNone e.symm :=
 
 theorem removeNone_some {x : α} (h : ∃ x', e (some x) = some x') :
     some (removeNone e x) = e (some x) :=
-  removeNoneAux_some e h
+  removeNone_aux_some e h
 
 theorem removeNone_none {x : α} (h : e (some x) = none) : some (removeNone e x) = e none :=
-  removeNoneAux_none e h
+  removeNone_aux_none e h
 
 @[simp]
 theorem option_symm_apply_none_iff : e.symm none = none ↔ e none = none :=
@@ -160,7 +156,7 @@ def optionSubtype [DecidableEq β] (x : β) :
         get _
           (ne_none_iff_isSome.1
             (((EquivLike.injective _).ne_iff'
-              ((eq_symm_apply _).2 e.property).symm).2 b.property)),
+              ((apply_eq_iff_eq_symm_apply _).1 e.property).symm).2 b.property)),
       left_inv := fun a => by
         rw [← some_inj, some_get]
         exact symm_apply_apply (e : Option α ≃ β) a,
@@ -176,7 +172,7 @@ def optionSubtype [DecidableEq β] (x : β) :
           | some a =>
             simp only [casesOn'_some, Function.comp_apply, Subtype.coe_eta,
               symm_apply_apply, dite_eq_ite]
-            exact ite_eq_right (e a).property,
+            exact if_neg (e a).property,
         right_inv := fun b => by
           by_cases h : b = x <;> simp [h] },
       rfl⟩
@@ -211,16 +207,16 @@ theorem optionSubtype_apply_symm_apply
   simp
 
 @[simp]
+theorem optionSubtype_symm_apply_apply_coe [DecidableEq β] (x : β) (e : α ≃ { y : β // y ≠ x })
+    (a : α) : ((optionSubtype x).symm e : Option α ≃ β) a = e a :=
+  rfl
+
+@[simp]
 theorem optionSubtype_symm_apply_apply_some
     [DecidableEq β]
     (x : β)
     (e : α ≃ { y : β // y ≠ x })
     (a : α) : ((optionSubtype x).symm e : Option α ≃ β) (some a) = e a :=
-  rfl
-
-@[deprecated optionSubtype_symm_apply_apply_some (since := "2026-11-26")]
-theorem optionSubtype_symm_apply_apply_coe [DecidableEq β] (x : β) (e : α ≃ { y : β // y ≠ x })
-    (a : α) : ((optionSubtype x).symm e : Option α ≃ β) a = e a :=
   rfl
 
 @[simp]
@@ -233,14 +229,16 @@ theorem optionSubtype_symm_apply_apply_none
 @[simp]
 theorem optionSubtype_symm_apply_symm_apply [DecidableEq β] (x : β) (e : α ≃ { y : β // y ≠ x })
     (b : { y : β // y ≠ x }) : ((optionSubtype x).symm e : Option α ≃ β).symm b = e.symm b := by
-  simp [optionSubtype, b.property]
+  simp only [optionSubtype, coe_fn_symm_mk, Subtype.coe_mk,
+             Subtype.coe_eta, dite_eq_ite, ite_eq_right_iff]
+  exact fun h => False.elim (b.property h)
 
 variable [DecidableEq α] {a b : α}
 
 /-- Any type with a distinguished element is equivalent to an `Option` type on the subtype excluding
 that element. -/
 @[simps!]
-def optionSubtypeNe (a : α) : Option {b // b ≠ a} ≃ α := optionSubtype a |>.symm (.refl _) |>.val
+def optionSubtypeNe (a : α) : Option {b // b ≠ a} ≃ α := optionSubtype a |>.symm (.refl _) |>.1
 
 lemma optionSubtypeNe_symm_self (a : α) : (optionSubtypeNe a).symm a = none := by simp
 lemma optionSubtypeNe_symm_of_ne (hba : b ≠ a) : (optionSubtypeNe a).symm b = some ⟨b, hba⟩ := by
@@ -265,6 +263,7 @@ theorem optionEquivSumPUnit_none {α} : optionEquivSumPUnit α none = Sum.inr PU
 theorem optionEquivSumPUnit_some {α} (a) : optionEquivSumPUnit α (some a) = Sum.inl a :=
   rfl
 
+@[simp]
 theorem optionEquivSumPUnit_coe {α} (a : α) : optionEquivSumPUnit α a = Sum.inl a :=
   rfl
 
@@ -279,13 +278,9 @@ theorem optionEquivSumPUnit_symm_inr {α} (a) : (optionEquivSumPUnit α).symm (S
 /-- The set of `x : Option α` such that `isSome x` is equivalent to `α`. -/
 @[simps]
 def optionIsSomeEquiv (α) : { x : Option α // x.isSome } ≃ α where
-  toFun o := Option.get _ o.property
+  toFun o := Option.get _ o.2
   invFun x := ⟨some x, rfl⟩
   left_inv _ := Subtype.ext <| Option.some_get _
   right_inv _ := Option.get_some _ _
-
-/-- The bijection `{ i // i ≠ i₀ } ⊕ PUnit ≃ α` for any `i₀ : α`. -/
-abbrev subtypeNeSumPUnit (i₀ : α) : { i // i ≠ i₀ } ⊕ PUnit.{u + 1} ≃ α :=
-  (Equiv.optionEquivSumPUnit.{u} _).symm.trans (Equiv.optionSubtypeNe i₀)
 
 end Equiv

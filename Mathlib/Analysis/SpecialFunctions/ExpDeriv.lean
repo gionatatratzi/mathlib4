@@ -25,6 +25,8 @@ public section
 
 assert_not_exists IsConformalMap Conformal
 
+noncomputable section
+
 open Filter Asymptotics Set Function
 open scoped Topology
 
@@ -35,11 +37,10 @@ section
 open Complex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {f : E → ℂ} {z : ℂ} {x : E} {s : Set E}
+  {f g : E → ℂ} {z : ℂ} {x : E} {s : Set E}
 
 /-- The function `Complex.exp` is complex analytic. -/
-@[fun_prop]
-theorem analyticOnNhd_cexp {u : Set ℂ} : AnalyticOnNhd ℂ exp u := by
+theorem analyticOnNhd_cexp : AnalyticOnNhd ℂ exp univ := by
   rw [Complex.exp_eq_exp_ℂ]
   exact fun x _ ↦ NormedSpace.exp_analytic x
 
@@ -53,8 +54,8 @@ theorem analyticAt_cexp : AnalyticAt ℂ exp z :=
 
 /-- The function `Complex.exp` is complex analytic. -/
 lemma analyticWithinAt_cexp {s : Set ℂ} {x : ℂ} :
-    AnalyticWithinAt ℂ Complex.exp s x :=
-  analyticAt_cexp.analyticWithinAt
+    AnalyticWithinAt ℂ Complex.exp s x := by
+  exact analyticAt_cexp.analyticWithinAt
 
 /-- `exp ∘ f` is analytic -/
 @[fun_prop]
@@ -114,7 +115,7 @@ theorem contDiff_exp {n : WithTop ℕ∞} : ContDiff 𝕜 n exp :=
   analyticOnNhd_cexp.restrictScalars.contDiff
 
 theorem hasStrictDerivAt_exp (x : ℂ) : HasStrictDerivAt exp (exp x) x :=
-  contDiff_exp.contDiffAt.hasStrictDerivAt (hasDerivAt_exp x) one_ne_zero
+  contDiff_exp.contDiffAt.hasStrictDerivAt' (hasDerivAt_exp x) one_ne_zero
 
 theorem hasStrictFDerivAt_exp_real (x : ℂ) : HasStrictFDerivAt exp (exp x • (1 : ℂ →L[ℝ] ℂ)) x :=
   (hasStrictDerivAt_exp x).complexToReal_fderiv
@@ -164,7 +165,7 @@ theorem HasFDerivWithinAt.cexp (hf : HasFDerivWithinAt f f' s x) :
 
 theorem HasFDerivAt.cexp (hf : HasFDerivAt f f' x) :
     HasFDerivAt (fun x => Complex.exp (f x)) (Complex.exp (f x) • f') x :=
-  hasFDerivWithinAt_univ.1 hf.hasFDerivWithinAt.cexp
+  hasFDerivWithinAt_univ.1 <| hf.hasFDerivWithinAt.cexp
 
 theorem DifferentiableWithinAt.cexp (hf : DifferentiableWithinAt 𝕜 f s x) :
     DifferentiableWithinAt 𝕜 (fun x => Complex.exp (f x)) s x :=
@@ -218,8 +219,7 @@ open Real
 variable {x : ℝ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {s : Set E}
 
 /-- The function `Real.exp` is real analytic. -/
-@[fun_prop]
-theorem analyticOnNhd_rexp {u : Set ℝ} : AnalyticOnNhd ℝ exp u := by
+theorem analyticOnNhd_rexp : AnalyticOnNhd ℝ exp univ := by
   rw [Real.exp_eq_exp_ℝ]
   exact fun x _ ↦ NormedSpace.exp_analytic x
 

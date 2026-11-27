@@ -7,9 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Preservation of injective objects
 
@@ -20,7 +17,7 @@ then `G` preserves injective objects. We show that the converse is true if the c
 enough injectives.
 -/
 
-public section
+@[expose] public section
 
 universe v₁ v₂ v₃ u₁ u₂ u₃
 

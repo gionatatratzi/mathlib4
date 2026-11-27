@@ -8,14 +8,11 @@ module
 public import Mathlib.Topology.Order.UpperLowerSetTopology
 public import Mathlib.Topology.Separation.Regular
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Linear upper or lower sets topologies are completely normal
 -/
 
-public section
+@[expose] public section
 
 open Set Topology.IsUpperSet
 
@@ -38,5 +35,4 @@ instance (priority := low) {α : Type*}
   inferInstanceAs (CompletelyNormalSpace αᵒᵈ)
 
 instance : CompletelyNormalSpace Prop :=
-  let := Prop.linearOrder
   inferInstance

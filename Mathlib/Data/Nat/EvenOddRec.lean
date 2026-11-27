@@ -6,9 +6,7 @@ Authors: Stuart Presnell
 module
 
 public import Mathlib.Algebra.Ring.Parity
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.Nat.BinaryRec
 
 /-! # A recursion principle based on even and odd numbers. -/
 

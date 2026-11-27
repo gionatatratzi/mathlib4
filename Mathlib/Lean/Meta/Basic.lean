@@ -6,9 +6,8 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.Init
-
-import Lean.Meta.AppBuilder
-import Lean.Meta.Coe
+public import Lean.Meta.AppBuilder
+public import Lean.Meta.Coe
 
 /-!
 # Additions to `Lean.Meta.Basic`
@@ -16,7 +15,7 @@ import Lean.Meta.Coe
 Likely these already exist somewhere. Pointers welcome.
 -/
 
-public section
+@[expose] public section
 
 /--
 Restore the metavariable context after execution.

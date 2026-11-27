@@ -79,7 +79,6 @@ where the operations are already defined on the destination type `D`.
 The functor `F` must preserve all the data parts of the monoidal structure between the two
 categories.
 -/
-@[instance_reducible]
 def induced [MonoidalCategoryStruct D] (F : D ⥤ C) [F.Faithful]
     (fData : InducingFunctorData F) :
     MonoidalCategory.{v₂} D where
@@ -132,7 +131,7 @@ instance fromInducedMonoidal [MonoidalCategoryStruct D] (F : D ⥤ C) [F.Faithfu
 
 /-- Transport a monoidal structure along an equivalence of (plain) categories.
 -/
-@[simps -isSimp, instance_reducible]
+@[simps -isSimp]
 def transportStruct (e : C ≌ D) : MonoidalCategoryStruct.{v₂} D where
   tensorObj X Y := e.functor.obj (e.inverse.obj X ⊗ e.inverse.obj Y)
   whiskerLeft X _ _ f := e.functor.map (e.inverse.obj X ◁ e.inverse.map f)
@@ -151,23 +150,14 @@ def transportStruct (e : C ≌ D) : MonoidalCategoryStruct.{v₂} D where
     e.functor.mapIso ((whiskerLeftIso _ (e.unitIso.app _).symm) ≪≫ ρ_ (e.inverse.obj X)) ≪≫
       e.counitIso.app _
 
-#adaptation_note /-- Prior to https://github.com/leanprover/lean4/pull/12244
-the fields `whiskerLeft_eq` and following were all filled by the `cat_disch` auto_param. -/
 attribute [local simp] transportStruct in
 /-- Transport a monoidal structure along an equivalence of (plain) categories.
 -/
-@[instance_reducible]
 def transport (e : C ≌ D) : MonoidalCategory.{v₂} D :=
   letI : MonoidalCategoryStruct.{v₂} D := transportStruct e
   induced e.inverse
     { μIso := fun _ _ => e.unitIso.app _
-      εIso := e.unitIso.app _
-      whiskerLeft_eq := by simp +zetaDelta +instances
-      whiskerRight_eq := by simp +zetaDelta +instances
-      tensorHom_eq := by simp +zetaDelta +instances
-      associator_eq := by simp +zetaDelta +instances
-      leftUnitor_eq := by simp +zetaDelta +instances
-      rightUnitor_eq := by simp +zetaDelta +instances }
+      εIso := e.unitIso.app _ }
 
 /-- A type synonym for `D`, which will carry the transported monoidal structure. -/
 @[nolint unusedArguments]
@@ -194,7 +184,7 @@ equivalence `C ≌ Transported e`. -/
 abbrev equivalenceTransported : C ≌ Transported e := e
 
 instance : (equivalenceTransported e).inverse.Monoidal := by
-  dsimp +instances only [Transported.instMonoidalCategory]
+  dsimp only [Transported.instMonoidalCategory]
   infer_instance
 
 instance : (equivalenceTransported e).symm.functor.Monoidal :=

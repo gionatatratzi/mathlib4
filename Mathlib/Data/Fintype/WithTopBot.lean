@@ -8,22 +8,24 @@ module
 public import Mathlib.Data.Fintype.Option
 public import Mathlib.Order.TypeTags
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Fintype instances for `WithTop α` and `WithBot α`
 -/
 
-public section
+@[expose] public section
 
 variable {α : Type*}
 
-@[to_dual]
 instance [Fintype α] : Fintype (WithTop α) :=
-  inferInstanceAs <| Fintype (Option α)
+  instFintypeOption
 
-@[to_dual]
 instance [Finite α] : Finite (WithTop α) :=
+  have := Fintype.ofFinite α
+  Finite.of_fintype _
+
+instance [Fintype α] : Fintype (WithBot α) :=
+  instFintypeOption
+
+instance [Finite α] : Finite (WithBot α) :=
   have := Fintype.ofFinite α
   Finite.of_fintype _

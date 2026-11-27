@@ -11,7 +11,6 @@ public import Mathlib.Control.Bitraversable.Basic
 # Bitraversable Lemmas
 
 ## Main definitions
-
   * tfst - traverse on first functor argument
   * tsnd - traverse on second functor argument
 
@@ -31,9 +30,11 @@ with the applicatives `id` and `comp`
 ## Tags
 
 traversable bitraversable functor bifunctor applicative
+
+
 -/
 
-public section
+@[expose] public section
 
 
 universe u

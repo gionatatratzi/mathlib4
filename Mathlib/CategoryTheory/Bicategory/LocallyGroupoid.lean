@@ -5,8 +5,8 @@ Authors: Robin Carlier
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import Mathlib.CategoryTheory.Core
+public import Mathlib.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 
 /-!
 # (2,1)-categories
@@ -23,13 +23,15 @@ through the inclusion from `Pith B` to `B` (see
 `CategoryTheory.Bicategory.Pith.pseudofunctorToPith`).
 
 ## References
-
 - [Kerodon, section 1.2.2](https://kerodon.net/tag/02GD).
+
 -/
 
 @[expose] public section
 
 namespace CategoryTheory.Bicategory
+
+open Bicategory
 
 universe w₁ w₂ v₁ v₂ u₁ u₂
 
@@ -131,8 +133,6 @@ section
 
 variable {B} {B' : Type u₂} [Bicategory.{w₂, v₂} B'] [IsLocallyGroupoid B'] (F : Pseudofunctor B' B)
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- The hom direction of the (strong) natural isomorphism of pseudofunctors
 between `(pseudofunctorToPith F).comp (inclusion B)` and `F`. -/
 noncomputable def pseudofunctorToPithCompInclusionStrongIsoHom :
@@ -140,8 +140,6 @@ noncomputable def pseudofunctorToPithCompInclusionStrongIsoHom :
   app b' := 𝟙 _
   naturality f := (ρ_ _) ≪≫ (λ_ _).symm
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- The inv direction of the (strong) natural isomorphism of pseudofunctors
 between `(pseudofunctorToPith F).comp (inclusion B)` and `F`. -/
 noncomputable def pseudofunctorToPithCompInclusionStrongIsoInv :
@@ -158,7 +156,7 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
 /-- If `B` is a (2,1)-category, then every lax functor `F` from a bicategory to `B` defines a
 `CategoryTheory.LaxFunctor.PseudoCore` structure on `F` that can be used to promote `F` to a
 pseudofunctor using `CategoryTheory.Pseudofunctor.mkOfLax`. -/
-@[simps! mapIdIso_hom mapCompIso_hom]
+@[simps!]
 noncomputable def Pseudofunctor.ofLaxFunctorToLocallyGroupoid
     {B' : Type u₂} [Bicategory.{w₂, v₂} B'] [IsLocallyGroupoid B] (F : LaxFunctor B' B) :
     F.PseudoCore where
@@ -168,7 +166,7 @@ noncomputable def Pseudofunctor.ofLaxFunctorToLocallyGroupoid
 /-- If `B` is a (2,1)-category, then every oplax functor `F` from a bicategory to `B` defines
 a `CategoryTheory.OplaxFunctor.PseudoCore` structure on `F` that can be used to promote `F`
 to a pseudofunctor using `CategoryTheory.Pseudofunctor.mkOfOplax`. -/
-@[simps! mapIdIso_inv mapCompIso_inv]
+@[simps!]
 noncomputable def Pseudofunctor.ofOplaxFunctorToLocallyGroupoid
     {B' : Type u₂} [Bicategory.{w₂, v₂} B'] [IsLocallyGroupoid B] (F : OplaxFunctor B' B) :
     F.PseudoCore where

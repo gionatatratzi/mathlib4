@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Init
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Typeclasses for commuting heterogeneous operations
 
@@ -24,7 +21,7 @@ They express the property that permuting arguments of type `α` does not change 
 * `RightCommutative`: for `op : β → α → β`, `op (op b a₁) a₂ = op (op b a₂) a₁`.
 -/
 
-public section
+@[expose] public section
 
 universe u v
 

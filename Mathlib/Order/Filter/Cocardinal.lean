@@ -5,8 +5,11 @@ Authors: Josha Dekker
 -/
 module
 
-public import Mathlib.Order.Filter.CardinalInter
 public import Mathlib.Order.Filter.Cofinite
+public import Mathlib.Order.Filter.CountableInter
+public import Mathlib.Order.Filter.CardinalInter
+public import Mathlib.SetTheory.Cardinal.Arithmetic
+public import Mathlib.SetTheory.Cardinal.Cofinality
 
 /-!
 # The cocardinal filter
@@ -14,6 +17,7 @@ public import Mathlib.Order.Filter.Cofinite
 In this file we define `Filter.cocardinal hc`: the filter of sets with cardinality less than
   a regular cardinal `c` that satisfies `Cardinal.aleph0 < c`.
   Such filters are `CardinalInterFilter` with cardinality `c`.
+
 -/
 
 @[expose] public section
@@ -31,8 +35,7 @@ of `c` sets of `c` elements to have `c` elements, we need that `c` is a regular 
 def cocardinal (hreg : c.IsRegular) : Filter α := by
   apply ofCardinalUnion {s | Cardinal.mk s < c} (natCast_lt_aleph0.trans_le hreg.aleph0_le)
   · refine fun s hS hSc ↦ lt_of_le_of_lt (mk_sUnion_le _) <| mul_lt_of_lt hreg.aleph0_le hS ?_
-    apply iSup_lt_of_lt_cof_ord _ fun i ↦ hSc i.val i.property
-    rwa [hreg.cof_ord]
+    exact iSup_lt_of_isRegular hreg hS fun i ↦ hSc i i.property
   · exact fun _ hSc _ ht ↦ lt_of_le_of_lt (mk_le_mk_of_subset ht) hSc
 
 @[simp]
@@ -45,17 +48,17 @@ theorem mem_cocardinal {s : Set α} :
 
 instance instCardinalInterFilter_cocardinal : CardinalInterFilter (cocardinal (α := α) hreg) c where
   cardinal_sInter_mem S hS hSs := by
-    grw [mem_cocardinal, Set.compl_sInter, mk_sUnion_le]
-    apply mul_lt_of_lt hreg.aleph0_le (mk_image_le.trans_lt hS) (iSup_lt_of_lt_cof_ord ..)
-    · rw [hreg.cof_ord]
-      exact mk_image_le.trans_lt hS
-    · aesop
+    rw [mem_cocardinal, Set.compl_sInter]
+    apply lt_of_le_of_lt (mk_sUnion_le _)
+    apply mul_lt_of_lt hreg.aleph0_le (lt_of_le_of_lt mk_image_le hS)
+    apply iSup_lt_of_isRegular hreg <| lt_of_le_of_lt mk_image_le hS
+    aesop
 
 @[simp]
 theorem eventually_cocardinal {p : α → Prop} :
     (∀ᶠ x in cocardinal α hreg, p x) ↔ #{ x | ¬p x } < c := Iff.rfl
 
-theorem hasBasis_cocardinal : HasBasis (cocardinal α hreg) (fun s : Set α ↦ #s < c) compl :=
+theorem hasBasis_cocardinal : HasBasis (cocardinal α hreg) {s : Set α | #s < c} compl :=
   ⟨fun s =>
     ⟨fun h => ⟨sᶜ, h, (compl_compl s).subset⟩, fun ⟨_t, htf, hts⟩ => by
       have : #↑sᶜ < c := by
@@ -66,7 +69,7 @@ theorem hasBasis_cocardinal : HasBasis (cocardinal α hreg) (fun s : Set α ↦ 
 
 theorem frequently_cocardinal {p : α → Prop} :
     (∃ᶠ x in cocardinal α hreg, p x) ↔ c ≤ #{ x | p x } := by
-  simp only [Filter.Frequently, eventually_cocardinal, not_not, coe_ofPred, not_lt]
+  simp only [Filter.Frequently, eventually_cocardinal, not_not, coe_setOf, not_lt]
 
 lemma frequently_cocardinal_mem {s : Set α} :
     (∃ᶠ x in cocardinal α hreg, x ∈ s) ↔ c ≤ #s := frequently_cocardinal
@@ -96,9 +99,10 @@ theorem eventually_cocardinal_ne (x : α) : ∀ᶠ a in cocardinal α hreg, a �
   simpa [Set.finite_singleton x] using hreg.nat_lt 1
 
 /-- The filter defined by all sets that have countable complements. -/
-noncomputable abbrev cocountable : Filter α := cocardinal α Cardinal.isRegular_aleph_one
+abbrev cocountable : Filter α := cocardinal α Cardinal.isRegular_aleph_one
 
-theorem mem_cocountable {s : Set α} : s ∈ cocountable ↔ (sᶜ : Set α).Countable := by
-  rw [← Cardinal.le_aleph0_iff_set_countable, mem_cocardinal, lt_aleph_one_iff]
+theorem mem_cocountable {s : Set α} :
+    s ∈ cocountable ↔ (sᶜ : Set α).Countable := by
+  rw [Cardinal.countable_iff_lt_aleph_one, mem_cocardinal]
 
 end Filter

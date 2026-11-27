@@ -5,16 +5,18 @@ Authors: Dagur Asgeirsson
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.CurryingThree
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import Mathlib.CategoryTheory.Functor.CurryingThree
 
 /-!
+
 # Constructing braided categories from natural transformations between multifunctors
 
 This file provides an alternative constructor for braided categories, given a braiding
 `β : -₁ ⊗ -₂ ≅ -₂ ⊗ -₁` as a natural isomorphism between bifunctors. The hexagon identities are
 phrased as equalities of natural transformations between trifunctors
 `(-₁ ⊗ -₂) ⊗ -₃ ⟶ -₂ ⊗ (-₃ ⊗ -₁)` and `-₁ ⊗ (-₂ ⊗ -₃) ⟶ (-₃ ⊗ -₁) ⊗ -₂`.
+
 -/
 
 @[expose] public section
@@ -23,7 +25,7 @@ namespace CategoryTheory
 
 variable {C : Type*} [Category* C] [MonoidalCategory C]
 
-open MonoidalCategory CategoryTheory.Functor
+open MonoidalCategory Functor
 
 namespace BraidedCategory
 
@@ -93,6 +95,7 @@ example : (bifunctorComp₁₂ (curriedTensor C) (curriedTensor C)) =
 namespace Forward
 
 /-!
+
 ### The forward hexagon identity
 
 Given a braiding in the form of a natural isomorphism of bifunctors
@@ -120,31 +123,23 @@ firstMap₂ |            |secondMap₂            |             |
 def firstMap₂ (β : curriedTensor C ≅ (curriedTensor C).flip) : functor₁₂₃' C ⟶ functor₂₃₁ C :=
   (bifunctorComp₂₃Functor.map β.hom).app _
 
-set_option backward.defeqAttrib.useBackward true in
 variable (C) in
 /-- The bottom left map in the forward hexagon identity. -/
 @[simps!]
 def firstMap₃ : functor₂₃₁ C ⟶ functor₂₃₁' C where
   app _ := { app _ := { app _ := (α_ _ _ _).hom } }
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The top right map in the forward hexagon identity. -/
 @[simps!]
 def secondMap₁ (β : curriedTensor C ≅ (curriedTensor C).flip) : functor₁₂₃ C ⟶ functor₂₁₃ C :=
   (bifunctorComp₁₂Functor.map β.hom).app _
 
-set_option backward.defeqAttrib.useBackward true in
 variable (C) in
 /-- The middle right map in the forward hexagon identity. -/
 @[simps!]
 def secondMap₂ : functor₂₁₃ C ⟶ functor₂₁₃' C where
   app _ := { app _ := { app _ := (α_ _ _ _).hom } }
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The bottom right map in the forward hexagon identity. -/
 @[simps!]
 def secondMap₃ (β : curriedTensor C ≅ (curriedTensor C).flip) : functor₂₁₃' C ⟶ functor₂₃₁' C :=
@@ -156,6 +151,7 @@ end Forward
 namespace Reverse
 
 /-!
+
 ### The reverse hexagon identity
 
 Given a braiding in the form of a natural isomorphism of bifunctors
@@ -178,9 +174,6 @@ firstMap₂ |            |secondMap₂            |             |
 ```
 -/
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The middle left map in the reverse hexagon identity. -/
 @[simps!]
 def firstMap₂ (β : curriedTensor C ≅ (curriedTensor C).flip) : functor₁₂₃ C ⟶ functor₃₁₂' C :=
@@ -193,24 +186,17 @@ variable (C) in
 def firstMap₃ : functor₃₁₂' C ⟶ functor₃₁₂ C :=
   flip₂₃Functor.map ((flipFunctor _ _ _).map (curriedAssociatorNatIso C).inv)
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The top right map in the reverse hexagon identity. -/
 @[simps!]
 def secondMap₁ (β : curriedTensor C ≅ (curriedTensor C).flip) : functor₁₂₃' C ⟶ functor₁₃₂' C :=
   (bifunctorComp₂₃Functor.obj _).map β.hom
 
-set_option backward.defeqAttrib.useBackward true in
 variable (C) in
 /-- The middle right map in the reverse hexagon identity. -/
 @[simps!]
 def secondMap₂ : functor₁₃₂' C ⟶ functor₁₃₂ C where
   app _ := { app _ := { app _ := (α_ _ _ _).inv } }
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The bottom right map in the reverse hexagon identity. -/
 @[simps!]
 def secondMap₃ (β : curriedTensor C ≅ (curriedTensor C).flip) : functor₁₃₂ C ⟶ functor₃₁₂ C :=
@@ -235,15 +221,14 @@ Given a braiding `β : curriedTensor C ≅ (curriedTensor C).flip` as a natural 
 bifunctors, and the two equalities `hexagon_forward` and `hexagon_reverse` of natural
 transformations between trifunctors, we obtain a braided category structure.
 -/
-@[instance_reducible]
 def ofBifunctor : BraidedCategory C where
   braiding X Y := (β.app X).app Y
   braiding_naturality_right _ _ _ _ := (β.app _).hom.naturality _
-  braiding_naturality_left _ _ := congr($(β.hom.naturality _).app _)
+  braiding_naturality_left _ _ := NatTrans.congr_app (β.hom.naturality _) _
   hexagon_forward X Y Z :=
-    congr((($(hexagon_forward).app X).app Y).app Z)
+    NatTrans.congr_app (NatTrans.congr_app (NatTrans.congr_app hexagon_forward X) Y) Z
   hexagon_reverse X Y Z :=
-    congr((($(hexagon_reverse).app X).app Y).app Z)
+    (NatTrans.congr_app (NatTrans.congr_app (NatTrans.congr_app hexagon_reverse X) Y) Z)
 
 end BraidedCategory
 
@@ -253,11 +238,10 @@ open BraidedCategory
 Alternative constructor for symmetric categories, where the symmetry of the braiding is phrased
 as an equality of natural transformation of bifunctors.
 -/
-@[instance_reducible]
 def SymmetricCategory.ofCurried [BraidedCategory C]
     (h : (curriedBraidingNatIso C).hom ≫ (flipFunctor _ _ _).map (curriedBraidingNatIso C).hom =
       𝟙 _) :
     SymmetricCategory C where
-  symmetry X Y := congr(($(h).app X).app Y)
+  symmetry X Y := NatTrans.congr_app (NatTrans.congr_app h X) Y
 
 end CategoryTheory

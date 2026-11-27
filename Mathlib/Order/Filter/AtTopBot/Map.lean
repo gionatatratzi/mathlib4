@@ -6,13 +6,9 @@ Authors: Johannes Hölzl, Jeremy Avigad, Yury Kudryashov, Patrick Massot
 module
 
 public import Mathlib.Order.Filter.AtTopBot.Defs
-
-import Mathlib.Order.Filter.Map
-import Mathlib.Order.Filter.Tendsto
-import Mathlib.Order.Interval.Set.OrderIso
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Filter.Map
+public import Mathlib.Order.Filter.Tendsto
+public import Mathlib.Order.Interval.Set.OrderIso
 
 /-!
 # Map and comap of `Filter.atTop` and `Filter.atBot`
@@ -22,7 +18,7 @@ public section
 
 assert_not_exists Finset
 
-variable {α β γ : Type*}
+variable {ι ι' α β γ : Type*}
 
 open Set
 
@@ -32,21 +28,36 @@ open Filter
 
 variable [Preorder α] [Preorder β]
 
-@[to_dual (attr := simp)]
+@[simp]
 theorem comap_atTop (e : α ≃o β) : comap e atTop = atTop := by
   simp [atTop, ← e.surjective.iInf_comp]
 
-@[to_dual (attr := simp)]
+@[simp]
+theorem comap_atBot (e : α ≃o β) : comap e atBot = atBot :=
+  e.dual.comap_atTop
+
+@[simp]
 theorem map_atTop (e : α ≃o β) : map (e : α → β) atTop = atTop := by
   rw [← e.comap_atTop, map_comap_of_surjective e.surjective]
 
-@[to_dual]
+@[simp]
+theorem map_atBot (e : α ≃o β) : map (e : α → β) atBot = atBot :=
+  e.dual.map_atTop
+
 theorem tendsto_atTop (e : α ≃o β) : Tendsto e atTop atTop :=
   e.map_atTop.le
 
-@[to_dual (attr := simp)]
+theorem tendsto_atBot (e : α ≃o β) : Tendsto e atBot atBot :=
+  e.map_atBot.le
+
+@[simp]
 theorem tendsto_atTop_iff {l : Filter γ} {f : γ → α} (e : α ≃o β) :
     Tendsto (fun x => e (f x)) l atTop ↔ Tendsto f l atTop := by
   rw [← e.comap_atTop, tendsto_comap_iff, Function.comp_def]
+
+@[simp]
+theorem tendsto_atBot_iff {l : Filter γ} {f : γ → α} (e : α ≃o β) :
+    Tendsto (fun x => e (f x)) l atBot ↔ Tendsto f l atBot :=
+  e.dual.tendsto_atTop_iff
 
 end OrderIso

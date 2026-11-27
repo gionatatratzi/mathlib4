@@ -28,9 +28,9 @@ public section
 
 assert_not_exists IsOrderedRing
 
-variable {K : Type*}
+variable {R K : Type*}
 
-open Finset
+open Finset MulOpposite
 
 section DivisionRing
 variable [DivisionRing K] {x y : K}

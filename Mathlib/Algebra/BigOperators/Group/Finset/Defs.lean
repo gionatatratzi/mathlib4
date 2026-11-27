@@ -5,11 +5,12 @@ Authors: Johannes Hölzl
 -/
 module
 
-public meta import Mathlib.Tactic.ToDual
 public import Mathlib.Algebra.Group.Equiv.Opposite
 public import Mathlib.Algebra.Group.TypeTags.Basic
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
 public import Mathlib.Data.Fintype.Sets
 public import Mathlib.Data.Multiset.Bind
+public meta import Mathlib.Tactic.ToDual
 
 /-!
 # Big operators
@@ -34,11 +35,12 @@ Let `s` be a `Finset ι`, and `f : ι → β` a function.
 * `∑ (x ∈ s) (y ∈ t), f x y` is notation for `Finset.sum (s ×ˢ t) (fun ⟨x, y⟩ ↦ f x y)`.
 * Other supported binders: `x < n`, `x > n`, `x ≤ n`, `x ≥ n`, `x ≠ n`, `x ∉ s`, `x + y = n`
 
-## Implementation notes
+## Implementation Notes
 
 The first arguments in all definitions and lemmas is the codomain of the function of the big
 operator. This is necessary for the heuristic in `@[to_additive]`.
 See the documentation of `to_additive.attr` for more information.
+
 -/
 
 @[expose] public section
@@ -64,7 +66,7 @@ of the finite set `s`.
 When the index type is a `Fintype`, the notation `∑ x, f x`, is a shorthand for
 `∑ x ∈ Finset.univ, f x`. -/]
 protected def prod [CommMonoid M] (s : Finset ι) (f : ι → M) : M :=
-  (s.val.map f).prod
+  (s.1.map f).prod
 
 @[to_additive (attr := simp)]
 theorem prod_mk [CommMonoid M] (s : Multiset ι) (hs : s.Nodup) (f : ι → M) :
@@ -72,7 +74,7 @@ theorem prod_mk [CommMonoid M] (s : Multiset ι) (hs : s.Nodup) (f : ι → M) :
   rfl
 
 @[to_additive (attr := simp)]
-theorem prod_val [CommMonoid M] (s : Finset M) : s.val.prod = s.prod id := by
+theorem prod_val [CommMonoid M] (s : Finset M) : s.1.prod = s.prod id := by
   rw [Finset.prod, Multiset.map_id]
 
 end Finset
@@ -161,9 +163,6 @@ meta def bigOpBindersProd (processed : Array (Term × Term)) : MacroM Term := do
     processed.foldrM (fun s p => `(SProd.sprod $(s.2) $p)) processed.back.2
       (start := processed.size - 1)
 
-/-- A `with`-clause in a big operator. Example usage: `∑ i < 100 with Even i, f i`. -/
-syntax BigOpWith := " with " atomic(binderIdent " : ")? term
-
 /--
 - `∑ x, f x` is notation for `Finset.sum Finset.univ f`. It is the sum of `f x`,
   where `x` ranges over the finite domain of `f`.
@@ -176,7 +175,8 @@ syntax BigOpWith := " with " atomic(binderIdent " : ")? term
 These support destructuring, for example `∑ ⟨x, y⟩ ∈ s ×ˢ t, f x y`.
 
 Notation: `"∑" bigOpBinders* (" with" (ident ":")? term)? "," term` -/
-syntax (name := bigsum) "∑ " bigOpBinders BigOpWith ? ", " term:67 : term
+syntax (name := bigsum)
+  "∑ " bigOpBinders (" with " atomic(binderIdent " : ")? term)? ", " term:67 : term
 
 /--
 - `∏ x, f x` is notation for `Finset.prod Finset.univ f`. It is the product of `f x`,
@@ -191,7 +191,8 @@ syntax (name := bigsum) "∑ " bigOpBinders BigOpWith ? ", " term:67 : term
 These support destructuring, for example `∏ ⟨x, y⟩ ∈ s ×ˢ t, f x y`.
 
 Notation: `"∏" bigOpBinders* ("with" (ident ":")? term)? "," term` -/
-syntax (name := bigprod) "∏ " bigOpBinders BigOpWith ? ", " term:67 : term
+syntax (name := bigprod)
+  "∏ " bigOpBinders (" with " atomic(binderIdent " : ")? term)? ", " term:67 : term
 
 macro_rules (kind := bigsum)
   | `(∑ $bs:bigOpBinders $[with $[$hx??:binderIdent :]? $p?:term]?, $v) => do
@@ -225,51 +226,23 @@ open scoped Batteries.ExtendedBinder
 /-- The possibilities we distinguish to delaborate the finset indexing a big operator:
 * `finset s` corresponds to `∑ x ∈ s, f x`
 * `univ` corresponds to `∑ x, f x`
-* `Iio n`/`Iic n`/`Ioi n`/`Ici n` corresponds to the intervals that are elaborated by sums.
+* `filter s p` corresponds to `∑ x ∈ s with p x, f x`
+* `filterUniv p` corresponds to `∑ x with p x, f x`
 -/
 private inductive FinsetResult where
   | finset (s : Term)
   | univ
-  | Iio (n : Term)
-  | Iic (n : Term)
-  | Ioi (n : Term)
-  | Ici (n : Term)
+  | filter (s : Term) (p : Term)
+  | filterUniv (p : Term)
 
-/-- The possibilities we distinguish to delaborate the finset indexing a big operator, including
-filters.
-* `{finset := s, filter = none}` represents `∑ x ∈ s, f x`;
-* `{finset := s, filter = some p}` represents `∑ x ∈ s with p, f x`.
--/
-private structure FinsetFilterResult where
-  finset : FinsetResult
-  filter : Option Term
-
-/-- Delaborates a finset indexing a big operator. -/
-private meta def delabFinsetResult : DelabM FinsetResult := do
+/-- Delaborates a finset indexing a big operator. In case it is a `Finset.filter`, `i` is used for
+the binder name. -/
+private meta def delabFinsetArg (i : Ident) : DelabM FinsetResult := do
   let s ← getExpr
   if s.isAppOfArity ``Finset.univ 2 then
     return .univ
-  else if s.isAppOfArity `Finset.Iio 4 then
-    let ss ← withNaryArg 3 delab
-    return .Iio ss
-  else if s.isAppOfArity `Finset.Iic 4 then
-    let ss ← withNaryArg 3 delab
-    return .Iic ss
-  else if s.isAppOfArity `Finset.Ioi 4 then
-    let ss ← withNaryArg 3 delab
-    return .Ioi ss
-  else if s.isAppOfArity `Finset.Ici 4 then
-    let ss ← withNaryArg 3 delab
-    return .Ici ss
-  else
-    let ss ← delab
-    return .finset ss
-
-/-- Delaborates a finset indexing a big operator. In case the finset involves a filter,
-`i` is used for the binder name. -/
-private meta def delabFinsetArg (i : Ident) : DelabM FinsetFilterResult := do
-  let s ← getExpr
-  if s.isAppOfArity ``Finset.filter 4 then
+  else if s.isAppOfArity ``Finset.filter 4 then
+    let #[_, _, _, t] := s.getAppArgs | failure
     let p ←
       withNaryArg 1 do
         if (← getExpr).isLambda then
@@ -277,11 +250,14 @@ private meta def delabFinsetArg (i : Ident) : DelabM FinsetFilterResult := do
         else
           let p ← delab
           return (← `($p $i))
-    let r ← withNaryArg 3 delabFinsetResult
-    return ⟨r, some p⟩
+    if t.isAppOfArity ``Finset.univ 2 then
+      return .filterUniv p
+    else
+      let ss ← withNaryArg 3 delab
+      return .filter ss p
   else
-    let r ← delabFinsetResult
-    return ⟨r, none⟩
+    let ss ← delab
+    return .finset ss
 
 /-- Delaborator for `Finset.prod`. The `pp.funBinderTypes` option controls whether
 to show the domain type when the product is over `Finset.univ`. -/
@@ -291,25 +267,28 @@ to show the domain type when the product is over `Finset.univ`. -/
   guard f.isLambda
   let ppDomain ← withAppArg <| getPPOption getPPFunBinderTypes
   let (i, body) ← withAppArg <| withBindingBodyUnusedName fun i => do
-    return ((⟨i⟩ : Ident), ← delab)
-  let ⟨res, p⟩ ← withNaryArg 3 <| delabFinsetArg i
-  let withClause? : Option (TSyntax `BigOperators.BigOpWith) ← (match p with
-    | .some pp => return some (← `(BigOpWith|with $pp:term))
-    | .none => return none)
+    return (⟨i⟩, ← delab)
+  let res ← withNaryArg 3 <| delabFinsetArg i
   match res with
-  | .finset ss => `(∏ $i:ident ∈ $ss $[$withClause?]?, $body)
+  | .finset ss => `(∏ $i:ident ∈ $ss, $body)
   | .univ =>
+    let binder ←
+      if ppDomain then
+        let ty ← withNaryArg 0 delab
+        `(bigOpBinder| $i:ident : $ty)
+      else
+        `(bigOpBinder| $i:ident)
+    `(∏ $binder:bigOpBinder, $body)
+  | .filter ss p =>
+    `(∏ $i:ident ∈ $ss with $p, $body)
+  | .filterUniv p =>
     let binder ←
     if ppDomain then
       let ty ← withNaryArg 0 delab
       `(bigOpBinder| $i:ident : $ty)
     else
       `(bigOpBinder| $i:ident)
-    `(∏ $binder:bigOpBinder $[$withClause?]?, $body)
-  | .Iio ss => `(∏ $i:ident < $ss $[$withClause?]?, $body)
-  | .Iic ss => `(∏ $i:ident ≤ $ss $[$withClause?]?, $body)
-  | .Ioi ss => `(∏ $i:ident > $ss $[$withClause?]?, $body)
-  | .Ici ss => `(∏ $i:ident ≥ $ss $[$withClause?]?, $body)
+    `(∏ $binder:bigOpBinder with $p, $body)
 
 /-- Delaborator for `Finset.sum`. The `pp.funBinderTypes` option controls whether
 to show the domain type when the sum is over `Finset.univ`. -/
@@ -320,12 +299,9 @@ to show the domain type when the sum is over `Finset.univ`. -/
   let ppDomain ← withAppArg <| getPPOption getPPFunBinderTypes
   let (i, body) ← withAppArg <| withBindingBodyUnusedName fun i => do
     return ((⟨i⟩ : Ident), ← delab)
-  let ⟨res, p⟩ ← withNaryArg 3 <| delabFinsetArg i
-  let withClause? : Option (TSyntax `BigOperators.BigOpWith) ← (match p with
-    | .some pp => return some (← `(BigOpWith|with $pp:term))
-    | .none => return none)
+  let res ← withNaryArg 3 <| delabFinsetArg i
   match res with
-  | .finset ss => `(∑ $i:ident ∈ $ss $[$withClause?]?, $body)
+  | .finset ss => `(∑ $i:ident ∈ $ss, $body)
   | .univ =>
     let binder ←
     if ppDomain then
@@ -333,25 +309,31 @@ to show the domain type when the sum is over `Finset.univ`. -/
       `(bigOpBinder| $i:ident : $ty)
     else
       `(bigOpBinder| $i:ident)
-    `(∑ $binder:bigOpBinder $[$withClause?]?, $body)
-  | .Iio ss => `(∑ $i:ident < $ss $[$withClause?]?, $body)
-  | .Iic ss => `(∑ $i:ident ≤ $ss $[$withClause?]?, $body)
-  | .Ioi ss => `(∑ $i:ident > $ss $[$withClause?]?, $body)
-  | .Ici ss => `(∑ $i:ident ≥ $ss $[$withClause?]?, $body)
+    `(∑ $binder:bigOpBinder, $body)
+  | .filter ss p =>
+    `(∑ $i:ident ∈ $ss with $p, $body)
+  | .filterUniv p =>
+    let binder ←
+    if ppDomain then
+      let ty ← withNaryArg 0 delab
+      `(bigOpBinder| $i:ident : $ty)
+    else
+      `(bigOpBinder| $i:ident)
+    `(∑ $binder:bigOpBinder with $p, $body)
 
 end BigOperators
 
 namespace Finset
 
-variable {s : Finset ι} {a : ι} {f : ι → M}
+variable {s s₁ s₂ : Finset ι} {a : ι} {f g : ι → M}
 
 @[to_additive]
 theorem prod_eq_multiset_prod [CommMonoid M] (s : Finset ι) (f : ι → M) :
-    ∏ x ∈ s, f x = (s.val.map f).prod :=
+    ∏ x ∈ s, f x = (s.1.map f).prod :=
   rfl
 
 @[to_additive (attr := simp)]
-lemma prod_map_val [CommMonoid M] (s : Finset ι) (f : ι → M) : (s.val.map f).prod = ∏ a ∈ s, f a :=
+lemma prod_map_val [CommMonoid M] (s : Finset ι) (f : ι → M) : (s.1.map f).prod = ∏ a ∈ s, f a :=
   rfl
 
 @[simp]
@@ -365,7 +347,7 @@ theorem map_prod [CommMonoid M] [CommMonoid N] {G : Type*} [FunLike G M N] [Mono
     (g : G) (f : ι → M) (s : Finset ι) : g (∏ x ∈ s, f x) = ∏ x ∈ s, g (f x) := by
   simp only [Finset.prod_eq_multiset_prod, map_multiset_prod, Multiset.map_map]; rfl
 
-variable {s : Finset ι} {a : ι} {f g : ι → M}
+variable {s s₁ s₂ : Finset ι} {a : ι} {f g : ι → M}
 
 namespace Finset
 
@@ -411,7 +393,7 @@ theorem prod_map_toList (s : Finset ι) (f : ι → M) : (s.toList.map f).prod =
 @[to_additive (attr := simp, grind =)]
 theorem prod_toList {M : Type*} [CommMonoid M] (s : Finset M) :
     s.toList.prod = ∏ x ∈ s, x := by
-  simpa using! s.prod_map_toList id
+  simpa using s.prod_map_toList id
 
 end ToList
 
@@ -424,7 +406,7 @@ theorem _root_.Equiv.Perm.prod_comp (σ : Equiv.Perm ι) (s : Finset ι) (f : ι
 @[to_additive]
 theorem _root_.Equiv.Perm.prod_comp' (σ : Equiv.Perm ι) (s : Finset ι) (f : ι → ι → M)
     (hs : { a | σ a ≠ a } ⊆ s) : (∏ x ∈ s, f (σ x) x) = ∏ x ∈ s, f x (σ.symm x) := by
-  convert! σ.prod_comp s (fun x => f x (σ.symm x)) hs
+  convert σ.prod_comp s (fun x => f x (σ.symm x)) hs
   rw [Equiv.symm_apply_apply]
 
 end CommMonoid
@@ -458,8 +440,7 @@ theorem prod_bij (i : ∀ a ∈ s, κ) (hi : ∀ a ha, i a ha ∈ t)
     (i_inj : ∀ a₁ ha₁ a₂ ha₂, i a₁ ha₁ = i a₂ ha₂ → a₁ = a₂)
     (i_surj : ∀ b ∈ t, ∃ a ha, i a ha = b) (h : ∀ a ha, f a = g (i a ha)) :
     ∏ x ∈ s, f x = ∏ x ∈ t, g x :=
-  congr(Multiset.prod
-    $(Multiset.map_eq_map_of_bij_of_nodup f g s.nodup t.nodup i hi i_inj i_surj h))
+  congr_arg Multiset.prod (Multiset.map_eq_map_of_bij_of_nodup f g s.2 t.2 i hi i_inj i_surj h)
 
 /-- Reorder a product.
 
@@ -500,7 +481,7 @@ being allowed to use membership of the domain of the sum. -/]
 lemma prod_nbij (i : ι → κ) (hi : ∀ a ∈ s, i a ∈ t) (i_inj : (s : Set ι).InjOn i)
     (i_surj : (s : Set ι).SurjOn i t) (h : ∀ a ∈ s, f a = g (i a)) :
     ∏ x ∈ s, f x = ∏ x ∈ t, g x :=
-  prod_bij (fun a _ ↦ i a) hi i_inj (by simpa using! i_surj) h
+  prod_bij (fun a _ ↦ i a) hi i_inj (by simpa using i_surj) h
 
 /-- Reorder a product.
 
@@ -628,7 +609,7 @@ the property is additive and holds on summands. -/]
 theorem prod_induction_nonempty {M : Type*} [CommMonoid M] (f : ι → M) (p : M → Prop)
     (hom : ∀ a b, p a → p b → p (a * b)) (nonempty : s.Nonempty) (base : ∀ x ∈ s, p <| f x) :
     p <| ∏ x ∈ s, f x :=
-  Multiset.prod_induction_nonempty p hom (by simp [nonempty])
+  Multiset.prod_induction_nonempty p hom (by simp [nonempty_iff_ne_empty.mp nonempty])
     (Multiset.forall_mem_map_iff.mpr base)
 
 @[to_additive]
@@ -721,7 +702,7 @@ lemma prod_bijective (e : ι → κ) (he : e.Bijective) (f : ι → M) (g : κ �
     (h : ∀ x, f x = g (e x)) : ∏ x, f x = ∏ x, g x :=
   prod_equiv (.ofBijective e he) (by simp) (by simp [h])
 
-@[to_additive] alias _root_.Function.Bijective.finsetProd := prod_bijective
+@[to_additive] alias _root_.Function.Bijective.finset_prod := prod_bijective
 
 /-- `Fintype.prod_equiv` is a specialization of `Finset.prod_bij` that
 automatically fills in most arguments.
@@ -793,14 +774,14 @@ theorem disjoint_sum_right {a : Multiset α} {i : Multiset (Multiset α)} :
     Disjoint a i.sum ↔ ∀ b ∈ i, Disjoint a b := by
   simpa only [disjoint_comm (a := a)] using disjoint_sum_left
 
-theorem disjoint_finsetSum_left {i : Finset ι} {f : ι → Multiset α} {a : Multiset α} :
+theorem disjoint_finset_sum_left {i : Finset ι} {f : ι → Multiset α} {a : Multiset α} :
     Disjoint (i.sum f) a ↔ ∀ b ∈ i, Disjoint (f b) a := by
-  convert! @disjoint_sum_left _ a (map f i.val)
+  convert @disjoint_sum_left _ a (map f i.val)
   simp
 
-theorem disjoint_finsetSum_right {i : Finset ι} {f : ι → Multiset α}
+theorem disjoint_finset_sum_right {i : Finset ι} {f : ι → Multiset α}
     {a : Multiset α} : Disjoint a (i.sum f) ↔ ∀ b ∈ i, Disjoint a (f b) := by
-  simpa only [disjoint_comm] using disjoint_finsetSum_left
+  simpa only [disjoint_comm] using disjoint_finset_sum_left
 
 variable [DecidableEq α]
 
@@ -832,11 +813,9 @@ section Monoid
 
 variable [Monoid M]
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem ofMul_list_prod (s : List M) : ofMul s.prod = (s.map ofMul).sum := by simp [ofMul]; rfl
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem toMul_list_sum (s : List (Additive M)) : s.sum.toMul = (s.map toMul).prod := by
   simp [toMul, ofMul]; rfl
@@ -847,11 +826,9 @@ section AddMonoid
 
 variable [AddMonoid M]
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem ofAdd_list_prod (s : List M) : ofAdd s.sum = (s.map ofAdd).prod := by simp [ofAdd]; rfl
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem toAdd_list_sum (s : List (Multiplicative M)) : s.prod.toAdd = (s.map toAdd).sum := by
   simp [toAdd, ofAdd]; rfl
@@ -862,12 +839,10 @@ section CommMonoid
 
 variable [CommMonoid M]
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem ofMul_multiset_prod (s : Multiset M) : ofMul s.prod = (s.map ofMul).sum := by
   simp [ofMul]; rfl
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem toMul_multiset_sum (s : Multiset (Additive M)) : s.sum.toMul = (s.map toMul).prod := by
   simp [toMul, ofMul]; rfl
@@ -887,12 +862,10 @@ section AddCommMonoid
 
 variable [AddCommMonoid M]
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem ofAdd_multiset_prod (s : Multiset M) : ofAdd s.sum = (s.map ofAdd).prod := by
   simp [ofAdd]; rfl
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem toAdd_multiset_sum (s : Multiset (Multiplicative M)) :
     s.prod.toAdd = (s.map toAdd).sum := by

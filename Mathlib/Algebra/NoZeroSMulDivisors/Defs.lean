@@ -6,9 +6,7 @@ Authors: Anne Baanen, Yury Kudryashov, Joseph Myers, Heather Macbeth, Kim Morris
 module
 
 public import Mathlib.Algebra.Module.Torsion.Free
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Tactic.Contrapose
 
 /-!
 # `NoZeroSMulDivisors`
@@ -22,7 +20,7 @@ Note that `NoZeroSMulDivisors` is deprecated in favor of `Module.IsTorsionFree`,
 mathematically correct generalisation to semimodules.
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists RelIso Multiset Set.indicator Pi.single_smul₀
 
@@ -67,18 +65,12 @@ theorem noZeroSMulDivisors_iff_right_eq_zero_of_smul [Zero R] [Zero M] [SMul R M
   simp_rw [noZeroSMulDivisors_iff, or_iff_not_imp_left]
   exact ⟨fun h r hr m eq ↦ h eq hr, fun h r m eq hr ↦ h r hr m eq⟩
 
-instance HasUniqueDiv.to_noZeroSMulDivisors_nat [AddMonoid M] [HasUniqueDiv M] :
+instance IsAddTorsionFree.to_noZeroSMulDivisors_nat [AddMonoid M] [IsAddTorsionFree M] :
     NoZeroSMulDivisors ℕ M where
   eq_zero_or_eq_zero_of_smul_eq_zero {n x} hx := by
     contrapose! hx; simpa using (nsmul_right_injective hx.1).ne hx.2
 
-@[deprecated (since := "2026-09-29")] alias IsAddTorsionFree.to_noZeroSMulDivisors_nat :=
-  HasUniqueDiv.to_noZeroSMulDivisors_nat
-
-instance HasUniqueDiv.to_noZeroSMulDivisors_int [AddGroup G] [HasUniqueDiv G] :
+instance IsAddTorsionFree.to_noZeroSMulDivisors_int [AddGroup G] [IsAddTorsionFree G] :
     NoZeroSMulDivisors ℤ G where
   eq_zero_or_eq_zero_of_smul_eq_zero {n x} hx := by
     contrapose! hx; simpa using (zsmul_right_injective hx.1).ne hx.2
-
-@[deprecated (since := "2026-09-29")] alias IsAddTorsionFree.to_noZeroSMulDivisors_int :=
-  HasUniqueDiv.to_noZeroSMulDivisors_int

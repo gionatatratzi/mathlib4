@@ -6,8 +6,8 @@ Authors: Ali Ramsey, Eric Wieser
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.Pi
-public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
 # Coalgebras
@@ -48,7 +48,9 @@ A representation of an element `a` of a coalgebra `A` is a finite sum of pure te
 that is equal to `comul a`.
 -/
 structure Coalgebra.Repr (R : Type u) {A : Type v}
-    [CommSemiring R] [AddCommMonoid A] [Module R A] [CoalgebraStruct R A] (a : A) (ι : Type*) where
+    [CommSemiring R] [AddCommMonoid A] [Module R A] [CoalgebraStruct R A] (a : A) where
+  /-- the indexing type of a representation of `comul a` -/
+  {ι : Type*}
   /-- the finite indexing set of a representation of `comul a` -/
   (index : Finset ι)
   /-- the first coordinate of a representation of `comul a` -/
@@ -61,7 +63,7 @@ structure Coalgebra.Repr (R : Type u) {A : Type v}
 /-- An arbitrarily chosen representation. -/
 noncomputable def Coalgebra.Repr.arbitrary (R : Type u) {A : Type v}
     [CommSemiring R] [AddCommMonoid A] [Module R A] [CoalgebraStruct R A] (a : A) :
-    Coalgebra.Repr R a (A × A) where
+    Coalgebra.Repr R a where
   left := Prod.fst
   right := Prod.snd
   index := TensorProduct.exists_finset (R := R) (CoalgebraStruct.comul a) |>.choose
@@ -86,17 +88,13 @@ class Coalgebra (R : Type u) (A : Type v)
   lTensor_counit_comp_comul : counit.lTensor A ∘ₗ comul = (TensorProduct.mk R _ _).flip 1
 
 namespace Coalgebra
-variable {R : Type u} {A : Type v} {ι : Type*} {κ Λ : ι → Type*}
+variable {R : Type u} {A : Type v}
 variable [CommSemiring R] [AddCommMonoid A] [Module R A] [Coalgebra R A] {a : A}
-
-/-- The indexing type of a representation of `comul a` -/
-@[nolint unusedArguments, deprecated "The indexing type is now unbundled" (since := "2026-05-31")]
-protected abbrev Repr.ι (_repr : Repr R a ι) : Type _ := ι
 
 @[simp]
 theorem coassoc_apply (a : A) :
     TensorProduct.assoc R A A A (comul.rTensor A (comul a)) = comul.lTensor A (comul a) :=
-  congr($coassoc a)
+  LinearMap.congr_fun coassoc a
 
 @[simp]
 theorem coassoc_symm_apply (a : A) :
@@ -111,25 +109,25 @@ theorem coassoc_symm :
 
 @[simp]
 theorem rTensor_counit_comul (a : A) : counit.rTensor A (comul a) = 1 ⊗ₜ[R] a :=
-  congr($rTensor_counit_comp_comul a)
+  LinearMap.congr_fun rTensor_counit_comp_comul a
 
 @[simp]
 theorem lTensor_counit_comul (a : A) : counit.lTensor A (comul a) = a ⊗ₜ[R] 1 :=
-  congr($lTensor_counit_comp_comul a)
+  LinearMap.congr_fun lTensor_counit_comp_comul a
 
 @[simp]
-lemma sum_counit_tmul_eq (repr : Repr R a ι) :
+lemma sum_counit_tmul_eq {a : A} (repr : Coalgebra.Repr R a) :
     ∑ i ∈ repr.index, counit (R := R) (repr.left i) ⊗ₜ (repr.right i) = 1 ⊗ₜ[R] a := by
   simpa [← repr.eq, map_sum] using congr($(rTensor_counit_comp_comul (R := R) (A := A)) a)
 
 @[simp]
-lemma sum_tmul_counit_eq (repr : Repr R a ι) :
+lemma sum_tmul_counit_eq {a : A} (repr : Coalgebra.Repr R a) :
     ∑ i ∈ repr.index, (repr.left i) ⊗ₜ counit (R := R) (repr.right i) = a ⊗ₜ[R] 1 := by
   simpa [← repr.eq, map_sum] using congr($(lTensor_counit_comp_comul (R := R) (A := A)) a)
 
 -- Cannot be @[simp] because `a₂` cannot be inferred by `simp`.
-lemma sum_tmul_tmul_eq (repr : Repr R a ι)
-    (a₁ : (i : ι) → Repr R (repr.left i) (κ i)) (a₂ : (i : ι) → Repr R (repr.right i) (Λ i)) :
+lemma sum_tmul_tmul_eq {a : A} (repr : Repr R a)
+    (a₁ : (i : repr.ι) → Repr R (repr.left i)) (a₂ : (i : repr.ι) → Repr R (repr.right i)) :
     ∑ i ∈ repr.index, ∑ j ∈ (a₁ i).index,
       (a₁ i).left j ⊗ₜ[R] ((a₁ i).right j ⊗ₜ[R] repr.right i)
       = ∑ i ∈ repr.index, ∑ j ∈ (a₂ i).index,
@@ -139,24 +137,24 @@ lemma sum_tmul_tmul_eq (repr : Repr R a ι)
 
 @[simp]
 theorem sum_counit_tmul_map_eq {B : Type*} [AddCommMonoid B] [Module R B]
-    {F : Type*} [FunLike F A B] [LinearMapClass F R A B] (f : F) (a : A) {repr : Repr R a ι} :
+    {F : Type*} [FunLike F A B] [LinearMapClass F R A B] (f : F) (a : A) {repr : Repr R a} :
     ∑ i ∈ repr.index, counit (R := R) (repr.left i) ⊗ₜ f (repr.right i) = 1 ⊗ₜ[R] f a := by
   have := sum_counit_tmul_eq repr
   apply_fun LinearMap.lTensor R (f : A →ₗ[R] B) at this
-  simp_all only [map_sum, LinearMap.lTensor_tmul, LinearMap.coe_ofClass]
+  simp_all only [map_sum, LinearMap.lTensor_tmul, LinearMap.coe_coe]
 
 @[simp]
 theorem sum_map_tmul_counit_eq {B : Type*} [AddCommMonoid B] [Module R B]
-    {F : Type*} [FunLike F A B] [LinearMapClass F R A B] (f : F) (a : A) {repr : Repr R a ι} :
+    {F : Type*} [FunLike F A B] [LinearMapClass F R A B] (f : F) (a : A) {repr : Repr R a} :
     ∑ i ∈ repr.index, f (repr.left i) ⊗ₜ counit (R := R) (repr.right i) = f a ⊗ₜ[R] 1 := by
   have := sum_tmul_counit_eq repr
   apply_fun LinearMap.rTensor R (f : A →ₗ[R] B) at this
-  simp_all only [map_sum, LinearMap.rTensor_tmul, LinearMap.coe_ofClass]
+  simp_all only [map_sum, LinearMap.rTensor_tmul, LinearMap.coe_coe]
 
 -- Cannot be @[simp] because `a₁` cannot be inferred by `simp`.
 theorem sum_map_tmul_tmul_eq {B : Type*} [AddCommMonoid B] [Module R B]
-    {F : Type*} [FunLike F A B] [LinearMapClass F R A B] (f g h : F) (a : A) {repr : Repr R a ι}
-    {a₁ : (i : ι) → Repr R (repr.left i) (κ i)} {a₂ : (i : ι) → Repr R (repr.right i) (Λ i)} :
+    {F : Type*} [FunLike F A B] [LinearMapClass F R A B] (f g h : F) (a : A) {repr : Repr R a}
+    {a₁ : (i : repr.ι) → Repr R (repr.left i)} {a₂ : (i : repr.ι) → Repr R (repr.right i)} :
     ∑ i ∈ repr.index, ∑ j ∈ (a₂ i).index,
       f (repr.left i) ⊗ₜ (g ((a₂ i).left j) ⊗ₜ h ((a₂ i).right j)) =
     ∑ i ∈ repr.index, ∑ j ∈ (a₁ i).index,
@@ -164,9 +162,9 @@ theorem sum_map_tmul_tmul_eq {B : Type*} [AddCommMonoid B] [Module R B]
   have := sum_tmul_tmul_eq repr a₁ a₂
   apply_fun TensorProduct.map (f : A →ₗ[R] B)
     (TensorProduct.map (g : A →ₗ[R] B) (h : A →ₗ[R] B)) at this
-  simp_all only [map_sum, TensorProduct.map_tmul, LinearMap.coe_ofClass]
+  simp_all only [map_sum, TensorProduct.map_tmul, LinearMap.coe_coe]
 
-lemma sum_counit_smul (𝓡 : Repr R a ι) :
+lemma sum_counit_smul (𝓡 : Repr R a) :
     ∑ x ∈ 𝓡.index, counit (R := R) (𝓡.left x) • 𝓡.right x = a := by
   simpa only [map_sum, TensorProduct.lift.tmul, LinearMap.lsmul_apply, one_smul]
     using congr(TensorProduct.lift (LinearMap.lsmul R A) $(sum_counit_tmul_eq (R := R) 𝓡))
@@ -285,17 +283,16 @@ instance instCoalgebra : Coalgebra R (A × B) where
     · rw [comp_assoc, comul_comp_inr, ← comp_assoc, lTensor_comp_map, counit_comp_inr,
         ← rTensor_comp_lTensor, comp_assoc, lTensor_counit_comp_comul, rTensor_comp_flip_mk]
   coassoc := by
-    dsimp +instances only [instCoalgebraStruct]
-    ext x : 2 <;> dsimp only [comp_apply, LinearEquiv.coe_toLinearMap, coe_inl, coe_inr,
-      coprod_apply]
+    dsimp only [instCoalgebraStruct]
+    ext x : 2 <;> dsimp only [comp_apply, LinearEquiv.coe_coe, coe_inl, coe_inr, coprod_apply]
     · simp only [map_zero, add_zero]
       simp_rw [← comp_apply, ← comp_assoc, rTensor_comp_map, lTensor_comp_map, coprod_inl,
         ← map_comp_rTensor, ← map_comp_lTensor, comp_assoc, ← coassoc, ← comp_assoc,
-        TensorProduct.map_map_comp_assoc_eq, comp_apply, LinearEquiv.coe_toLinearMap]
+        TensorProduct.map_map_comp_assoc_eq, comp_apply, LinearEquiv.coe_coe]
     · simp only [map_zero, zero_add]
       simp_rw [← comp_apply, ← comp_assoc, rTensor_comp_map, lTensor_comp_map, coprod_inr,
         ← map_comp_rTensor, ← map_comp_lTensor, comp_assoc, ← coassoc, ← comp_assoc,
-        TensorProduct.map_map_comp_assoc_eq, comp_apply, LinearEquiv.coe_toLinearMap]
+        TensorProduct.map_map_comp_assoc_eq, comp_apply, LinearEquiv.coe_coe]
 
 instance [IsCocomm R A] [IsCocomm R B] : IsCocomm R (A × B) where
   comm_comp_comul := by ext <;> simp [← TensorProduct.map_comm]
@@ -543,48 +540,62 @@ instance instIsCocomm [∀ i, IsCocomm R (A i)] : IsCocomm R (Π i, A i) where
 
 end Pi
 
-namespace LinearEquiv
+namespace Equiv
 variable {R A B : Type*} [CommSemiring R]
-  [AddCommMonoid A] [Module R A] [AddCommMonoid B] [Module R B]
 
 variable (R) in
-/-- Transfer `CoalgebraStruct` across a `LinearEquiv`. -/
-abbrev coalgebraStruct [CoalgebraStruct R B] (e : A ≃ₗ[R] B) : CoalgebraStruct R A where
-  comul := TensorProduct.map e.symm e.symm ∘ₗ comul ∘ₗ e.toLinearMap
-  counit := counit ∘ₗ e.toLinearMap
+/-- Transfer `CoalgebraStruct` across an `Equiv`. -/
+abbrev coalgebraStruct [AddCommMonoid B] [Module R B] [CoalgebraStruct R B] (e : A ≃ B) :
+    letI := e.addCommMonoid
+    letI := e.module R
+    CoalgebraStruct R A :=
+  letI := e.addCommMonoid
+  letI := e.module R
+  { comul :=
+      TensorProduct.map (e.linearEquiv R).symm.toLinearMap (e.linearEquiv R).symm.toLinearMap ∘ₗ
+        comul ∘ₗ (e.linearEquiv R).toLinearMap
+    counit := counit ∘ₗ (e.linearEquiv R).toLinearMap }
 
 variable (R) in
-/-- Transfer `Coalgebra` across a `LinearEquiv`. -/
-abbrev coalgebra [Coalgebra R B] (e : A ≃ₗ[R] B) : Coalgebra R A where
-  __ := e.coalgebraStruct R
-  rTensor_counit_comp_comul := by
-    ext
-    apply (TensorProduct.map_bijective (f := .id) Function.bijective_id e.bijective).injective
-    simpa +instances [coalgebraStruct, LinearMap.comp_assoc, TensorProduct.map_map,
-      LinearMap.rTensor] using! Coalgebra.rTensor_counit_comul _
-  lTensor_counit_comp_comul := by
-    ext
-    apply (TensorProduct.map_bijective (g := .id) e.bijective Function.bijective_id).injective
-    simpa +instances [coalgebraStruct, LinearMap.comp_assoc, TensorProduct.map_map,
-      LinearMap.lTensor] using! Coalgebra.lTensor_counit_comul _
-  coassoc := by
-    ext
-    apply (TensorProduct.map_bijective e.bijective <|
-      TensorProduct.map_bijective e.bijective e.bijective).injective
-    simp +instances [coalgebraStruct, e.tensorProductAssoc_def R e e, TensorProduct.congr,
-      ← LinearMap.comp_assoc, TensorProduct.map_map, ← TensorProduct.map_comp]
-    simpa [LinearMap.comp_assoc, -coassoc_apply] using! coassoc_apply (R := R) (A := B) _
+/-- Transfer `Coalgebra` across an `Equiv`. -/
+abbrev coalgebra [AddCommMonoid B] [Module R B] [Coalgebra R B] (e : A ≃ B) :
+    letI := e.addCommMonoid
+    letI := e.module R
+    Coalgebra R A :=
+  letI := e.addCommMonoid
+  letI := e.module R
+  { __ := e.coalgebraStruct R
+    rTensor_counit_comp_comul := by
+      ext
+      apply (TensorProduct.map_bijective (f := .id) Function.bijective_id
+        (e.linearEquiv R).bijective).injective
+      simpa [coalgebraStruct, LinearMap.comp_assoc, TensorProduct.map_map, LinearMap.rTensor]
+        using Coalgebra.rTensor_counit_comul _
+    lTensor_counit_comp_comul := by
+      ext
+      apply (TensorProduct.map_bijective (g := .id) (e.linearEquiv R).bijective
+        Function.bijective_id).injective
+      simpa [coalgebraStruct, LinearMap.comp_assoc, TensorProduct.map_map, LinearMap.lTensor]
+        using Coalgebra.lTensor_counit_comul _
+    coassoc := by
+      ext
+      apply (TensorProduct.map_bijective (e.linearEquiv R).bijective <|
+        TensorProduct.map_bijective (e.linearEquiv R).bijective
+        (e.linearEquiv R).bijective).injective
+      simp [coalgebraStruct, e.tensorProductAssoc_def R, TensorProduct.congr,
+        ← LinearMap.comp_assoc, TensorProduct.map_map, ← TensorProduct.map_comp]
+      simpa [LinearMap.comp_assoc, -coassoc_apply] using coassoc_apply (R := R) (A := B) _ }
 
 variable (R) in
-/-- Transfer `Coalgebra.IsCocomm` across a `LinearEquiv`. -/
-lemma coalgebraIsCocomm [Coalgebra R B] [IsCocomm R B] (e : A ≃ₗ[R] B) :
+/-- Transfer `Coalgebra.IsCocomm` across an `Equiv`. -/
+lemma coalgebraIsCocomm [AddCommMonoid B] [Module R B] [Coalgebra R B] [IsCocomm R B] (e : A ≃ B) :
+    letI := e.addCommMonoid
+    letI := e.module R
     letI := e.coalgebra R
     IsCocomm R A :=
-  let := e.coalgebra R
+  letI := e.addCommMonoid
+  letI := e.module R
+  letI := e.coalgebra R
   { comm_comp_comul := by ext; simp [comul, ← TensorProduct.map_comm] }
 
-end LinearEquiv
-
-@[deprecated (since := "2026-08-10")] alias Equiv.coalgebraStruct := LinearEquiv.coalgebraStruct
-@[deprecated (since := "2026-08-10")] alias Equiv.coalgebra := LinearEquiv.coalgebra
-@[deprecated (since := "2026-08-10")] alias Equiv.coalgebraIsCocomm := LinearEquiv.coalgebraIsCocomm
+end Equiv

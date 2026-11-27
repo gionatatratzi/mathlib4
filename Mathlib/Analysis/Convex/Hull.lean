@@ -6,9 +6,7 @@ Authors: Yury Kudryashov, Yaël Dillies
 module
 
 public import Mathlib.Analysis.Convex.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Closure
 
 /-!
 # Convex hull
@@ -28,7 +26,7 @@ while the impact on writing code is minimal as `convexHull 𝕜 s` is automatica
 
 open Set
 
-open scoped Pointwise
+open Pointwise
 
 variable {𝕜 E F : Type*}
 
@@ -54,7 +52,6 @@ theorem subset_convexHull : s ⊆ convexHull 𝕜 s :=
 
 theorem convex_convexHull : Convex 𝕜 (convexHull 𝕜 s) := (convexHull 𝕜).isClosed_closure s
 
-set_option backward.isDefEq.respectTransparency false in
 theorem convexHull_eq_iInter : convexHull 𝕜 s = ⋂ (t : Set E) (_ : s ⊆ t) (_ : Convex 𝕜 t), t := by
   simp [convexHull, iInter_subtype, iInter_and]
 
@@ -95,7 +92,8 @@ theorem convexHull_eq_empty : convexHull 𝕜 s = ∅ ↔ s = ∅ := by
 
 @[simp]
 theorem convexHull_nonempty_iff : (convexHull 𝕜 s).Nonempty ↔ s.Nonempty := by
-  simp [← ne_empty_iff_nonempty]
+  rw [nonempty_iff_ne_empty, nonempty_iff_ne_empty, Ne, Ne]
+  exact not_congr convexHull_eq_empty
 
 protected alias ⟨_, Set.Nonempty.convexHull⟩ := convexHull_nonempty_iff
 
@@ -147,7 +145,7 @@ theorem Convex.convex_remove_iff_notMem_convexHull_remove {s : Set E} (hs : Conv
     exact convex_convexHull 𝕜 _
   exact
     Subset.antisymm (subset_convexHull 𝕜 _) fun y hy =>
-      ⟨convexHull_min sdiff_subset hs hy, by
+      ⟨convexHull_min diff_subset hs hy, by
         rintro (rfl : y = x)
         exact hx hy⟩
 

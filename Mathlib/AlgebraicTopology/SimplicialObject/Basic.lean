@@ -7,7 +7,11 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 public import Mathlib.CategoryTheory.Adjunction.Reflective
+public import Mathlib.CategoryTheory.Comma.Arrow
 public import Mathlib.CategoryTheory.Functor.KanExtension.Adjunction
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
+public import Mathlib.CategoryTheory.Opposites
+public import Mathlib.Util.Superscript
 
 /-!
 # Simplicial objects in a category.
@@ -45,8 +49,13 @@ variable (C : Type u) [Category.{v} C]
 
 /-- The category of simplicial objects valued in a category `C`.
 This is the category of contravariant functors from `SimplexCategory` to `C`. -/
-abbrev SimplicialObject :=
+def SimplicialObject :=
   SimplexCategoryᵒᵖ ⥤ C
+
+@[simps!]
+instance : Category (SimplicialObject C) := by
+  dsimp only [SimplicialObject]
+  infer_instance
 
 namespace SimplicialObject
 
@@ -117,7 +126,7 @@ theorem δ_comp_δ {n} {i j : Fin (n + 2)} (H : i ≤ j) :
 theorem δ_comp_δ' {n} {i : Fin (n + 2)} {j : Fin (n + 3)} (H : Fin.castSucc i < j) :
     X.δ j ≫ X.δ i =
       X.δ (Fin.castSucc i) ≫
-        X.δ (j.pred H.ne_zero) := by
+        X.δ (j.pred fun (hj : j = 0) => by simp [hj, Fin.not_lt_zero] at H) := by
   dsimp [δ]
   simp only [← X.map_comp, ← op_comp, SimplexCategory.δ_comp_δ' H]
 @[reassoc]
@@ -181,7 +190,7 @@ theorem δ_comp_σ_of_gt {n} {i : Fin (n + 2)} {j : Fin (n + 1)} (H : Fin.castSu
 @[reassoc]
 theorem δ_comp_σ_of_gt' {n} {i : Fin (n + 3)} {j : Fin (n + 2)} (H : j.succ < i) :
     X.σ j ≫ X.δ i =
-      X.δ (i.pred H.ne_zero) ≫
+      X.δ (i.pred fun (hi : i = 0) => by simp only [Fin.not_lt_zero, hi] at H) ≫
         X.σ (j.castLT ((add_lt_add_iff_right 1).mp (lt_of_lt_of_le H i.is_le))) := by
   dsimp [δ, σ]
   simp only [← X.map_comp, ← op_comp, SimplexCategory.δ_comp_σ_of_gt' H]
@@ -207,35 +216,43 @@ theorem σ_naturality {X' X : SimplicialObject C} (f : X ⟶ X') {n : ℕ} (i : 
 
 variable (C)
 
-section
-
-variable {D : Type*} [Category* D]
-
-variable (D) in
 /-- Functor composition induces a functor on simplicial objects. -/
-abbrev whiskering : (C ⥤ D) ⥤ SimplicialObject C ⥤ SimplicialObject D :=
+@[simps!]
+def whiskering (D : Type*) [Category* D] : (C ⥤ D) ⥤ SimplicialObject C ⥤ SimplicialObject D :=
   whiskeringRight _ _ _
 
-@[simp]
-lemma whiskering_obj_obj_δ (F : C ⥤ D) (X : SimplicialObject C) {n : ℕ} (i : Fin (n + 2)) :
-    dsimp% (((whiskering C D).obj F).obj X).δ i = F.map (X.δ i) := rfl
-
-@[simp]
-lemma whiskering_obj_obj_σ (F : C ⥤ D) (X : SimplicialObject C) {n : ℕ} (i : Fin (n + 1)) :
-    dsimp% (((whiskering C D).obj F).obj X).σ i = F.map (X.σ i) := rfl
-
-end
-
 /-- Truncated simplicial objects. -/
-abbrev Truncated (n : ℕ) := (SimplexCategory.Truncated n)ᵒᵖ ⥤ C
+def Truncated (n : ℕ) :=
+  (SimplexCategory.Truncated n)ᵒᵖ ⥤ C
+
+instance {n : ℕ} : Category (Truncated C n) := by
+  dsimp [Truncated]
+  infer_instance
 
 variable {C}
 
 namespace Truncated
 
+instance {n} {J : Type v} [SmallCategory J] [HasLimitsOfShape J C] :
+    HasLimitsOfShape J (SimplicialObject.Truncated C n) := by
+  dsimp [Truncated]
+  infer_instance
+
+instance {n} [HasLimits C] : HasLimits (SimplicialObject.Truncated C n) :=
+  ⟨inferInstance⟩
+
+instance {n} {J : Type v} [SmallCategory J] [HasColimitsOfShape J C] :
+    HasColimitsOfShape J (SimplicialObject.Truncated C n) := by
+  dsimp [Truncated]
+  infer_instance
+
+instance {n} [HasColimits C] : HasColimits (SimplicialObject.Truncated C n) :=
+  ⟨inferInstance⟩
+
 variable (C) in
 /-- Functor composition induces a functor on truncated simplicial objects. -/
-abbrev whiskering {n} (D : Type*) [Category* D] : (C ⥤ D) ⥤ Truncated C n ⥤ Truncated D n :=
+@[simps!]
+def whiskering {n} (D : Type*) [Category* D] : (C ⥤ D) ⥤ Truncated C n ⥤ Truncated D n :=
   whiskeringRight _ _ _
 
 open Mathlib.Tactic (subscriptTerm) in
@@ -247,9 +264,8 @@ scoped syntax:max (name := mkNotation)
 open scoped SimplexCategory.Truncated in
 scoped macro_rules
   | `($X:term _⦋$m:term⦌$n:subscript) =>
-    -- try `decide` before `get_elem_tactic` because it is faster for goals with literals.
     `(($X : CategoryTheory.SimplicialObject.Truncated _ $n).obj
-      (Opposite.op ⟨SimplexCategory.mk $m, by first | decide | get_elem_tactic |
+      (Opposite.op ⟨SimplexCategory.mk $m, by first | get_elem_tactic |
       fail "Failed to prove truncation property. Try writing `X _⦋m, by ...⦌ₙ`."⟩))
   | `($X:term _⦋$m:term, $p:term⦌$n:subscript) =>
     `(($X : CategoryTheory.SimplicialObject.Truncated _ $n).obj
@@ -266,7 +282,6 @@ end Truncated
 section Truncation
 
 /-- The truncation functor from simplicial objects to truncated simplicial objects. -/
-@[implicit_reducible]
 def truncation (n : ℕ) : SimplicialObject C ⥤ SimplicialObject.Truncated C n :=
   (whiskeringLeft _ _ _).obj (SimplexCategory.Truncated.inclusion n).op
 
@@ -384,13 +399,13 @@ abbrev const : C ⥤ SimplicialObject C :=
   CategoryTheory.Functor.const _
 
 /-- The category of augmented simplicial objects, defined as a comma category. -/
-@[implicit_reducible]
 def Augmented :=
   Comma (𝟭 (SimplicialObject C)) (const C)
 
 @[simps!]
-instance : Category (Augmented C) :=
-  inferInstanceAs <| Category (Comma _ _)
+instance : Category (Augmented C) := by
+  dsimp only [Augmented]
+  infer_instance
 
 variable {C}
 
@@ -402,22 +417,14 @@ lemma hom_ext {X Y : Augmented C} (f g : X ⟶ Y) (h₁ : f.left = g.left) (h₂
   Comma.hom_ext _ _ h₁ h₂
 
 /-- Drop the augmentation. -/
-@[simps!, implicit_reducible]
+@[simps!]
 def drop : Augmented C ⥤ SimplicialObject C :=
   Comma.fst _ _
 
 /-- The point of the augmentation. -/
-@[simps!, implicit_reducible]
+@[simps!]
 def point : Augmented C ⥤ C :=
   Comma.snd _ _
-
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
-@[reassoc]
-lemma w_app {X Y : Augmented C} (f : X ⟶ Y) (n : SimplexCategoryᵒᵖ) :
-    dsimp% f.left.app n ≫ Y.hom.app n = X.hom.app n ≫ f.right :=
-  congr_app f.w n
 
 /-- The functor from augmented objects to arrows. -/
 @[simps]
@@ -429,17 +436,18 @@ def toArrow : Augmented C ⥤ Arrow C where
   map η :=
     { left := (drop.map η).app _
       right := point.map η
-      w := by simp [w_app] }
+      w := by
+        dsimp
+        rw [← NatTrans.comp_app]
+        erw [η.w]
+        rfl }
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The compatibility of a morphism with the augmentation, on 0-simplices -/
 @[reassoc]
 theorem w₀ {X Y : Augmented C} (f : X ⟶ Y) :
-    dsimp% (Augmented.drop.map f).app (op ⦋0⦌) ≫ Y.hom.app (op ⦋0⦌) =
-      X.hom.app (op ⦋0⦌) ≫ Augmented.point.map f :=
-  congr_app f.w (op ⦋0⦌)
+    (Augmented.drop.map f).app (op ⦋0⦌) ≫ Y.hom.app (op ⦋0⦌) =
+      X.hom.app (op ⦋0⦌) ≫ Augmented.point.map f := by
+  convert congr_app f.w (op ⦋0⦌)
 
 variable (C)
 
@@ -453,9 +461,13 @@ def whiskeringObj (D : Type*) [Category* D] (F : C ⥤ D) : Augmented C ⥤ Augm
   map η :=
     { left := whiskerRight η.left _
       right := F.map η.right
-      w := by ext; simp [← Functor.map_comp, w_app] }
+      w := by
+        ext
+        dsimp [whiskerRight]
+        simp only [Category.comp_id, ← F.map_comp, ← NatTrans.comp_app]
+        erw [η.w]
+        rfl }
 
-set_option backward.defeqAttrib.useBackward true in
 /-- Functor composition induces a functor on augmented simplicial objects. -/
 @[simps]
 def whiskering (D : Type u') [Category.{v'} D] : (C ⥤ D) ⥤ Augmented C ⥤ Augmented D where
@@ -502,26 +514,21 @@ def augment (X : SimplicialObject C) (X₀ : C) (f : X _⦋0⦌ ⟶ X₀)
         simpa only [← X.map_comp, ← Category.assoc, Category.comp_id, ← op_comp] using w _ _ _ }
 
 -- Not `@[simp]` since `simp` can prove this.
-set_option backward.isDefEq.respectTransparency.types false in
 theorem augment_hom_zero (X : SimplicialObject C) (X₀ : C) (f : X _⦋0⦌ ⟶ X₀) (w) :
     (X.augment X₀ f w).hom.app (op ⦋0⦌) = f := by simp
-
-/-- The augmented simplicial object that is deduced from a simplicial object and
-a terminal object. -/
-@[simps!]
-def augmentOfIsTerminal (X : SimplicialObject C) {T : C} (hT : IsTerminal T) :
-    Augmented C where
-  left := X
-  right := T
-  hom := { app _ := hT.from _ }
 
 end SimplicialObject
 
 /-- Cosimplicial objects. -/
-abbrev CosimplicialObject :=
+def CosimplicialObject :=
   SimplexCategory ⥤ C
 
 namespace CosimplicialObject
+
+@[simps!]
+instance : Category (CosimplicialObject C) := by
+  dsimp only [CosimplicialObject]
+  infer_instance
 
 /-- `X ^⦋n⦌` denotes the `n`th-term of the cosimplicial object X -/
 scoped[Simplicial]
@@ -581,7 +588,7 @@ theorem δ_comp_δ {n} {i j : Fin (n + 2)} (H : i ≤ j) :
 @[reassoc]
 theorem δ_comp_δ' {n} {i : Fin (n + 2)} {j : Fin (n + 3)} (H : Fin.castSucc i < j) :
     X.δ i ≫ X.δ j =
-      X.δ (j.pred H.ne_zero) ≫
+      X.δ (j.pred fun (hj : j = 0) => by simp only [hj, Fin.not_lt_zero] at H) ≫
         X.δ (Fin.castSucc i) := by
   dsimp [δ]
   simp only [← X.map_comp, SimplexCategory.δ_comp_δ' H]
@@ -648,7 +655,8 @@ theorem δ_comp_σ_of_gt {n} {i : Fin (n + 2)} {j : Fin (n + 1)} (H : Fin.castSu
 theorem δ_comp_σ_of_gt' {n} {i : Fin (n + 3)} {j : Fin (n + 2)} (H : j.succ < i) :
     X.δ i ≫ X.σ j =
       X.σ (j.castLT ((add_lt_add_iff_right 1).mp (lt_of_lt_of_le H i.is_le))) ≫
-        X.δ (i.pred H.ne_zero) := by
+        X.δ (i.pred <|
+          fun (hi : i = 0) => by simp only [Fin.not_lt_zero, hi] at H) := by
   dsimp [δ, σ]
   simp only [← X.map_comp, SimplexCategory.δ_comp_σ_of_gt' H]
 
@@ -672,20 +680,22 @@ theorem σ_naturality {X' X : CosimplicialObject C} (f : X ⟶ X') {n : ℕ} (i 
 variable (C)
 
 /-- Functor composition induces a functor on cosimplicial objects. -/
-abbrev whiskering (D : Type*) [Category* D] :
-    (C ⥤ D) ⥤ CosimplicialObject C ⥤ CosimplicialObject D :=
+@[simps!]
+def whiskering (D : Type*) [Category* D] : (C ⥤ D) ⥤ CosimplicialObject C ⥤ CosimplicialObject D :=
   whiskeringRight _ _ _
 
 /-- Truncated cosimplicial objects. -/
 def Truncated (n : ℕ) :=
   SimplexCategory.Truncated n ⥤ C
-deriving Category
+
+instance {n : ℕ} : Category (Truncated C n) := by
+  dsimp [Truncated]
+  infer_instance
 
 variable {C}
 
 namespace Truncated
 
-set_option backward.isDefEq.respectTransparency false in
 instance {n} {J : Type v} [SmallCategory J] [HasLimitsOfShape J C] :
     HasLimitsOfShape J (CosimplicialObject.Truncated C n) := by
   dsimp [Truncated]
@@ -694,7 +704,6 @@ instance {n} {J : Type v} [SmallCategory J] [HasLimitsOfShape J C] :
 instance {n} [HasLimits C] : HasLimits (CosimplicialObject.Truncated C n) :=
   ⟨inferInstance⟩
 
-set_option backward.isDefEq.respectTransparency false in
 instance {n} {J : Type v} [SmallCategory J] [HasColimitsOfShape J C] :
     HasColimitsOfShape J (CosimplicialObject.Truncated C n) := by
   dsimp [Truncated]
@@ -705,7 +714,8 @@ instance {n} [HasColimits C] : HasColimits (CosimplicialObject.Truncated C n) :=
 
 variable (C) in
 /-- Functor composition induces a functor on truncated cosimplicial objects. -/
-abbrev whiskering {n} (D : Type*) [Category* D] : (C ⥤ D) ⥤ Truncated C n ⥤ Truncated D n :=
+@[simps!]
+def whiskering {n} (D : Type*) [Category* D] : (C ⥤ D) ⥤ Truncated C n ⥤ Truncated D n :=
   whiskeringRight _ _ _
 
 open Mathlib.Tactic (subscriptTerm) in
@@ -755,8 +765,9 @@ def Augmented :=
   Comma (const C) (𝟭 (CosimplicialObject C))
 
 @[simps!]
-instance : Category (Augmented C) :=
-  inferInstanceAs <| Category (Comma _ _)
+instance : Category (Augmented C) := by
+  dsimp only [Augmented]
+  infer_instance
 
 variable {C}
 
@@ -777,15 +788,6 @@ def drop : Augmented C ⥤ CosimplicialObject C :=
 def point : Augmented C ⥤ C :=
   Comma.fst _ _
 
-#adaptation_note
-/-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/
-set_option backward.isDefEq.respectTransparency.types false in
-@[reassoc]
-lemma w_app {X Y : Augmented C} {η : X ⟶ Y} {n : SimplexCategory} :
-    dsimp% η.left ≫ Y.hom.app n = X.hom.app n ≫ η.right.app n :=
-  congr($(η.w).app n)
-
-set_option backward.isDefEq.respectTransparency false in
 /-- The functor from augmented objects to arrows. -/
 @[simps!]
 def toArrow : Augmented C ⥤ Arrow C where
@@ -796,12 +798,14 @@ def toArrow : Augmented C ⥤ Arrow C where
   map η :=
     { left := point.map η
       right := (drop.map η).app _
-      w := by simp [w_app]}
+      w := by
+        dsimp
+        rw [← NatTrans.comp_app]
+        erw [← η.w]
+        rfl }
 
 variable (C)
 
-set_option backward.isDefEq.respectTransparency.types false in
-set_option backward.defeqAttrib.useBackward true in
 /-- Functor composition induces a functor on augmented cosimplicial objects. -/
 @[simp]
 def whiskeringObj (D : Type*) [Category* D] (F : C ⥤ D) : Augmented C ⥤ Augmented D where
@@ -815,11 +819,10 @@ def whiskeringObj (D : Type*) [Category* D] (F : C ⥤ D) : Augmented C ⥤ Augm
       w := by
         ext
         dsimp
-        rw [Category.id_comp, Category.id_comp, ← F.map_comp, ← F.map_comp]
-        simp [w_app, map_comp] }
+        rw [Category.id_comp, Category.id_comp, ← F.map_comp, ← F.map_comp, ← NatTrans.comp_app]
+        erw [← η.w]
+        rfl }
 
-set_option backward.isDefEq.respectTransparency.types false in
-set_option backward.defeqAttrib.useBackward true in
 /-- Functor composition induces a functor on augmented cosimplicial objects. -/
 @[simps]
 def whiskering (D : Type u') [Category.{v'} D] : (C ⥤ D) ⥤ Augmented C ⥤ Augmented D where
@@ -866,18 +869,8 @@ def augment (X : CosimplicialObject C) (X₀ : C) (f : X₀ ⟶ X.obj ⦋0⦌)
         rw [Category.id_comp, Category.assoc, ← X.map_comp, w] }
 
 -- Not `@[simp]` since `simp` can prove this.
-set_option backward.isDefEq.respectTransparency.types false in
 theorem augment_hom_zero (X : CosimplicialObject C) (X₀ : C) (f : X₀ ⟶ X.obj ⦋0⦌) (w) :
     (X.augment X₀ f w).hom.app ⦋0⦌ = f := by simp
-
-/-- The coaugmented cosimplicial object that is deduced from a cosimplicial object and
-an initial object. -/
-@[simps!]
-def augmentOfIsInitial (X : CosimplicialObject C) {T : C} (hT : IsInitial T) :
-    Augmented C where
-  right := X
-  left := T
-  hom := { app _ := hT.to _ }
 
 end CosimplicialObject
 
@@ -911,8 +904,6 @@ def CosimplicialObject.Augmented.leftOp (X : CosimplicialObject.Augmented Cᵒ�
   right := X.left.unop
   hom := NatTrans.leftOp X.hom
 
-set_option backward.isDefEq.respectTransparency.types false in
-set_option backward.defeqAttrib.useBackward true in
 /-- Converting an augmented simplicial object to an augmented cosimplicial
 object and back is isomorphic to the given object. -/
 @[simps!]
@@ -920,8 +911,6 @@ def SimplicialObject.Augmented.rightOpLeftOpIso (X : SimplicialObject.Augmented 
     X.rightOp.leftOp ≅ X :=
   Comma.isoMk X.left.rightOpLeftOpIso (CategoryTheory.eqToIso <| by simp)
 
-set_option backward.isDefEq.respectTransparency.types false in
-set_option backward.defeqAttrib.useBackward true in
 /-- Converting an augmented cosimplicial object to an augmented simplicial
 object and back is isomorphic to the given object. -/
 @[simps!]
@@ -941,17 +930,18 @@ def simplicialToCosimplicialAugmented :
       right := NatTrans.rightOp f.unop.left
       w := by
         ext x
+        dsimp
+        simp_rw [← op_comp]
+        congr 1
         exact (congr_app f.unop.w (op x)).symm }
 
-set_option backward.isDefEq.respectTransparency.types false in
-set_option backward.defeqAttrib.useBackward true in
 /-- A functorial version of `Cosimplicial_object.Augmented.leftOp`. -/
 @[simps]
 def cosimplicialToSimplicialAugmented :
     CosimplicialObject.Augmented Cᵒᵖ ⥤ (SimplicialObject.Augmented C)ᵒᵖ where
   obj X := Opposite.op X.leftOp
   map f :=
-    Quiver.Hom.op
+    Quiver.Hom.op <|
       { left := NatTrans.leftOp f.right
         right := f.left.unop
         w := by
@@ -961,8 +951,6 @@ def cosimplicialToSimplicialAugmented :
           congr 1
           exact (congr_app f.w (unop x)).symm }
 
-set_option backward.isDefEq.respectTransparency.types false in
-set_option backward.defeqAttrib.useBackward true in
 /-- The contravariant categorical equivalence between augmented simplicial
 objects and augmented cosimplicial objects in the opposite category. -/
 @[simps! functor inverse]

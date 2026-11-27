@@ -7,11 +7,8 @@ module
 
 public meta import Lean.Elab.Eval
 public meta import Lean.Elab.Tactic.BuiltinTactic
-public meta import Lean.Meta.Tactic.TryThis
 public import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public meta import Lean.Meta.Tactic.TryThis
 
 /-!
 # Success If Fail With Message

@@ -5,13 +5,13 @@ Authors: Violeta Hernández Palacios
 -/
 module
 
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Ring.Archimedean
 public import Mathlib.Algebra.Ring.Subring.Order
+public import Mathlib.Data.Real.Archimedean
 public import Mathlib.Order.Quotient
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 
-import Mathlib.Algebra.Order.Archimedean.Real.Hom
+import Mathlib.Data.Real.CompleteField
 
 /-!
 # Standard part function
@@ -29,12 +29,16 @@ Given a finite element of the field, the `ArchimedeanClass.stdPart` function ret
 corresponding to this unique embedding. This function generalizes, among other things, the standard
 part function on `Hyperreal`.
 
+## TODO
+
+Redefine `Hyperreal.st` in terms of `ArchimedeanClass.stdPart`.
+
 ## References
 
 * https://en.wikipedia.org/wiki/Standard_part_function
 -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace ArchimedeanClass
 variable
@@ -46,19 +50,33 @@ variable
 variable (K) in
 /-- The valuation subring of elements in non-negative Archimedean classes, i.e. elements bounded by
 some natural number. -/
-def FiniteElement : Type _ :=
+noncomputable def FiniteElement : Type _ :=
   (addValuation K).toValuation.valuationSubring
-deriving CommRing, IsDomain, ValuationRing, LinearOrder, IsStrictOrderedRing
 
 namespace FiniteElement
 
-@[simp] theorem val_zero : (0 : FiniteElement K).val = 0 := rfl
-@[simp] theorem val_one : (1 : FiniteElement K).val = 1 := rfl
-@[simp] theorem val_add (x y : FiniteElement K) : (x + y).val = x.val + y.val := rfl
-@[simp] theorem val_sub (x y : FiniteElement K) : (x - y).val = x.val - y.val := rfl
-@[simp] theorem val_mul (x y : FiniteElement K) : (x * y).val = x.val * y.val := rfl
+instance : CommRing (FiniteElement K) := by
+  unfold FiniteElement; infer_instance
 
-@[ext] theorem ext {x y : FiniteElement K} (h : x.val = y.val) : x = y := Subtype.ext h
+instance : IsDomain (FiniteElement K) := by
+  unfold FiniteElement; infer_instance
+
+instance : ValuationRing (FiniteElement K) := by
+  unfold FiniteElement; infer_instance
+
+instance : LinearOrder (FiniteElement K) := by
+  unfold FiniteElement; infer_instance
+
+instance : IsStrictOrderedRing (FiniteElement K) := by
+  unfold FiniteElement; infer_instance
+
+@[simp] theorem val_zero : (0 : FiniteElement K).1 = 0 := rfl
+@[simp] theorem val_one : (1 : FiniteElement K).1 = 1 := rfl
+@[simp] theorem val_add (x y : FiniteElement K) : (x + y).1 = x.1 + y.1 := rfl
+@[simp] theorem val_sub (x y : FiniteElement K) : (x - y).1 = x.1 - y.1 := rfl
+@[simp] theorem val_mul (x y : FiniteElement K) : (x * y).1 = x.1 * y.1 := rfl
+
+@[ext] theorem ext {x y : FiniteElement K} (h : x.1 = y.1) : x = y := Subtype.ext h
 
 /-- The constructor for `FiniteElement`. -/
 protected def mk (x : K) (h : 0 ≤ mk x) : FiniteElement K := ⟨x, h⟩
@@ -72,6 +90,9 @@ protected def mk (x : K) (h : 0 ≤ mk x) : FiniteElement K := ⟨x, h⟩
 theorem neg_mk {x : K} (h : 0 ≤ mk x) :
     -FiniteElement.mk x h = FiniteElement.mk (-x) (by rwa [mk_neg]) :=
   rfl
+
+@[deprecated (since := "2025-12-24")]
+alias mk_neg := neg_mk
 
 @[simp]
 theorem mk_add_mk (x y : K) (hx hy) :
@@ -96,11 +117,11 @@ theorem mk_le_mk (x y : K) (hx hy) : FiniteElement.mk x hx ≤ .mk y hy ↔ x �
 theorem mk_lt_mk (x y : K) (hx hy) : FiniteElement.mk x hx < .mk y hy ↔ x < y :=
   .rfl
 
-theorem not_isUnit_iff_mk_pos {x : FiniteElement K} : ¬ IsUnit x ↔ 0 < mk x.val :=
+theorem not_isUnit_iff_mk_pos {x : FiniteElement K} : ¬ IsUnit x ↔ 0 < mk x.1 :=
   Valuation.Integer.not_isUnit_iff_valuation_lt_one
 
-theorem isUnit_iff_mk_eq_zero {x : FiniteElement K} : IsUnit x ↔ mk x.val = 0 := by
-  rw [← not_iff_not, not_isUnit_iff_mk_pos, lt_iff_not_ge, x.property.ge_iff_eq']
+theorem isUnit_iff_mk_eq_zero {x : FiniteElement K} : IsUnit x ↔ mk x.1 = 0 := by
+  rw [← not_iff_not, not_isUnit_iff_mk_pos, lt_iff_not_ge, x.2.ge_iff_eq']
 
 instance : RatCast (FiniteElement K) where
   ratCast q := .mk q (mk_ratCast_nonneg q)
@@ -108,26 +129,26 @@ instance : RatCast (FiniteElement K) where
 @[simp] theorem mk_ratCast (q : ℚ) : FiniteElement.mk (q : K) (mk_ratCast_nonneg q) = q := rfl
 
 @[no_expose]
-instance : FloorRing (FiniteElement K) :=
+noncomputable instance : FloorRing (FiniteElement K) :=
   .ofBounded _ fun x ↦ by
-    obtain ⟨n, hn⟩ := x.property
+    obtain ⟨n, hn⟩ := x.2
     refine ⟨n, (le_abs_self x).trans ?_⟩
-    simpa using! hn
+    simpa using hn
 
 end FiniteElement
 
-set_option backward.isDefEq.respectTransparency.types false in
 variable (K) in
 /-- The residue field of `FiniteElement`. This quotient inherits an order from `K`,
 which makes it into a linearly ordered Archimedean field. -/
 def FiniteResidueField : Type _ :=
   IsLocalRing.ResidueField (FiniteElement K)
-deriving Field
 
 namespace FiniteResidueField
 
-set_option backward.isDefEq.respectTransparency.types false in
-instance ordConnected_preimage_mk' : ∀ x, Set.OrdConnected <| Quotient.mk
+noncomputable instance : Field (FiniteResidueField K) :=
+  inferInstanceAs (Field (IsLocalRing.ResidueField _))
+
+private theorem ordConnected_preimage_mk' : ∀ x, Set.OrdConnected <| Quotient.mk
     (Submodule.quotientRel (IsLocalRing.maximalIdeal (FiniteElement K))) ⁻¹' {x} := by
   refine fun x ↦ ⟨?_⟩
   rintro x rfl y hy z ⟨hxz, hzy⟩
@@ -136,14 +157,9 @@ instance ordConnected_preimage_mk' : ∀ x, Set.OrdConnected <| Quotient.mk
     IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, FiniteElement.not_isUnit_iff_mk_pos] at hy ⊢
   apply hy.trans_le (mk_antitoneOn _ _ _) <;> simpa
 
-set_option backward.isDefEq.respectTransparency.types false in
-instance : LinearOrder (FiniteResidueField K) :=
-  haveI := Classical.decRel fun x y : FiniteElement K ↦
-    letI := Submodule.quotientRel (IsLocalRing.maximalIdeal (FiniteElement K))
-    x ≈ y
-  inferInstanceAs <| LinearOrder (Quotient _)
+noncomputable instance : LinearOrder (FiniteResidueField K) :=
+  @Quotient.instLinearOrder _ _ _ (by exact ordConnected_preimage_mk') (Classical.decRel _)
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The quotient map from finite elements on the field to the associated residue field. -/
 def mk : FiniteElement K →+*o FiniteResidueField K where
   monotone' _ _ h := Quotient.mk_monotone h
@@ -157,19 +173,17 @@ instance ordConnected_preimage_mk :
     ∀ x, Set.OrdConnected (mk ⁻¹' ({x} : Set (FiniteResidueField K))) :=
   ordConnected_preimage_mk'
 
-set_option backward.isDefEq.respectTransparency false in
-theorem mk_eq_mk {x y : FiniteElement K} :
-    mk x = mk y ↔ 0 < ArchimedeanClass.mk (x.val - y.val) := by
+theorem mk_eq_mk {x y : FiniteElement K} : mk x = mk y ↔ 0 < ArchimedeanClass.mk (x.1 - y.1) := by
   apply Quotient.eq.trans
   rw [Submodule.quotientRel_def, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
     FiniteElement.not_isUnit_iff_mk_pos, AddSubgroupClass.coe_sub]
 
-theorem mk_eq_zero {x : FiniteElement K} : mk x = 0 ↔ 0 < ArchimedeanClass.mk x.val := by
+theorem mk_eq_zero {x : FiniteElement K} : mk x = 0 ↔ 0 < ArchimedeanClass.mk x.1 := by
   apply mk_eq_mk.trans
   simp
 
-theorem mk_ne_zero {x : FiniteElement K} : mk x ≠ 0 ↔ ArchimedeanClass.mk x.val = 0 := by
-  rw [ne_eq, mk_eq_zero, not_lt, x.property.ge_iff_eq']
+theorem mk_ne_zero {x : FiniteElement K} : mk x ≠ 0 ↔ ArchimedeanClass.mk x.1 = 0 := by
+  rw [ne_eq, mk_eq_zero, not_lt, x.2.ge_iff_eq']
 
 theorem mk_le_mk {x y : FiniteElement K} : mk x ≤ mk y ↔ x ≤ y ∨ mk x = mk y := by
   refine (Quotient.mk_le_mk (H := ordConnected_preimage_mk')).trans ?_
@@ -217,7 +231,7 @@ instance : Archimedean (FiniteResidueField K) where
       rwa [zero_nsmul]
     · obtain ⟨n, hn⟩ := ((mk_ne_zero.1 hy.ne').trans (mk_ne_zero.1 hx.ne').symm).le
       refine ⟨n, mk.monotone' ?_⟩
-      change x.val ≤ n • y.val
+      change x.1 ≤ n • y.1
       convert ← hn
       · exact abs_of_pos <| lt_of_mk_lt_mk hx
       · exact abs_of_pos <| lt_of_mk_lt_mk hy
@@ -271,13 +285,13 @@ difference.
 
 For any infinite inputs, this function outputs a junk value of 0. -/
 @[no_expose]
-def stdPart (x : K) : ℝ :=
+noncomputable def stdPart (x : K) : ℝ :=
   if h : 0 ≤ mk x then
-    OrderRingHom.comp Classical.ofNonempty FiniteResidueField.mk (.mk x h) else 0
+    OrderRingHom.comp default FiniteResidueField.mk (.mk x h) else 0
 
 theorem stdPart_of_mk_nonneg (f : FiniteResidueField K →+*o ℝ) (h : 0 ≤ mk x) :
     stdPart x = f (.mk <| .mk x h) := by
-  rw [stdPart, dite_eq_left h, OrderRingHom.comp_apply]
+  rw [stdPart, dif_pos h, OrderRingHom.comp_apply]
   congr
   exact Subsingleton.allEq _ _
 
@@ -285,30 +299,30 @@ theorem stdPart_of_mk_nonneg (f : FiniteResidueField K →+*o ℝ) (h : 0 ≤ mk
 theorem stdPart_eq_zero {x : K} : stdPart x = 0 ↔ mk x ≠ 0 where
   mpr h := by
     obtain h | h := h.lt_or_gt
-    · exact dite_eq_right h.not_ge
-    · rw [stdPart, dite_eq_left h.le, OrderRingHom.comp_apply, FiniteResidueField.mk_eq_zero.2 h,
+    · exact dif_neg h.not_ge
+    · rw [stdPart, dif_pos h.le, OrderRingHom.comp_apply, FiniteResidueField.mk_eq_zero.2 h,
         map_zero]
   mp := by
     contrapose!
     intro h
-    rwa [stdPart_of_mk_nonneg Classical.ofNonempty h.ge, map_ne_zero, FiniteResidueField.mk_ne_zero]
+    rwa [stdPart_of_mk_nonneg default h.ge, map_ne_zero, FiniteResidueField.mk_ne_zero]
 
 alias ⟨_, stdPart_of_mk_ne_zero⟩ := stdPart_eq_zero
 
 theorem stdPart_monotoneOn : MonotoneOn stdPart {x : K | 0 ≤ mk x} := by
   intro x (hx : 0 ≤ mk x) y (hy : 0 ≤ mk y) h
   unfold stdPart
-  rw [dite_eq_left hx, dite_eq_left hy]
+  rw [dif_pos hx, dif_pos hy]
   apply OrderRingHom.monotone'
   rwa [FiniteElement.mk_le_mk]
 
 @[simp]
 theorem stdPart_zero : stdPart (0 : K) = 0 := by
-  rw [stdPart, dite_eq_left] <;> simp
+  rw [stdPart, dif_pos] <;> simp
 
 @[simp]
 theorem stdPart_one : stdPart (1 : K) = 1 := by
-  rw [stdPart, dite_eq_left] <;> simp
+  rw [stdPart, dif_pos] <;> simp
 
 @[simp]
 theorem stdPart_neg (x : K) : stdPart (-x) = -stdPart x := by
@@ -322,19 +336,19 @@ theorem stdPart_inv (x : K) : stdPart x⁻¹ = (stdPart x)⁻¹ := by
   obtain hx | hx := eq_or_ne (mk x) 0
   · unfold stdPart
     have hx' : 0 ≤ mk x⁻¹ := by simp_all
-    rw [dite_eq_left hx.ge, dite_eq_left hx']
-    apply eq_inv_of_mul_eq_one_left
-    suffices FiniteElement.mk x⁻¹ hx' * .mk x hx.ge = 1 by
-      rw [← map_mul, this, map_one]
-    ext
-    apply inv_mul_cancel₀
-    aesop
+    rw [dif_pos hx.ge, dif_pos hx']
+    · apply eq_inv_of_mul_eq_one_left
+      suffices FiniteElement.mk x⁻¹ hx' * .mk x hx.ge = 1 by
+        rw [← map_mul, this, map_one]
+      ext
+      apply inv_mul_cancel₀
+      aesop
   · rw [stdPart_of_mk_ne_zero hx, stdPart_of_mk_ne_zero, inv_zero]
     rwa [mk_inv, neg_ne_zero]
 
 theorem stdPart_add (hx : 0 ≤ mk x) (hy : 0 ≤ mk y) : stdPart (x + y) = stdPart x + stdPart y := by
   unfold stdPart
-  rw [dite_eq_left hx, dite_eq_left hy, dite_eq_left]
+  rw [dif_pos hx, dif_pos hy, dif_pos]
   exact map_add _ (FiniteElement.mk x hx) (.mk y hy)
 
 theorem stdPart_add_eq_right (hx : 0 < mk x) : stdPart (x + y) = stdPart y := by
@@ -359,7 +373,7 @@ theorem stdPart_sub_eq_left (hy : 0 < mk y) : stdPart (x - y) = stdPart x := by
 
 theorem stdPart_mul (hx : 0 ≤ mk x) (hy : 0 ≤ mk y) : stdPart (x * y) = stdPart x * stdPart y := by
   unfold stdPart
-  rw [dite_eq_left hx, dite_eq_left hy, dite_eq_left]
+  rw [dif_pos hx, dif_pos hy, dif_pos]
   exact map_mul _ (FiniteElement.mk x hx) (.mk y hy)
 
 theorem stdPart_div (hx : 0 ≤ mk x) (hy : 0 ≤ -mk y) :
@@ -369,7 +383,7 @@ theorem stdPart_div (hx : 0 ≤ mk x) (hy : 0 ≤ -mk y) :
 
 @[simp]
 theorem stdPart_ratCast (q : ℚ) : stdPart (q : K) = q := by
-  rw [stdPart_of_mk_nonneg Classical.ofNonempty (mk_ratCast_nonneg q), FiniteElement.mk_ratCast,
+  rw [stdPart_of_mk_nonneg default (mk_ratCast_nonneg q), FiniteElement.mk_ratCast,
     FiniteResidueField.mk_ratCast, map_ratCast]
 
 @[simp]
@@ -386,7 +400,7 @@ theorem stdPart_ofNat (n : ℕ) [n.AtLeastTwo] : stdPart (ofNat(n) : K) = n :=
 
 @[simp]
 theorem stdPart_map_real (f : ℝ →+*o K) (r : ℝ) : stdPart (f r) = r := by
-  rw [stdPart, dite_eq_left]
+  rw [stdPart, dif_pos]
   exact r.ringHom_apply <| OrderRingHom.comp _ (FiniteResidueField.ofArchimedean f)
 
 @[simp]
@@ -395,12 +409,12 @@ theorem stdPart_real (r : ℝ) : stdPart r = r :=
 
 theorem ofArchimedean_stdPart (f : ℝ →+*o K) (hx : 0 ≤ mk x) :
     FiniteResidueField.ofArchimedean f (stdPart x) = .mk (.mk x hx) := by
-  rw [stdPart, dite_eq_left hx, ← OrderRingHom.comp_apply, ← OrderRingHom.comp_assoc,
+  rw [stdPart, dif_pos hx, ← OrderRingHom.comp_apply, ← OrderRingHom.comp_assoc,
     OrderRingHom.comp_apply, OrderRingHom.apply_eq_self]
 
 theorem stdPart_nonneg {x : K} (h : 0 ≤ x) : 0 ≤ stdPart x := by
   obtain hx | hx := eq_or_ne (ArchimedeanClass.mk x) 0
-  · rw [stdPart, dite_eq_left hx.ge]
+  · rw [stdPart, dif_pos hx.ge]
     exact map_nonneg _ h
   · rw [stdPart_of_mk_ne_zero hx]
 
@@ -462,8 +476,13 @@ theorem stdPart_eq_sInf (f : ℝ →+*o K) (x : K) : stdPart x = sInf {r | x < f
       exact hs.le.trans (f.monotone' hs'.le)
   · rw [stdPart_of_mk_ne_zero hx.ne]
     have hr {r} := hx.trans_le (mk_map_nonneg_of_archimedean f r)
-    obtain hx | hx := le_total 0 x <;>
-      simp [(lt_of_mk_lt_mk_of_nonneg hr _).not_gt, lt_of_mk_lt_mk_of_nonpos hr, *]
+    obtain h | h := le_or_gt 0 x
+    · convert Real.sInf_empty.symm
+      rw [Set.eq_empty_iff_forall_notMem]
+      exact fun r ↦ (lt_of_mk_lt_mk_of_nonneg hr h).not_gt
+    · convert Real.sInf_univ.symm
+      rw [Set.eq_univ_iff_forall]
+      exact fun r ↦ lt_of_mk_lt_mk_of_nonpos hr h.le
 
 theorem stdPart_eq_sSup (f : ℝ →+*o K) (x : K) : stdPart x = sSup {r | f r < x} := by
   rw [← neg_inj, ← stdPart_neg, stdPart_eq_sInf f, ← Real.sInf_neg]

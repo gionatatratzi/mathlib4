@@ -7,10 +7,6 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import Mathlib.GroupTheory.GroupAction.Hom
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Action of `Mᵈᵐᵃ` on `α →[N] β` and `A →+[N] B`
 
@@ -24,7 +20,7 @@ Add left actions of, e.g., `M` on `α →[N] β` to `Mathlib/Algebra/Group/Actio
 `SMulCommClass` instances saying that left and right actions commute.
 -/
 
-public section
+@[expose] public section
 
 namespace DomMulAct
 

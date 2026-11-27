@@ -9,9 +9,6 @@ public import Mathlib.Algebra.Group.Embedding
 public import Mathlib.Algebra.Group.Nat.Defs
 public import Mathlib.Data.Finset.Image
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # `Finset.range` and addition of natural numbers
 -/
@@ -19,7 +16,7 @@ set_option doc.verso.suggestions false
 public section
 assert_not_exists MonoidWithZero MulAction IsOrderedMonoid
 
-variable {α β : Type*}
+variable {α β γ : Type*}
 
 namespace Finset
 

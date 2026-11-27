@@ -6,16 +6,13 @@ Authors: Eric Rodriguez
 module
 
 public import Mathlib.Algebra.Group.Conj
-public import Mathlib.Algebra.GroupWithZero.Units.Fintype
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.Fintype.Units
 
 /-!
 # Conjugacy of elements of finite groups
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists Field
 
@@ -33,7 +30,7 @@ instance [Finite α] : Finite (ConjClasses α) :=
   Quotient.finite _
 
 instance [DecidableEq α] [Fintype α] : DecidableRel (IsConj : α → α → Prop) := fun a b =>
-  inferInstanceAs (Decidable (∃ c : αˣ, c.val * a = b * c.val))
+  inferInstanceAs (Decidable (∃ c : αˣ, c.1 * a = b * c.1))
 
 instance conjugatesOf.fintype [Fintype α] [DecidableRel (IsConj : α → α → Prop)] {a : α} :
     Fintype (conjugatesOf a) :=

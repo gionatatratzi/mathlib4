@@ -6,10 +6,9 @@ Authors: Christian Merten
 module
 
 public import Mathlib.RingTheory.RingHom.Locally
+public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.RingHom.StandardSmooth
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 
 /-!
 # Smooth is locally standard smooth
@@ -20,7 +19,7 @@ smooth.
 
 universe u
 
-public section
+@[expose] public section
 
 namespace RingHom
 

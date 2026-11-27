@@ -1,5 +1,4 @@
-module
-import Mathlib.CategoryTheory.Monoidal.Mon
+import Mathlib.CategoryTheory.Monoidal.Mon_
 
 open CategoryTheory MonoidalCategory
 open scoped MonObj

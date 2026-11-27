@@ -5,16 +5,16 @@ Authors: Junyan Xu
 -/
 module
 
-public import Mathlib.SetTheory.Ordinal.Univ
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Logic.UnivLE
+public import Mathlib.SetTheory.Ordinal.Basic
 
 /-!
 # UnivLE and cardinals
 -/
 
 public section
+
+noncomputable section
 
 universe u v
 

@@ -5,13 +5,9 @@ Authors: Andrew Yang
 -/
 module
 
+public import Mathlib.RingTheory.FiniteStability
 public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.Spectrum.Prime.ChevalleyComplexity
-
-import Mathlib.RingTheory.FiniteStability
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Chevalley's theorem
@@ -24,7 +20,7 @@ public section
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
-open Function Localization Polynomial TensorProduct PrimeSpectrum Topology
+open Function Localization MvPolynomial Polynomial TensorProduct PrimeSpectrum Topology
 open scoped Pointwise
 
 namespace PrimeSpectrum
@@ -66,7 +62,7 @@ lemma isOpenMap_comap_of_hasGoingDown_of_finitePresentation
   rw [isBasis_basic_opens.isOpenMap_iff]
   rintro _ ⟨_, ⟨f, rfl⟩, rfl⟩
   exact isOpen_of_stableUnderGeneralization_of_isConstructible
-    ((basicOpen f).is_open'.stableUnderGeneralization.image
+    ((basicOpen f).2.stableUnderGeneralization.image
       (Algebra.HasGoingDown.iff_generalizingMap_primeSpectrumComap.mp ‹_›))
     (isConstructible_comap_image (RingHom.finitePresentation_algebraMap.mpr ‹_›)
       isConstructible_basicOpen)
@@ -84,9 +80,8 @@ theorem isOpenMap_comap_algebraMap_tensorProduct_of_field
   obtain ⟨B', hB, f, rfl⟩ := exists_fg_and_mem_baseChange f
   have : Algebra.FinitePresentation K B' :=
     Algebra.FinitePresentation.of_finiteType.mp ⟨B'.fg_top.mpr hB⟩
-  convert
-    isOpenMap_comap_of_hasGoingDown_of_finitePresentation (R := A) (S := A ⊗[K] B') _
-      (basicOpen f).isOpen using 1
+  convert isOpenMap_comap_of_hasGoingDown_of_finitePresentation (R := A) (S := A ⊗[K] B') _
+    (basicOpen f).isOpen using 1
   ext x
   rw [PrimeSpectrum.mem_image_comap_basicOpen, PrimeSpectrum.mem_image_comap_basicOpen,
     not_iff_not]

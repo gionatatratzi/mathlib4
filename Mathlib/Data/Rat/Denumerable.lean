@@ -5,13 +5,10 @@ Authors: Chris Hughes
 -/
 module
 
-public import Mathlib.Algebra.CharZero.Infinite
 public import Mathlib.Algebra.Ring.Rat
-public import Mathlib.Basic.Denumerable
 public import Mathlib.Data.Rat.Encodable
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.CharZero.Infinite
+public import Mathlib.Logic.Denumerable
 
 /-!
 # Denumerability of ℚ
@@ -21,7 +18,7 @@ This file proves that ℚ is denumerable.
 The fact that ℚ has cardinality ℵ₀ is proved in `Mathlib/Data/Rat/Cardinal.lean`
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists Module Field
 

@@ -16,6 +16,7 @@ kernel `μ.bind κ` is the same measure.
 ## Main definitions
 
 * `ProbabilityTheory.Kernel.Invariant`: invariance of a given measure with respect to a kernel.
+
 -/
 
 @[expose] public section
@@ -27,7 +28,7 @@ open scoped MeasureTheory ENNReal ProbabilityTheory
 
 namespace ProbabilityTheory
 
-variable {α : Type*} {mα : MeasurableSpace α}
+variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
 
 namespace Kernel
 
@@ -48,7 +49,9 @@ nonrec theorem Invariant.comp_const (hκ : Invariant κ μ) : κ ∘ₖ const α
 
 theorem Invariant.comp (hκ : Invariant κ μ) (hη : Invariant η μ) :
     Invariant (κ ∘ₖ η) μ := by
-  rw [Invariant, ← Measure.comp_assoc, hη, hκ]
+  rcases isEmpty_or_nonempty α with _ | hα
+  · exact Subsingleton.elim _ _
+  · rw [Invariant, ← Measure.comp_assoc, hη, hκ]
 
 /-! ### Reversibility of kernels -/
 

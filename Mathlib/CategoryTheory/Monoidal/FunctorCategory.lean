@@ -6,9 +6,8 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Functor.Category
+public import Mathlib.CategoryTheory.Functor.Const
 
 /-!
 # Monoidal structure on `C ⥤ D` when `D` is monoidal.
@@ -42,7 +41,7 @@ variable (F G F' G' : C ⥤ D)
 /-- (An auxiliary definition for `functorCategoryMonoidal`.)
 Tensor product of functors `C ⥤ D`, when `D` is monoidal.
 -/
-@[simps, implicit_reducible]
+@[simps]
 def tensorObj : C ⥤ D where
   obj X := F.obj X ⊗ G.obj X
   map f := F.map f ⊗ₘ G.map f
@@ -50,7 +49,6 @@ def tensorObj : C ⥤ D where
 variable {F G F' G'}
 variable (α : F ⟶ G) (β : F' ⟶ G')
 
-set_option backward.defeqAttrib.useBackward true in
 /-- (An auxiliary definition for `functorCategoryMonoidal`.)
 Tensor product of natural transformations into `D`, when `D` is monoidal.
 -/
@@ -80,7 +78,6 @@ end FunctorCategory
 
 open CategoryTheory.Monoidal.FunctorCategory
 
-set_option backward.defeqAttrib.useBackward true in
 /-- When `C` is any category, and `D` is a monoidal category,
 the functor category `C ⥤ D` has a natural pointwise monoidal structure,
 where `(F ⊗ G).obj X = F.obj X ⊗ G.obj X`.
@@ -170,7 +167,6 @@ open CategoryTheory.BraidedCategory
 
 variable [BraidedCategory.{v₂} D]
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- When `C` is any category, and `D` is a braided monoidal category,
 the natural pointwise monoidal structure on the functor category `C ⥤ D`
 is also braided.
@@ -224,7 +220,15 @@ instance {C D E : Type*} [Category* C] [Category* D] [Category* E] [MonoidalCate
     [MonoidalCategory E] (L : D ⥤ E) [L.Monoidal] :
     ((Functor.whiskeringRight C D E).obj L).Monoidal where
 
-set_option backward.isDefEq.respectTransparency.types false in
+@[deprecated (since := "2025-11-06")] alias instLaxMonoidalFunctorObjWhiskeringRight :=
+  Functor.LaxMonoidal.whiskeringRight
+@[deprecated (since := "2025-11-06")] alias instOplaxMonoidalFunctorObjWhiskeringRight :=
+  Functor.OplaxMonoidal.whiskeringRight
+@[deprecated (since := "2025-11-06")] alias ε_app := Functor.LaxMonoidal.whiskeringRight_ε_app
+@[deprecated (since := "2025-11-06")] alias μ_app := Functor.LaxMonoidal.whiskeringRight_μ_app
+@[deprecated (since := "2025-11-06")] alias η_app := Functor.OplaxMonoidal.whiskeringRight_η_app
+@[deprecated (since := "2025-11-06")] alias δ_app := Functor.OplaxMonoidal.whiskeringRight_δ_app
+
 @[simps!]
 instance Functor.Monoidal.whiskeringLeft
     (E : Type*) [Category* E] [MonoidalCategory E] (F : C ⥤ D) :

@@ -5,16 +5,13 @@ Authors: Moritz Doll
 -/
 module
 
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import Mathlib.Analysis.Normed.Group.ZeroAtInfty
+public import Mathlib.Analysis.Normed.Lp.SmoothApprox
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Distribution.TemperateGrowth
-public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Topology.Algebra.UniformFilterBasis
-public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
-
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Normed.Lp.SmoothApprox
-
+public import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Schwartz space
@@ -48,7 +45,7 @@ Schwartz space into a locally convex topological vector space.
 * `SchwartzMap.one_add_le_sup_seminorm_apply`: For a Schwartz function `f` there is a uniform bound
   on `(1 + ‖x‖) ^ k * ‖iteratedFDeriv ℝ n f x‖`.
 
-## Implementation notes
+## Implementation details
 
 The implementation of the seminorms is taken almost literally from `ContinuousLinearMap.opNorm`.
 
@@ -86,10 +83,9 @@ scoped[SchwartzMap] notation "𝓢(" E ", " F ")" => SchwartzMap E F
 
 namespace SchwartzMap
 
-@[macro_inline]
 instance instFunLike : FunLike 𝓢(E, F) E F where
   coe f := f.toFun
-  coe_injective f g h := by cases f; cases g; congr
+  coe_injective' f g h := by cases f; cases g; congr
 
 /-- All derivatives of a Schwartz function are rapidly decaying. -/
 theorem decay (f : 𝓢(E, F)) (k n : ℕ) :
@@ -140,7 +136,7 @@ theorem isBigO_cocompact_zpow_neg_nat (k : ℕ) :
     f =O[cocompact E] (‖·‖ ^ (-k : ℤ)) := by
   obtain ⟨d, _, hd'⟩ := f.decay k 0
   simp only [norm_iteratedFDeriv_zero] at hd'
-  simp_rw [isBigO_iff]
+  simp_rw [Asymptotics.IsBigO, Asymptotics.IsBigOWith]
   refine ⟨d, Filter.Eventually.filter_mono Filter.cocompact_le_cofinite ?_⟩
   refine (Filter.eventually_cofinite_ne 0).mono fun x hx ↦ ?_
   rw [Real.norm_of_nonneg (by positivity), zpow_neg, ← div_eq_mul_inv, le_div_iff₀' (by positivity)]
@@ -153,7 +149,7 @@ theorem isBigO_cocompact_rpow [ProperSpace E] (s : ℝ) :
   refine (isBigO_cocompact_zpow_neg_nat f k).trans ?_
   suffices (fun x : ℝ ↦ x ^ (-k : ℤ)) =O[atTop] fun x : ℝ ↦ x ^ s
     from this.comp_tendsto tendsto_norm_cocompact_atTop
-  simp_rw [Asymptotics.isBigO_iff]
+  simp_rw [Asymptotics.IsBigO, Asymptotics.IsBigOWith]
   refine ⟨1, (Filter.eventually_ge_atTop 1).mono fun x hx ↦ ?_⟩
   rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
     ← Real.rpow_intCast, Int.cast_neg, Int.cast_natCast]
@@ -234,7 +230,7 @@ variable [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] [Nor
 instance instSMul : SMul 𝕜 𝓢(E, F) :=
   ⟨fun c f =>
     { toFun := c • (f : E → F)
-      smooth' := by exact (f.smooth _).const_smul c
+      smooth' := (f.smooth _).const_smul c
       decay' k n := by
         use f.seminormAux k n * ‖c‖
         intro x
@@ -246,39 +242,34 @@ instance instSMul : SMul 𝕜 𝓢(E, F) :=
             gcongr
             apply f.le_seminormAux }⟩
 
-instance : IsSMulApply 𝕜 𝓢(E, F) where
-
-@[deprecated (since := "2026-06-10")] protected alias smul_apply := smul_apply
+@[simp]
+theorem smul_apply {f : 𝓢(E, F)} {c : 𝕜} {x : E} : (c • f) x = c • f x :=
+  rfl
 
 instance instIsScalarTower [SMul 𝕜 𝕜'] [IsScalarTower 𝕜 𝕜' F] : IsScalarTower 𝕜 𝕜' 𝓢(E, F) :=
-  FunLike.isScalarTower
+  ⟨fun a b f => ext fun x => smul_assoc a b (f x)⟩
 
 instance instSMulCommClass [SMulCommClass 𝕜 𝕜' F] : SMulCommClass 𝕜 𝕜' 𝓢(E, F) :=
-  FunLike.smulCommClass
+  ⟨fun a b f => ext fun x => smul_comm a b (f x)⟩
 
 private theorem seminormAux_smul_le (k n : ℕ) (c : 𝕜) (f : 𝓢(E, F)) :
     (c • f).seminormAux k n ≤ ‖c‖ * f.seminormAux k n := by
   refine (c • f).seminormAux_le_bound k n (mul_nonneg (norm_nonneg _) (seminormAux_nonneg _ _ _))
       fun x => (decay_smul_aux k n f c x).trans_le ?_
   rw [mul_assoc]
-  gcongr
-  exact f.le_seminormAux k n x
+  exact mul_le_mul_of_nonneg_left (f.le_seminormAux k n x) (norm_nonneg _)
 
 instance instNSMul : SMul ℕ 𝓢(E, F) :=
   ⟨fun c f =>
     { toFun := c • (f : E → F)
-      smooth' := by exact (f.smooth _).const_smul c
-      decay' := by simpa [← Nat.cast_smul_eq_nsmul ℝ] using! ((c : ℝ) • f).decay' }⟩
-
-instance : IsSMulApply ℕ 𝓢(E, F) where
+      smooth' := (f.smooth _).const_smul c
+      decay' := by simpa [← Nat.cast_smul_eq_nsmul ℝ] using ((c : ℝ) • f).decay' }⟩
 
 instance instZSMul : SMul ℤ 𝓢(E, F) :=
   ⟨fun c f =>
     { toFun := c • (f : E → F)
-      smooth' := by exact (f.smooth _).const_smul c
-      decay' := by simpa [← Int.cast_smul_eq_zsmul ℝ] using! ((c : ℝ) • f).decay' }⟩
-
-instance : IsSMulApply ℤ 𝓢(E, F) where
+      smooth' := (f.smooth _).const_smul c
+      decay' := by simpa [← Int.cast_smul_eq_zsmul ℝ] using ((c : ℝ) • f).decay' }⟩
 
 end SMul
 
@@ -286,22 +277,25 @@ section Zero
 
 instance instZero : Zero 𝓢(E, F) :=
   ⟨{  toFun := fun _ => 0
-      smooth' := by exact contDiff_const
+      smooth' := contDiff_const
       decay' := fun _ _ => ⟨1, fun _ => by simp⟩ }⟩
 
 instance instInhabited : Inhabited 𝓢(E, F) :=
   ⟨0⟩
 
-instance : IsZeroApply 𝓢(E, F) where
+theorem coe_zero : DFunLike.coe (0 : 𝓢(E, F)) = (0 : E → F) :=
+  rfl
 
-@[deprecated (since := "2026-06-10")] alias coe_zero := FunLike.coe_zero
+@[simp]
+theorem coeFn_zero : ⇑(0 : 𝓢(E, F)) = (0 : E → F) :=
+  rfl
 
-@[deprecated (since := "2026-06-10")] alias coeFn_zero := FunLike.coe_zero
-
-@[deprecated (since := "2026-06-10")] protected alias zero_apply := zero_apply
+@[simp]
+theorem zero_apply {x : E} : (0 : 𝓢(E, F)) x = 0 :=
+  rfl
 
 private theorem seminormAux_zero (k n : ℕ) : (0 : 𝓢(E, F)).seminormAux k n = 0 :=
-  le_antisymm (seminormAux_le_bound k n _ rfl.le fun _ => by simp [FunLike.coe_zero])
+  le_antisymm (seminormAux_le_bound k n _ rfl.le fun _ => by simp [Pi.zero_def])
     (seminormAux_nonneg _ _ _)
 
 end Zero
@@ -310,14 +304,13 @@ section Neg
 
 instance instNeg : Neg 𝓢(E, F) :=
   ⟨fun f =>
-    ⟨-f, by exact (f.smooth _).neg, fun k n => by
+    ⟨-f, (f.smooth _).neg, fun k n => by
       use f.seminormAux k n
       intro x
       grw [f.decay_neg_aux k n x, f.le_seminormAux k n x]⟩⟩
 
-instance : IsNegApply 𝓢(E, F) where
-
-@[deprecated (since := "2026-06-10")] protected alias neg_apply := neg_apply
+@[simp]
+theorem neg_apply (f : 𝓢(E, F)) (x : E) : (-f) x = - (f x) := rfl
 
 end Neg
 
@@ -325,14 +318,14 @@ section Add
 
 instance instAdd : Add 𝓢(E, F) :=
   ⟨fun f g =>
-    ⟨f + g, by exact (f.smooth _).add (g.smooth _), fun k n => by
+    ⟨f + g, (f.smooth _).add (g.smooth _), fun k n => by
       use f.seminormAux k n + g.seminormAux k n
       intro x
       grw [decay_add_le_aux k n f g x, f.le_seminormAux k n x, g.le_seminormAux k n x]⟩⟩
 
-instance : IsAddApply 𝓢(E, F) where
-
-@[deprecated (since := "2026-06-10")] protected alias add_apply := add_apply
+@[simp]
+theorem add_apply {f g : 𝓢(E, F)} {x : E} : (f + g) x = f x + g x :=
+  rfl
 
 private theorem seminormAux_add_le (k n : ℕ) (f g : 𝓢(E, F)) :
     (f + g).seminormAux k n ≤ f.seminormAux k n + g.seminormAux k n :=
@@ -347,7 +340,7 @@ section Sub
 
 instance instSub : Sub 𝓢(E, F) :=
   ⟨fun f g =>
-    ⟨f - g, by exact (f.smooth _).sub (g.smooth _), by
+    ⟨f - g, (f.smooth _).sub (g.smooth _), by
       intro k n
       refine ⟨f.seminormAux k n + g.seminormAux k n, fun x => ?_⟩
       grw [← f.le_seminormAux k n x, ← g.le_seminormAux k n x]
@@ -355,27 +348,42 @@ instance instSub : Sub 𝓢(E, F) :=
       rw [← decay_neg_aux k n g x]
       exact decay_add_le_aux k n f (-g) x⟩⟩
 
-instance : IsSubApply 𝓢(E, F) where
-
-@[deprecated (since := "2026-06-10")] protected alias sub_apply := sub_apply
+@[simp]
+theorem sub_apply {f g : 𝓢(E, F)} {x : E} : (f - g) x = f x - g x :=
+  rfl
 
 end Sub
 
 section AddCommGroup
 
-instance instAddCommGroup : AddCommGroup 𝓢(E, F) := fast_instance% FunLike.addCommGroup
+instance instAddCommGroup : AddCommGroup 𝓢(E, F) :=
+  DFunLike.coe_injective.addCommGroup _ rfl (fun _ _ => rfl) (fun _ => rfl) (fun _ _ => rfl)
+    (fun _ _ => rfl) fun _ _ => rfl
 
-@[deprecated (since := "2026-06-10")] protected alias sum_apply := sum_apply
+open Classical in
+@[simp]
+theorem sum_apply {ι : Type*} (s : Finset ι) (f : ι → 𝓢(E, F)) (x : E) :
+    (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s his h => simp [his, h]
 
 variable (E F)
 
-@[deprecated (since := "2026-06-10")] alias coeHom := FunLike.coeAddMonoidHom
+/-- Coercion as an additive homomorphism. -/
+def coeHom : 𝓢(E, F) →+ E → F where
+  toFun f := f
+  map_zero' := coe_zero
+  map_add' _ _ := rfl
 
 variable {E F}
 
-@[deprecated (since := "2026-06-10")] alias coe_coeHom := FunLike.coe_coeAddMonoidHom
+theorem coe_coeHom : (coeHom E F : 𝓢(E, F) → E → F) = DFunLike.coe :=
+  rfl
 
-@[deprecated (since := "2026-06-10")] alias coeHom_injective := FunLike.coeAddMonoidHom_injective
+theorem coeHom_injective : Function.Injective (coeHom E F) := by
+  rw [coe_coeHom]
+  exact DFunLike.coe_injective
 
 end AddCommGroup
 
@@ -383,7 +391,8 @@ section Module
 
 variable [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 
-instance instModule : Module 𝕜 𝓢(E, F) := fast_instance% FunLike.module
+instance instModule : Module 𝕜 𝓢(E, F) :=
+  coeHom_injective.module 𝕜 (coeHom E F) fun _ _ => rfl
 
 end Module
 
@@ -520,7 +529,7 @@ instance instIsTopologicalAddGroup : IsTopologicalAddGroup 𝓢(E, F) :=
   (schwartzSeminormFamily ℝ E F).addGroupFilterBasis.isTopologicalAddGroup
 
 instance instUniformSpace : UniformSpace 𝓢(E, F) :=
-  fast_instance% (schwartzSeminormFamily ℝ E F).addGroupFilterBasis.uniformSpace
+  (schwartzSeminormFamily ℝ E F).addGroupFilterBasis.uniformSpace
 
 instance instIsUniformAddGroup : IsUniformAddGroup 𝓢(E, F) :=
   (schwartzSeminormFamily ℝ E F).addGroupFilterBasis.isUniformAddGroup
@@ -601,7 +610,7 @@ def mkCLM [RingHomIsometric σ] (A : 𝓢(D, E) → F → G)
   cont := by
     change Continuous (mkLM A hadd hsmul hsmooth hbound : 𝓢(D, E) →ₛₗ[σ] 𝓢(F, G))
     refine
-      WithSeminorms.continuous_of_isBounded (schwartz_withSeminorms 𝕜 D E)
+      Seminorm.continuous_from_bounded (schwartz_withSeminorms 𝕜 D E)
         (schwartz_withSeminorms 𝕜' F G) _ fun n => ?_
     rcases hbound n with ⟨s, C, hC, h⟩
     refine ⟨s, ⟨C, hC⟩, fun f => ?_⟩
@@ -622,7 +631,7 @@ def mkCLMtoNormedSpace [RingHomIsometric σ] (A : 𝓢(D, E) → G)
   { toLinearMap := f
     cont := by
       change Continuous (LinearMap.mk _ _)
-      apply WithSeminorms.continuous_normedSpace_rng G (schwartz_withSeminorms 𝕜 D E)
+      apply Seminorm.cont_withSeminorms_normedSpace G (schwartz_withSeminorms 𝕜 D E)
       rcases hbound with ⟨s, C, hC, h⟩
       exact ⟨s, ⟨C, hC⟩, h⟩ }
 
@@ -636,24 +645,20 @@ variable [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G] [SMulCo
 variable (𝕜 E G) in
 /-- The map applying a vector to Hom-valued Schwartz function as a continuous linear map. -/
 protected def evalCLM (m : F) : 𝓢(E, F →L[ℝ] G) →L[𝕜] 𝓢(E, G) :=
-  mkCLM (· · m) ?_ ?_ ?_ ?_
-where finally
-  · intros; rfl
-  · intros; rfl
-  · intro f
-    exact f.smooth'.clm_apply contDiff_const
-  · intro ⟨k, n⟩
-    use {(k, n)}, ‖m‖, norm_nonneg _
-    intro f x
-    simp only [Finset.sup_singleton, schwartzSeminormFamily_apply]
-    calc
-      ‖x‖ ^ k * ‖iteratedFDeriv ℝ n (f · m) x‖ ≤ ‖x‖ ^ k * (‖m‖ * ‖iteratedFDeriv ℝ n f x‖) := by
-        gcongr
-        exact norm_iteratedFDeriv_clm_apply_const (f.smooth _).contDiffAt le_rfl
-      _ ≤ ‖m‖ * SchwartzMap.seminorm 𝕜 k n f := by
-        move_mul [‖m‖]
-        gcongr
-        apply le_seminorm
+  mkCLM (fun f x => f x m) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
+    (fun f => ContDiff.clm_apply f.2 contDiff_const) <| by
+  rintro ⟨k, n⟩
+  use {(k, n)}, ‖m‖, norm_nonneg _
+  intro f x
+  simp only [Finset.sup_singleton, schwartzSeminormFamily_apply]
+  calc
+    ‖x‖ ^ k * ‖iteratedFDeriv ℝ n (f · m) x‖ ≤ ‖x‖ ^ k * (‖m‖ * ‖iteratedFDeriv ℝ n f x‖) := by
+      gcongr
+      exact norm_iteratedFDeriv_clm_apply_const (f.smooth _).contDiffAt le_rfl
+    _ ≤ ‖m‖ * SchwartzMap.seminorm 𝕜 k n f := by
+      move_mul [‖m‖]
+      gcongr
+      apply le_seminorm
 
 @[simp]
 theorem evalCLM_apply_apply (f : 𝓢(E, F →L[ℝ] G)) (m : F) (x : E) :
@@ -675,49 +680,48 @@ variable [NormedSpace 𝕜 E] [NormedSpace 𝕜 G]
 /-- The map `f ↦ (x ↦ B (f x) (g x))` as a continuous `𝕜`-linear map on Schwartz space,
 where `B` is a continuous `𝕜`-linear map and `g` is a function of temperate growth. -/
 def bilinLeftCLM (B : E →L[𝕜] F →L[𝕜] G) {g : D → F} (hg : g.HasTemperateGrowth) :
-    𝓢(D, E) →L[𝕜] 𝓢(D, G) :=
-  mkCLM (fun f x ↦ B (f x) (g x)) ?_ ?_ ?_ ?_
-where finally
-  · intros; simp
-  · intros; simp
-  · intro f
-    exact (B.bilinearRestrictScalars ℝ).isBoundedBilinearMap.contDiff.comp
-      ((f.smooth ⊤).prodMk hg.1)
-  · intro ⟨k, n⟩
-    rcases hg.norm_iteratedFDeriv_le_uniform n with ⟨l, C, hC, hgrowth⟩
-    use Finset.Iic (l + k, n), ‖B‖ * ((n : ℝ) + (1 : ℝ)) * n.choose (n / 2) * (C * 2 ^ (l + k)),
-      by positivity
-    intro f x
-    simp_rw [← ContinuousLinearMap.bilinearRestrictScalars_apply_apply ℝ B]
-    have hnorm_mul :=
-      ContinuousLinearMap.norm_iteratedFDeriv_le_of_bilinear (B.bilinearRestrictScalars ℝ)
-      (f.smooth ⊤) hg.1 x (n := n) (mod_cast le_top)
-    grw [hnorm_mul]
-    rw [ContinuousLinearMap.norm_bilinearRestrictScalars]
-    move_mul [‖B‖, ‖B‖]
-    gcongr ?_ * _
-    rw [Finset.mul_sum]
-    have : (∑ _x ∈ Finset.range (n + 1), (1 : ℝ)) = n + 1 := by simp
-    simp_rw [mul_assoc ((n : ℝ) + 1)]
-    rw [← this, Finset.sum_mul]
-    refine Finset.sum_le_sum fun i hi => ?_
-    simp only [one_mul]
-    move_mul [(Nat.choose n i : ℝ), (Nat.choose n (n / 2) : ℝ)]
-    gcongr ?_ * ?_
-    swap
-    · norm_cast
-      exact i.choose_le_middle n
-    specialize hgrowth (n - i) (by simp only [tsub_le_self]) x
-    grw [hgrowth]
-    move_mul [C]
-    gcongr ?_ * C
-    rw [Finset.mem_range_succ_iff] at hi
-    change i ≤ (l + k, n).snd at hi
-    refine le_trans ?_ (one_add_le_sup_seminorm_apply le_rfl hi f x)
-    rw [pow_add]
-    move_mul [(1 + ‖x‖) ^ l]
-    gcongr
-    simp
+    𝓢(D, E) →L[𝕜] 𝓢(D, G) := by
+  refine mkCLM (fun f x => B (f x) (g x))
+    (fun _ _ _ => by simp) (fun _ _ _ => by simp)
+    (fun f => (B.bilinearRestrictScalars ℝ).isBoundedBilinearMap.contDiff.comp
+      ((f.smooth ⊤).prodMk hg.1)) ?_
+  rintro ⟨k, n⟩
+  rcases hg.norm_iteratedFDeriv_le_uniform n with ⟨l, C, hC, hgrowth⟩
+  use
+    Finset.Iic (l + k, n), ‖B‖ * ((n : ℝ) + (1 : ℝ)) * n.choose (n / 2) * (C * 2 ^ (l + k)),
+    by positivity
+  intro f x
+  have hxk : 0 ≤ ‖x‖ ^ k := by positivity
+  simp_rw [← ContinuousLinearMap.bilinearRestrictScalars_apply_apply ℝ B]
+  have hnorm_mul :=
+    ContinuousLinearMap.norm_iteratedFDeriv_le_of_bilinear (B.bilinearRestrictScalars ℝ)
+    (f.smooth ⊤) hg.1 x (n := n) (mod_cast le_top)
+  grw [hnorm_mul]
+  rw [ContinuousLinearMap.norm_bilinearRestrictScalars]
+  move_mul [‖B‖, ‖B‖]
+  gcongr ?_ * _
+  rw [Finset.mul_sum]
+  have : (∑ _x ∈ Finset.range (n + 1), (1 : ℝ)) = n + 1 := by simp
+  simp_rw [mul_assoc ((n : ℝ) + 1)]
+  rw [← this, Finset.sum_mul]
+  refine Finset.sum_le_sum fun i hi => ?_
+  simp only [one_mul]
+  move_mul [(Nat.choose n i : ℝ), (Nat.choose n (n / 2) : ℝ)]
+  gcongr ?_ * ?_
+  swap
+  · norm_cast
+    exact i.choose_le_middle n
+  specialize hgrowth (n - i) (by simp only [tsub_le_self]) x
+  grw [hgrowth]
+  move_mul [C]
+  gcongr ?_ * C
+  rw [Finset.mem_range_succ_iff] at hi
+  change i ≤ (l + k, n).snd at hi
+  refine le_trans ?_ (one_add_le_sup_seminorm_apply le_rfl hi f x)
+  rw [pow_add]
+  move_mul [(1 + ‖x‖) ^ l]
+  gcongr
+  simp
 
 @[simp]
 theorem bilinLeftCLM_apply (B : E →L[𝕜] F →L[𝕜] G) {g : D → F} (hg : g.HasTemperateGrowth)
@@ -728,7 +732,7 @@ end bilin
 section smul
 
 variable (F) in
-open scoped Classical in
+open Classical in
 /-- The map `f ↦ (x ↦ g x • f x)` as a continuous `𝕜`-linear map on Schwartz space,
 where `g` is a function of temperate growth. -/
 def smulLeftCLM (g : E → 𝕜) : 𝓢(E, F) →L[𝕜] 𝓢(E, F) :=
@@ -816,7 +820,7 @@ theorem tsupport_smulLeftCLM_subset (g : E → 𝕜) (f : 𝓢(E, F)) :
   by_cases hg : g.HasTemperateGrowth
   · simpa [smulLeftCLM_apply hg] using
       ⟨tsupport_smul_subset_right g f, tsupport_smul_subset_left g f⟩
-  · simp [smulLeftCLM, hg, FunLike.coe_zero]
+  · simp [smulLeftCLM, hg]
 
 end smul
 
@@ -854,49 +858,47 @@ variable (𝕜 F) in
 /-- Scalar multiplication with a continuous linear map as a continuous linear map on Schwartz
 functions. -/
 def smulRightCLM (L : E →L[ℝ] G →L[ℝ] ℝ) : 𝓢(E, F) →L[𝕜] 𝓢(E, G →L[ℝ] F) :=
-  mkCLM (fun f x ↦ (L x).smulRight (f x)) ?_ ?_ ?_ ?_
-where finally
-  · intros; ext; simp
-  · intro c g x; ext v; simpa using smul_comm (L x v) c (g x)
-  · fun_prop
-  · intro ⟨k, n⟩
-    use {(k + 1, n), (k, n - 1)}, 2 * ‖L‖ * (max 1 n), by positivity
-    intro f x
-    calc
-      _ ≤ ‖x‖ ^ k * ∑ i ∈ Finset.range (n + 1), (n.choose i) *
-          ‖iteratedFDeriv ℝ i L x‖ * ‖iteratedFDeriv ℝ (n - i) f x‖ := by
-        gcongr 1
-        exact norm_iteratedFDeriv_le_of_bilinear_of_le_one (StrongDual.smulRightL ℝ G F)
-          (by fun_prop) (f.smooth ⊤) x (mod_cast le_top) norm_smulRightL_le
-      _ ≤ ‖x‖ ^ k *
-          (‖L x‖ * ‖iteratedFDeriv ℝ n f x‖ + n * ‖L‖ * ‖iteratedFDeriv ℝ (n - 1) f x‖) := by
-        gcongr 1
-        rw [Finset.sum_range_succ', add_comm]
-        cases n with
-        | zero => simp
-        | succ n =>
-          have : ∑ k ∈ Finset.range n,
-              (((n + 1).choose (k + 1 + 1)) : ℝ) * ‖iteratedFDeriv ℝ (k + 1 + 1) L x‖ *
-              ‖iteratedFDeriv ℝ (n + 1 - (k + 1 + 1)) f x‖ = 0 := by
-            apply Finset.sum_eq_zero
-            simp [iteratedFDeriv_succ_eq_comp_right, iteratedFDeriv_succ_const]
-          simp [Finset.sum_range_succ', this]
-      _ = ‖x‖ ^ k * ‖L x‖ * ‖iteratedFDeriv ℝ n f x‖ +
-            ‖x‖ ^ k * n * ‖L‖ * ‖iteratedFDeriv ℝ (n - 1) f x‖ := by ring
-      _ ≤ ‖L‖ * 1 * (SchwartzMap.seminorm 𝕜 (k + 1) n) f +
-            ‖L‖ * n * (SchwartzMap.seminorm 𝕜 k (n - 1) f) := by
-        grw [le_opNorm, ← le_seminorm 𝕜 (k + 1) n f x, ← le_seminorm 𝕜 k (n - 1) f x]
-        apply le_of_eq
-        ring
-      _ ≤ ‖L‖ * max 1 n *
-          max ((SchwartzMap.seminorm 𝕜 (k + 1) n) f) ((SchwartzMap.seminorm 𝕜 k (n - 1)) f) +
-          ‖L‖ * max 1 n *
-          max ((SchwartzMap.seminorm 𝕜 (k + 1) n) f) ((SchwartzMap.seminorm 𝕜 k (n - 1)) f) := by
-        gcongr <;> simp
-      _ = _ := by
-        simp only [Finset.sup_insert, schwartzSeminormFamily_apply, Finset.sup_singleton,
-          Seminorm.coe_sup, Pi.sup_apply]
-        ring
+  mkCLM (fun f x ↦ (L x).smulRight (f x)) (by intros; ext; simp)
+    (by intro c g x; ext v; simpa using smul_comm (L x v) c (g x))
+    (by fun_prop) <| by
+      intro ⟨k, n⟩
+      use {(k + 1, n), (k, n - 1)}, 2 * ‖L‖ * (max 1 n), by positivity
+      intro f x
+      calc
+        _ ≤ ‖x‖ ^ k * ∑ i ∈ Finset.range (n + 1), (n.choose i) *
+            ‖iteratedFDeriv ℝ i L x‖ * ‖iteratedFDeriv ℝ (n - i) f x‖ := by
+          gcongr 1
+          exact norm_iteratedFDeriv_le_of_bilinear_of_le_one (smulRightL ℝ G F)
+            (by fun_prop) (f.smooth ⊤) x (mod_cast le_top) norm_smulRightL_le
+        _ ≤ ‖x‖ ^ k *
+            (‖L x‖ * ‖iteratedFDeriv ℝ n f x‖ + n * ‖L‖ * ‖iteratedFDeriv ℝ (n - 1) f x‖) := by
+          gcongr 1
+          rw [Finset.sum_range_succ', add_comm]
+          cases n with
+          | zero => simp
+          | succ n =>
+            have : ∑ k ∈ Finset.range n,
+                (((n + 1).choose (k + 1 + 1)) : ℝ) * ‖iteratedFDeriv ℝ (k + 1 + 1) L x‖ *
+                ‖iteratedFDeriv ℝ (n + 1 - (k + 1 + 1)) f x‖ = 0 := by
+              apply Finset.sum_eq_zero
+              simp [iteratedFDeriv_succ_eq_comp_right, iteratedFDeriv_succ_const]
+            simp [Finset.sum_range_succ', this]
+        _ = ‖x‖ ^ k * ‖L x‖ * ‖iteratedFDeriv ℝ n f x‖ +
+              ‖x‖ ^ k * n * ‖L‖ * ‖iteratedFDeriv ℝ (n - 1) f x‖ := by ring
+        _ ≤ ‖L‖ * 1 * (SchwartzMap.seminorm 𝕜 (k + 1) n) f +
+              ‖L‖ * n * (SchwartzMap.seminorm 𝕜 k (n - 1) f) := by
+          grw [le_opNorm, ← le_seminorm 𝕜 (k + 1) n f x, ← le_seminorm 𝕜 k (n - 1) f x]
+          apply le_of_eq
+          ring
+        _ ≤ ‖L‖ * max 1 n *
+            max ((SchwartzMap.seminorm 𝕜 (k + 1) n) f) ((SchwartzMap.seminorm 𝕜 k (n - 1)) f) +
+            ‖L‖ * max 1 n *
+            max ((SchwartzMap.seminorm 𝕜 (k + 1) n) f) ((SchwartzMap.seminorm 𝕜 k (n - 1)) f) := by
+          gcongr <;> simp
+        _ = _ := by
+          simp only [Finset.sup_insert, schwartzSeminormFamily_apply, Finset.sup_singleton,
+            Seminorm.coe_sup, Pi.sup_apply]
+          ring
 
 @[simp]
 theorem smulRightCLM_apply_apply (L : E →L[ℝ] G →L[ℝ] ℝ) (f : 𝓢(E, F)) (x : E) :
@@ -909,69 +911,65 @@ section Comp
 variable (𝕜)
 variable [RCLike 𝕜]
 variable [NormedAddCommGroup D] [NormedSpace ℝ D]
-variable [NormedSpace 𝕜 F]
+variable [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 
 /-- Composition with a function on the right is a continuous linear map on Schwartz space
 provided that the function is temperate and growths polynomially near infinity. -/
 def compCLM {g : D → E} (hg : g.HasTemperateGrowth)
-    (hg_upper : ∃ (k : ℕ) (C : ℝ), ∀ x, ‖x‖ ≤ C * (1 + ‖g x‖) ^ k) : 𝓢(E, F) →L[𝕜] 𝓢(D, F) :=
-  mkCLM (· ∘ g) ?_ ?_ ?_ ?_
-where finally
-  · intros; simp
-  · intros; simp
-  · intro f
-    exact (f.smooth ⊤).comp hg.1
-  · intro ⟨k, n⟩
-    rcases hg.norm_iteratedFDeriv_le_uniform n with ⟨l, C, hC, hgrowth⟩
-    rcases hg_upper with ⟨kg, Cg, hg_upper'⟩
-    have hCg : 1 ≤ 1 + Cg := by
-      refine le_add_of_nonneg_right ?_
-      specialize hg_upper' 0
-      rw [norm_zero] at hg_upper'
-      exact nonneg_of_mul_nonneg_left hg_upper' (by positivity)
-    let k' := kg * (k + l * n)
-    use Finset.Iic (k', n), (1 + Cg) ^ (k + l * n) * ((C + 1) ^ n * n ! * 2 ^ k'), by positivity
-    intro f x
-    let seminorm_f := ((Finset.Iic (k', n)).sup (schwartzSeminormFamily 𝕜 _ _)) f
-    have hg_upper'' : (1 + ‖x‖) ^ (k + l * n) ≤ (1 + Cg) ^ (k + l * n) * (1 + ‖g x‖) ^ k' := by
-      rw [pow_mul, ← mul_pow]
-      gcongr
-      rw [add_mul]
-      refine add_le_add ?_ (hg_upper' x)
-      nth_rw 1 [← one_mul (1 : ℝ)]
-      gcongr
-      apply one_le_pow₀
+    (hg_upper : ∃ (k : ℕ) (C : ℝ), ∀ x, ‖x‖ ≤ C * (1 + ‖g x‖) ^ k) : 𝓢(E, F) →L[𝕜] 𝓢(D, F) := by
+  refine mkCLM (fun f => f ∘ g) (fun _ _ _ => by simp) (fun _ _ _ => rfl)
+    (fun f => (f.smooth ⊤).comp hg.1) ?_
+  rintro ⟨k, n⟩
+  rcases hg.norm_iteratedFDeriv_le_uniform n with ⟨l, C, hC, hgrowth⟩
+  rcases hg_upper with ⟨kg, Cg, hg_upper'⟩
+  have hCg : 1 ≤ 1 + Cg := by
+    refine le_add_of_nonneg_right ?_
+    specialize hg_upper' 0
+    rw [norm_zero] at hg_upper'
+    exact nonneg_of_mul_nonneg_left hg_upper' (by positivity)
+  let k' := kg * (k + l * n)
+  use Finset.Iic (k', n), (1 + Cg) ^ (k + l * n) * ((C + 1) ^ n * n ! * 2 ^ k'), by positivity
+  intro f x
+  let seminorm_f := ((Finset.Iic (k', n)).sup (schwartzSeminormFamily 𝕜 _ _)) f
+  have hg_upper'' : (1 + ‖x‖) ^ (k + l * n) ≤ (1 + Cg) ^ (k + l * n) * (1 + ‖g x‖) ^ k' := by
+    rw [pow_mul, ← mul_pow]
+    gcongr
+    rw [add_mul]
+    refine add_le_add ?_ (hg_upper' x)
+    nth_rw 1 [← one_mul (1 : ℝ)]
+    gcongr
+    apply one_le_pow₀
+    simp only [le_add_iff_nonneg_right, norm_nonneg]
+  have hbound (i) (hi : i ≤ n) :
+      ‖iteratedFDeriv ℝ i f (g x)‖ ≤ 2 ^ k' * seminorm_f / (1 + ‖g x‖) ^ k' := by
+    have hpos : 0 < (1 + ‖g x‖) ^ k' := by positivity
+    rw [le_div_iff₀' hpos]
+    change i ≤ (k', n).snd at hi
+    exact one_add_le_sup_seminorm_apply le_rfl hi _ _
+  have hgrowth' (N : ℕ) (hN₁ : 1 ≤ N) (hN₂ : N ≤ n) :
+      ‖iteratedFDeriv ℝ N g x‖ ≤ ((C + 1) * (1 + ‖x‖) ^ l) ^ N := by
+    refine (hgrowth N hN₂ x).trans ?_
+    rw [mul_pow]
+    have hN₁' := (lt_of_lt_of_le zero_lt_one hN₁).ne'
+    gcongr
+    · exact le_trans (by simp) (le_self_pow₀ (by simp [hC]) hN₁')
+    · refine le_self_pow₀ (one_le_pow₀ ?_) hN₁'
       simp only [le_add_iff_nonneg_right, norm_nonneg]
-    have hbound (i) (hi : i ≤ n) :
-        ‖iteratedFDeriv ℝ i f (g x)‖ ≤ 2 ^ k' * seminorm_f / (1 + ‖g x‖) ^ k' := by
-      have hpos : 0 < (1 + ‖g x‖) ^ k' := by positivity
-      rw [le_div_iff₀' hpos]
-      change i ≤ (k', n).snd at hi
-      exact one_add_le_sup_seminorm_apply le_rfl hi _ _
-    have hgrowth' (N : ℕ) (hN₁ : 1 ≤ N) (hN₂ : N ≤ n) :
-        ‖iteratedFDeriv ℝ N g x‖ ≤ ((C + 1) * (1 + ‖x‖) ^ l) ^ N := by
-      refine (hgrowth N hN₂ x).trans ?_
-      rw [mul_pow]
-      have hN₁' := (lt_of_lt_of_le zero_lt_one hN₁).ne'
-      gcongr
-      · exact le_trans (by simp) (le_self_pow₀ (by simp [hC]) hN₁')
-      · refine le_self_pow₀ (one_le_pow₀ ?_) hN₁'
-        simp only [le_add_iff_nonneg_right, norm_nonneg]
-    have := norm_iteratedFDeriv_comp_le (f.smooth ⊤) hg.1 (mod_cast le_top) x hbound hgrowth'
-    have hxk : ‖x‖ ^ k ≤ (1 + ‖x‖) ^ k :=
-      pow_le_pow_left₀ (norm_nonneg _) (by simp only [zero_le_one, le_add_iff_nonneg_left]) _
-    grw [hxk, this]
-    have rearrange :
-      (1 + ‖x‖) ^ k *
-          (n ! * (2 ^ k' * seminorm_f / (1 + ‖g x‖) ^ k') * ((C + 1) * (1 + ‖x‖) ^ l) ^ n) =
-        (1 + ‖x‖) ^ (k + l * n) / (1 + ‖g x‖) ^ k' *
-          ((C + 1) ^ n * n ! * 2 ^ k' * seminorm_f) := by
-      rw [mul_pow, pow_add, ← pow_mul]
-      ring
-    rw [rearrange]
-    have hgxk' : 0 < (1 + ‖g x‖) ^ k' := by positivity
-    rw [← div_le_iff₀ hgxk'] at hg_upper''
-    grw [hg_upper'', ← mul_assoc]
+  have := norm_iteratedFDeriv_comp_le (f.smooth ⊤) hg.1 (mod_cast le_top) x hbound hgrowth'
+  have hxk : ‖x‖ ^ k ≤ (1 + ‖x‖) ^ k :=
+    pow_le_pow_left₀ (norm_nonneg _) (by simp only [zero_le_one, le_add_iff_nonneg_left]) _
+  grw [hxk, this]
+  have rearrange :
+    (1 + ‖x‖) ^ k *
+        (n ! * (2 ^ k' * seminorm_f / (1 + ‖g x‖) ^ k') * ((C + 1) * (1 + ‖x‖) ^ l) ^ n) =
+      (1 + ‖x‖) ^ (k + l * n) / (1 + ‖g x‖) ^ k' *
+        ((C + 1) ^ n * n ! * 2 ^ k' * seminorm_f) := by
+    rw [mul_pow, pow_add, ← pow_mul]
+    ring
+  rw [rearrange]
+  have hgxk' : 0 < (1 + ‖g x‖) ^ k' := by positivity
+  rw [← div_le_iff₀ hgxk'] at hg_upper''
+  grw [hg_upper'', ← mul_assoc]
 
 @[simp] lemma compCLM_apply {g : D → E} (hg : g.HasTemperateGrowth)
     (hg_upper : ∃ (k : ℕ) (C : ℝ), ∀ x, ‖x‖ ≤ C * (1 + ‖g x‖) ^ k) (f : 𝓢(E, F)) :
@@ -981,9 +979,8 @@ where finally
 provided that the function is temperate and antilipschitz. -/
 def compCLMOfAntilipschitz {K : ℝ≥0} {g : D → E}
     (hg : g.HasTemperateGrowth) (h'g : AntilipschitzWith K g) :
-    𝓢(E, F) →L[𝕜] 𝓢(D, F) := compCLM 𝕜 hg ⟨1, K * max 1 ‖g 0‖, ?_⟩
-where finally
-  intro x
+    𝓢(E, F) →L[𝕜] 𝓢(D, F) := by
+  refine compCLM 𝕜 hg ⟨1, K * max 1 ‖g 0‖, fun x ↦ ?_⟩
   calc
   ‖x‖ ≤ K * ‖g x - g 0‖ := by
     rw [← dist_zero_right, ← dist_eq_norm]
@@ -1007,7 +1004,7 @@ where finally
 Schwartz space. -/
 def compCLMOfContinuousLinearEquiv (g : D ≃L[ℝ] E) :
     𝓢(E, F) →L[𝕜] 𝓢(D, F) :=
-  compCLMOfAntilipschitz 𝕜 (g.toContinuousLinearMap.hasTemperateGrowth) g.antilipschitzWith
+  compCLMOfAntilipschitz 𝕜 (g.toContinuousLinearMap.hasTemperateGrowth) g.antilipschitz
 
 @[simp] lemma compCLMOfContinuousLinearEquiv_apply (g : D ≃L[ℝ] E) (f : 𝓢(E, F)) :
     compCLMOfContinuousLinearEquiv 𝕜 g f = f ∘ g := rfl
@@ -1024,83 +1021,12 @@ theorem smulLeftCLM_compCLMOfContinuousLinearEquiv {u : D → 𝕜'} (hu : u.Has
 
 end Comp
 
-section Postcomp
-
-variable [RCLike 𝕜]
-  [NormedSpace 𝕜 F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
-  [NormedAddCommGroup H] [NormedSpace ℝ H] [NormedSpace 𝕜 H]
-
-/-- Postcomposition with a continuous linear map is a continuous linear map on Schwartz
-functions. -/
-def postcompCLM (L : F →L[𝕜] G) : 𝓢(E, F) →L[𝕜] 𝓢(E, G) :=
-  mkCLM (L ∘ ·) ?_ ?_ ?_ ?_
-where finally
-  · intros; simp
-  · intros; simp
-  · intro f
-    exact (L.restrictScalars ℝ).contDiff.comp (f.smooth ⊤)
-  · intro ⟨k, n⟩
-    use {⟨k, n⟩}, ‖L‖, by positivity
-    intro f x
-    simp only [Finset.sup_singleton, schwartzSeminormFamily_apply]
-    calc
-      _ = ‖x‖ ^ k * ‖(L.restrictScalars ℝ).compContinuousMultilinearMap
-          (iteratedFDeriv ℝ n f x)‖ := by
-        congr
-        exact (L.restrictScalars ℝ).iteratedFDeriv_comp_left f.smooth'.contDiffAt (mod_cast le_top)
-      _ ≤ ‖x‖ ^ k * (‖L‖ * ‖iteratedFDeriv ℝ n f x‖) := by
-        gcongr
-        apply (L.restrictScalars ℝ).norm_compContinuousMultilinearMap_le
-      _ = ‖L‖ * (‖x‖ ^ k * ‖iteratedFDeriv ℝ n f x‖) := by ring
-      _ ≤ ‖L‖ * (SchwartzMap.seminorm 𝕜 k n) f := by
-        grw [le_seminorm 𝕜 k n f x]
-
-@[simp]
-theorem postcompCLM_apply (L : F →L[𝕜] G) (f : 𝓢(E, F)) (x : E) : f.postcompCLM L x = L (f x) :=
-  rfl
-
-@[simp]
-theorem postcompCLM_postcompCLM (L₁ : F →L[𝕜] G) (L₂ : G →L[𝕜] H) (f : 𝓢(E, F)) :
-  (f.postcompCLM L₁).postcompCLM L₂ = f.postcompCLM (L₂ ∘L L₁) := rfl
-
-end Postcomp
-
-section Translate
-
-variable [RCLike 𝕜] [NormedSpace 𝕜 F]
-
-variable (𝕜) in
-/-- Translating the argument as a continuous linear map on Schwartz space. -/
-def compSubConstCLM (a : E) : 𝓢(E, F) →L[𝕜] 𝓢(E, F) :=
-  compCLMOfAntilipschitz (g := fun x ↦ x - a) (K := 1) 𝕜 (by fun_prop)
-    (fun _ _ ↦ by simp [edist_dist, dist_eq_norm])
-
-@[simp]
-theorem compSubConstCLM_apply (f : 𝓢(E, F)) (a x : E) :
-    f.compSubConstCLM 𝕜 a x = f (x - a) := rfl
-
-@[simp]
-theorem compSubConstCLM_zero : compSubConstCLM 𝕜 (0 : E) (F := F) = ContinuousLinearMap.id _ _ := by
-  ext f x
-  simp
-
-@[simp]
-theorem compSubConstCLM_comp (f : 𝓢(E, F)) (a b : E) :
-    (f.compSubConstCLM 𝕜 a).compSubConstCLM 𝕜 b = f.compSubConstCLM 𝕜 (a + b) := by
-  ext x
-  simp only [compSubConstCLM_apply]
-  congr 1
-  exact (sub_add_eq_sub_sub_swap x a b).symm
-
-end Translate
-
 section Integration
 
 /-! ### Integration -/
 
 
-open Real Filter MeasureTheory MeasureTheory.Measure Module
+open Real Complex Filter MeasureTheory MeasureTheory.Measure Module
 
 variable [RCLike 𝕜]
 variable [NormedAddCommGroup D] [NormedSpace ℝ D]
@@ -1131,35 +1057,31 @@ lemma integrable_pow_mul_iteratedFDeriv
 variable (μ) in
 lemma integrable_pow_mul (f : 𝓢(D, V))
     (k : ℕ) : Integrable (fun x ↦ ‖x‖ ^ k * ‖f x‖) μ := by
-  convert! integrable_pow_mul_iteratedFDeriv μ f k 0 with x
+  convert integrable_pow_mul_iteratedFDeriv μ f k 0 with x
   simp
 
-@[fun_prop]
 lemma integrable (f : 𝓢(D, V)) : Integrable f μ :=
   (f.integrable_pow_mul μ 0).mono f.continuous.aestronglyMeasurable
     (Eventually.of_forall (fun _ ↦ by simp))
 
 variable (𝕜 μ) in
 /-- The integral as a continuous linear map from Schwartz space to the codomain. -/
-def integralCLM : 𝓢(D, V) →L[𝕜] V :=
-  mkCLMtoNormedSpace (∫ x, · x ∂μ) ?_ ?_ ?_
-where finally
-  · intro f g
-    exact integral_add f.integrable g.integrable
-  · exact (integral_smul · ·)
-  · rcases hμ.exists_integrable with ⟨n, h⟩
-    let m := (n, 0)
-    use Finset.Iic m, 2 ^ n * ∫ x : D, (1 + ‖x‖) ^ (- (n : ℝ)) ∂μ
-    refine ⟨by positivity, fun f ↦ (norm_integral_le_integral_norm f).trans ?_⟩
-    have h' : ∀ x, ‖f x‖ ≤ (1 + ‖x‖) ^ (-(n : ℝ)) *
-        (2 ^ n * ((Finset.Iic m).sup (fun m' => SchwartzMap.seminorm 𝕜 m'.1 m'.2) f)) := by
-      intro x
-      rw [rpow_neg (by positivity), ← div_eq_inv_mul, le_div_iff₀' (by positivity), rpow_natCast]
-      simpa using one_add_le_sup_seminorm_apply (m := m) (k := n) (n := 0) le_rfl le_rfl f x
-    apply (integral_mono (by simpa using f.integrable_pow_mul μ 0) _ h').trans
-    · unfold schwartzSeminormFamily
-      rw [integral_mul_const, ← mul_assoc, mul_comm (2 ^ n)]
-    apply h.mul_const
+def integralCLM : 𝓢(D, V) →L[𝕜] V := by
+  refine mkCLMtoNormedSpace (∫ x, · x ∂μ)
+    (fun f g ↦ integral_add f.integrable g.integrable) (integral_smul · ·) ?_
+  rcases hμ.exists_integrable with ⟨n, h⟩
+  let m := (n, 0)
+  use Finset.Iic m, 2 ^ n * ∫ x : D, (1 + ‖x‖) ^ (- (n : ℝ)) ∂μ
+  refine ⟨by positivity, fun f ↦ (norm_integral_le_integral_norm f).trans ?_⟩
+  have h' : ∀ x, ‖f x‖ ≤ (1 + ‖x‖) ^ (-(n : ℝ)) *
+      (2 ^ n * ((Finset.Iic m).sup (fun m' => SchwartzMap.seminorm 𝕜 m'.1 m'.2) f)) := by
+    intro x
+    rw [rpow_neg (by positivity), ← div_eq_inv_mul, le_div_iff₀' (by positivity), rpow_natCast]
+    simpa using one_add_le_sup_seminorm_apply (m := m) (k := n) (n := 0) le_rfl le_rfl f x
+  apply (integral_mono (by simpa using f.integrable_pow_mul μ 0) _ h').trans
+  · unfold schwartzSeminormFamily
+    rw [integral_mul_const, ← mul_assoc, mul_comm (2 ^ n)]
+  apply h.mul_const
 
 variable (𝕜) in
 @[simp]
@@ -1193,17 +1115,14 @@ theorem toBoundedContinuousFunction_apply (f : 𝓢(E, F)) (x : E) :
 def toContinuousMap (f : 𝓢(E, F)) : C(E, F) :=
   f.toBoundedContinuousFunction.toContinuousMap
 
-theorem norm_toBoundedContinuousFunction_le (f : 𝓢(E, F)) :
-    ‖f.toBoundedContinuousFunction‖ ≤ SchwartzMap.seminorm ℝ 0 0 f :=
-  BoundedContinuousFunction.norm_ofNormedAddCommGroup_le f.continuous (by positivity) _
-
 variable (𝕜 E F)
 variable [RCLike 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 
 /-- The inclusion map from Schwartz functions to bounded continuous functions as a continuous linear
 map. -/
 def toBoundedContinuousFunctionCLM : 𝓢(E, F) →L[𝕜] E →ᵇ F :=
-  mkCLMtoNormedSpace toBoundedContinuousFunction (by intros; ext; simp) (by intros; ext; simp)
+  mkCLMtoNormedSpace toBoundedContinuousFunction (by intro f g; ext; exact add_apply)
+    (by intro a f; ext; exact smul_apply)
     (⟨{0}, 1, zero_le_one, by
       simpa [BoundedContinuousFunction.norm_le (apply_nonneg _ _)] using norm_le_seminorm 𝕜 ⟩)
 
@@ -1211,15 +1130,6 @@ def toBoundedContinuousFunctionCLM : 𝓢(E, F) →L[𝕜] E →ᵇ F :=
 theorem toBoundedContinuousFunctionCLM_apply (f : 𝓢(E, F)) (x : E) :
     toBoundedContinuousFunctionCLM 𝕜 E F f x = f x :=
   rfl
-
-theorem toBoundedContinuousFunctionCLM_injective :
-    Function.Injective (toBoundedContinuousFunctionCLM .. : 𝓢(E, F) →L[𝕜] E →ᵇ F) :=
-  fun _ _ h ↦ DFunLike.ext _ _ fun x ↦ congr($h x)
-
-instance : T3Space 𝓢(E, F) :=
-  suffices T2Space 𝓢(E, F) from inferInstance
-  .of_injective_continuous (toBoundedContinuousFunctionCLM_injective ℝ ..)
-    (ContinuousLinearMap.continuous _)
 
 end BoundedContinuousFunction
 
@@ -1245,23 +1155,16 @@ def toZeroAtInfty (f : 𝓢(E, F)) : C₀(E, F) where
     f.toZeroAtInfty.toBCF = f.toBoundedContinuousFunction :=
   rfl
 
-@[simp] theorem norm_toZeroAtInfty (f : 𝓢(E, F)) :
-    ‖f.toZeroAtInfty‖ = ‖f.toBoundedContinuousFunction‖ := by
-  rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, toZeroAtInfty_toBCF]
-
 variable (𝕜 E F)
-variable [RCLike 𝕜] [NormedSpace 𝕜 F]
+variable [RCLike 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
 
 /-- The inclusion map from Schwartz functions to continuous functions vanishing at infinity as a
 continuous linear map. -/
 def toZeroAtInftyCLM : 𝓢(E, F) →L[𝕜] C₀(E, F) :=
-  mkCLMtoNormedSpace toZeroAtInfty ?_ ?_ ?_
-where finally
-  · intros; ext; simp
-  · intros; ext; simp
-  · use {0}, 1, zero_le_one
-    simpa [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm,
-      BoundedContinuousFunction.norm_le (apply_nonneg _ _)] using norm_le_seminorm 𝕜
+  mkCLMtoNormedSpace toZeroAtInfty (by intro f g; ext; exact add_apply)
+    (by intro a f; ext; exact smul_apply)
+    (⟨{0}, 1, zero_le_one, by simpa [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm,
+      BoundedContinuousFunction.norm_le (apply_nonneg _ _)] using norm_le_seminorm 𝕜 ⟩)
 
 @[simp] theorem toZeroAtInftyCLM_apply (f : 𝓢(E, F)) (x : E) : toZeroAtInftyCLM 𝕜 E F f x = f x :=
   rfl
@@ -1284,7 +1187,7 @@ variable (𝕜 F) in
 The maximum index `k` and the constant `C` depend on `p` and `μ`.
 -/
 theorem eLpNorm_le_seminorm (p : ℝ≥0∞) (μ : Measure E := by volume_tac)
-    [hμ : μ.HasTemperateGrowth] [SecondCountableTopologyEither E F] :
+    [hμ : μ.HasTemperateGrowth] :
     ∃ (k : ℕ) (C : ℝ≥0), ∀ (f : 𝓢(E, F)), eLpNorm f p μ ≤
       C * ENNReal.ofReal ((Finset.Iic (k, 0)).sup (schwartzSeminormFamily 𝕜 E F) f) := by
   -- Apply Hölder's inequality `‖f‖_p ≤ ‖f₁‖_p * ‖f₂‖_∞` to obtain the `L^p` norm of `f = f₁ • f₂`
@@ -1292,20 +1195,20 @@ theorem eLpNorm_le_seminorm (p : ℝ≥0∞) (μ : Measure E := by volume_tac)
   rcases hμ.exists_eLpNorm_lt_top p with ⟨k, hk⟩
   refine ⟨k, (eLpNorm (fun x ↦ (1 + ‖x‖) ^ (-k : ℝ)) p μ).toNNReal * 2 ^ k, fun f ↦ ?_⟩
   have h_one_add (x : E) : 0 < 1 + ‖x‖ := lt_add_of_pos_of_le zero_lt_one (norm_nonneg x)
-  have hf' : AEStronglyMeasurable (fun x : E ↦ (1 + ‖x‖) ^ k • f x) μ := by fun_prop
   calc eLpNorm (⇑f) p μ
   _ = eLpNorm ((fun x : E ↦ (1 + ‖x‖) ^ (-k : ℝ)) • fun x ↦ (1 + ‖x‖) ^ k • f x) p μ := by
     refine congrArg (eLpNorm · p μ) (funext fun x ↦ ?_)
     simp [(h_one_add x).ne']
-  _ ≤ eLpNorm (fun x ↦ (1 + ‖x‖) ^ (-k : ℝ)) p μ * eLpNorm (fun x ↦ (1 + ‖x‖) ^ k • f x) ⊤ μ :=
-    eLpNorm_smul_le_eLpNorm_mul_eLpNorm_top p hf'
+  _ ≤ eLpNorm (fun x ↦ (1 + ‖x‖) ^ (-k : ℝ)) p μ * eLpNorm (fun x ↦ (1 + ‖x‖) ^ k • f x) ⊤ μ := by
+    refine eLpNorm_smul_le_eLpNorm_mul_eLpNorm_top p _ ?_
+    refine Continuous.aestronglyMeasurable ?_
+    exact .rpow_const (by fun_prop) fun x ↦ .inl (h_one_add x).ne'
   _ ≤ eLpNorm (fun x ↦ (1 + ‖x‖) ^ (-k : ℝ)) p μ *
       (2 ^ k * ENNReal.ofReal (((Finset.Iic (k, 0)).sup (schwartzSeminormFamily 𝕜 E F)) f)) := by
     gcongr
-    rw [eLpNorm_exponent_top hf']
-    refine eLpNormEssSup_le_of_ae_nnNorm_bound (ae_of_all μ fun x ↦ ?_)
+    refine eLpNormEssSup_le_of_ae_nnnorm_bound (ae_of_all μ fun x ↦ ?_)
     rw [← norm_toNNReal, Real.toNNReal_le_iff_le_coe]
-    simpa [norm_smul, abs_of_nonneg (h_one_add x).le] using!
+    simpa [norm_smul, abs_of_nonneg (h_one_add x).le] using
       one_add_le_sup_seminorm_apply (m := (k, 0)) (le_refl k) (le_refl 0) f x
   _ = _ := by
     rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hk.ne]
@@ -1314,9 +1217,9 @@ theorem eLpNorm_le_seminorm (p : ℝ≥0∞) (μ : Measure E := by volume_tac)
 
 /-- The `L^p` norm of a Schwartz function is finite. -/
 theorem eLpNorm_lt_top (f : 𝓢(E, F)) (p : ℝ≥0∞) (μ : Measure E := by volume_tac)
-    [hμ : μ.HasTemperateGrowth] [SecondCountableTopologyEither E F] : eLpNorm f p μ < ⊤ := by
+    [hμ : μ.HasTemperateGrowth] : eLpNorm f p μ < ⊤ := by
   rcases eLpNorm_le_seminorm ℝ F p μ with ⟨k, C, hC⟩
-  exact lt_of_le_of_lt (hC f) (by finiteness)
+  exact lt_of_le_of_lt (hC f) (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.ofReal_lt_top)
 
 variable [SecondCountableTopologyEither E F]
 
@@ -1329,15 +1232,11 @@ theorem memLp_top (f : 𝓢(E, F)) (μ : Measure E := by volume_tac) : MemLp f �
 /-- Schwartz functions are in `L^p` for any `p`. -/
 theorem memLp (f : 𝓢(E, F)) (p : ℝ≥0∞) (μ : Measure E := by volume_tac)
     [hμ : μ.HasTemperateGrowth] : MemLp f p μ :=
-  f.eLpNorm_lt_top p μ
+  ⟨f.continuous.aestronglyMeasurable, f.eLpNorm_lt_top p μ⟩
 
 /-- Map a Schwartz function to an `Lp` function for any `p`. -/
 def toLp (f : 𝓢(E, F)) (p : ℝ≥0∞) (μ : Measure E := by volume_tac) [hμ : μ.HasTemperateGrowth] :
     Lp F p μ := (f.memLp p μ).toLp
-
-instance instCoeToLp {p : ℝ≥0∞} {μ : Measure E} [hμ : μ.HasTemperateGrowth] :
-    Coe 𝓢(E, F) (Lp F p μ) where
-  coe := (SchwartzMap.toLp · p μ)
 
 theorem coeFn_toLp (f : 𝓢(E, F)) (p : ℝ≥0∞) (μ : Measure E := by volume_tac)
     [hμ : μ.HasTemperateGrowth] : f.toLp p μ =ᵐ[μ] f := (f.memLp p μ).coeFn_toLp
@@ -1345,23 +1244,6 @@ theorem coeFn_toLp (f : 𝓢(E, F)) (p : ℝ≥0∞) (μ : Measure E := by volum
 theorem norm_toLp {f : 𝓢(E, F)} {p : ℝ≥0∞} {μ : Measure E} [hμ : μ.HasTemperateGrowth] :
     ‖f.toLp p μ‖ = ENNReal.toReal (eLpNorm f p μ) := by
   rw [Lp.norm_def, eLpNorm_congr_ae (coeFn_toLp f p μ)]
-
-theorem norm_toLp' {f : 𝓢(E, F)} {p : ℝ≥0∞} {μ : Measure E} (hp₁ : p ≠ 0) (hp₂ : p ≠ ⊤)
-    [hμ : μ.HasTemperateGrowth] :
-    ‖f.toLp p μ‖ = (∫ x, ‖f x‖ ^ p.toReal ∂μ) ^ p.toReal⁻¹ := by
-  rw [norm_toLp, MeasureTheory.MemLp.eLpNorm_eq_integral_rpow_norm hp₁ hp₂ (f.memLp p μ),
-    ENNReal.toReal_ofReal (by positivity)]
-
-theorem norm_toLp_one {f : 𝓢(E, F)} {μ : Measure E} [hμ : μ.HasTemperateGrowth] :
-    ‖f.toLp 1 μ‖ = ∫ x, ‖f x‖ ∂μ := by
-  simpa using norm_toLp' (p := 1) (by simp) (by simp)
-
-theorem norm_toLp_top_le {f : 𝓢(E, F)} {μ : Measure E} [hμ : μ.HasTemperateGrowth] :
-    ‖f.toLp ⊤ μ‖ ≤ SchwartzMap.seminorm ℝ 0 0 f := by
-  rw [norm_toLp, ← ENNReal.ofReal_le_ofReal_iff (by positivity),
-    ENNReal.ofReal_toReal (memLp_top f μ).eLpNorm_ne_top]
-  rw [eLpNorm_exponent_top f.continuous.aestronglyMeasurable]
-  exact eLpNormEssSup_le_of_ae_bound <| .of_forall <| norm_le_seminorm ℝ f
 
 theorem injective_toLp (p : ℝ≥0∞) (μ : Measure E := by volume_tac) [hμ : μ.HasTemperateGrowth]
     [μ.IsOpenPosMeasure] : Function.Injective (fun f : 𝓢(E, F) ↦ f.toLp p μ) :=
@@ -1383,11 +1265,8 @@ variable (𝕜 F) in
 /-- Continuous linear map from Schwartz functions to `L^p`. -/
 def toLpCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (μ : Measure E := by volume_tac)
     [hμ : μ.HasTemperateGrowth] : 𝓢(E, F) →L[𝕜] Lp F p μ :=
-  mkCLMtoNormedSpace (fun f ↦ f.toLp p μ) ?_ ?_ ?_
-where finally
-  · intros; rfl
-  · intros; rfl
-  · rcases norm_toLp_le_seminorm 𝕜 F p μ with ⟨k, C, hC_pos, hC⟩
+  mkCLMtoNormedSpace (fun f ↦ f.toLp p μ) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) <| by
+    rcases norm_toLp_le_seminorm 𝕜 F p μ with ⟨k, C, hC_pos, hC⟩
     exact ⟨Finset.Iic (k, 0), C, hC_pos, hC⟩
 
 @[simp] theorem toLpCLM_apply {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure E} [hμ : μ.HasTemperateGrowth]
@@ -1405,7 +1284,7 @@ theorem denseRange_toLpCLM [FiniteDimensional ℝ E] [BorelSpace E] {p : ℝ≥0
   refine (mem_closure_iff_nhds_basis Metric.nhds_basis_closedBall).2 fun ε hε ↦ ?_
   obtain ⟨g, hg₁, hg₂, hg₃⟩ := MemLp.exist_eLpNorm_sub_le hp hp'.out (Lp.memLp f) hε
   use (hg₁.toSchwartzMap hg₂).toLp p μ
-  have : (f : E → F) - ((hg₁.toSchwartzMap hg₂).toLp p μ : E → F) =ᵐ[μ] (f : E → F) - g := by
+  have : (f : E → F) - ((hg₁.toSchwartzMap hg₂).toLp p μ : E → F) =ᶠ[ae μ] (f : E → F) - g := by
     filter_upwards [(hg₁.toSchwartzMap hg₂).coeFn_toLp p μ]
     simp
   simp only [Set.mem_range, toLpCLM_apply, exists_apply_eq_apply, Metric.mem_closedBall', true_and,

@@ -6,8 +6,7 @@ Authors: Ian Jauslin, Alex Kontorovich, Oliver Nash
 module
 
 public import Mathlib.Analysis.Complex.CauchyIntegral
-
-import Mathlib.Analysis.Complex.Convex
+public import Mathlib.Analysis.Complex.Convex
 
 /-!
 # Primitives of Holomorphic Functions
@@ -34,9 +33,8 @@ TODO: Extend to holomorphic functions on simply connected domains.
 
 noncomputable section
 
-open Complex MeasureTheory Metric Set
-
-open scoped Topology Interval
+open Complex MeasureTheory Metric Set Topology
+open scoped Interval
 
 namespace Complex
 
@@ -72,12 +70,12 @@ private lemma mem_closedBall_aux (z_in_ball : z ∈ closedBall c r) (y_in_I : y 
 
 private lemma mem_ball_of_map_re_aux {a₁ a₂ b : ℝ} (ha₁ : a₁ + b * I ∈ ball c r)
     (ha₂ : a₂ + b * I ∈ ball c r) : (fun (x : ℝ) ↦ x + b * I) '' [[a₁, a₂]] ⊆ ball c r := by
-  convert Convex.rectangle_subset (convex_ball c r) ha₁ ha₂ ?_ ?_ <;>
+  convert Convex.rectangle_subset (convex_ball c r) ha₁ ha₂ ?_ ?_ using 1 <;>
   simp [horizontalSegment_eq a₁ a₂ b, ha₁, ha₂, Rectangle]
 
 private lemma mem_ball_of_map_im_aux₁ {a b₁ b₂ : ℝ} (hb₁ : a + b₁ * I ∈ ball c r)
     (hb₂ : a + b₂ * I ∈ ball c r) : (fun (y : ℝ) ↦ a + y * I) '' [[b₁, b₂]] ⊆ ball c r := by
-  convert Convex.rectangle_subset (convex_ball c r) hb₁ hb₂ ?_ ?_ <;>
+  convert Convex.rectangle_subset (convex_ball c r) hb₁ hb₂ ?_ ?_ using 1 <;>
   simp [verticalSegment_eq a b₁ b₂, hb₁, hb₂, Rectangle]
 
 private lemma mem_ball_of_map_im_aux₂ {w : ℂ} (hw : w ∈ ball z (r - dist z c)) :
@@ -116,11 +114,6 @@ def IsConservativeOn (f : ℂ → E) (U : Set ℂ) : Prop :=
 In complex variable theory, this is also referred to as "having a primitive". -/
 def IsExactOn (f : ℂ → E) (U : Set ℂ) : Prop :=
   ∃ g, ∀ z ∈ U, HasDerivAt g (f z) z
-
-lemma IsExactOn.with_val_at {f : ℂ → E} {s : Set ℂ} (h : IsExactOn f s) (x₀ : ℂ) (y : E) :
-    ∃ g, g x₀ = y ∧ ∀ x ∈ s, HasDerivAt g (f x) x := by
-  obtain ⟨η, hη⟩ := h
-  use fun z ↦ η z - η x₀ + y, by simp, by simpa using hη
 
 variable {c : ℂ} {r : ℝ} {f : ℂ → E}
 
@@ -208,7 +201,7 @@ private lemma hasDerivAt_wedgeIntegral_re_aux :
   let s : Set ℝ := Ioo (z.re - r₁) (z.re + r₁)
   have zRe_mem_s : z.re ∈ s := by simp [s, r₁_pos]
   have f_contOn : ContinuousOn (fun (x : ℝ) ↦ f (x + z.im * I)) s :=
-    f_cont.comp ((continuous_add_const _).comp continuous_ofReal).continuousOn <|
+    f_cont.comp ((continuous_add_right _).comp continuous_ofReal).continuousOn <|
       fun _ ↦ mem_ball_re_aux
   have int1 : IntervalIntegrable (fun (x : ℝ) ↦ f (x + z.im * I)) volume z.re z.re :=
     ContinuousOn.intervalIntegrable <| f_contOn.mono <| by simpa
@@ -216,7 +209,8 @@ private lemma hasDerivAt_wedgeIntegral_re_aux :
     f_contOn.stronglyMeasurableAtFilter isOpen_Ioo _ zRe_mem_s
   have int3 : ContinuousAt (fun (x : ℝ) ↦ f (x + z.im * I)) z.re :=
     isOpen_Ioo.continuousOn_iff.mp f_contOn zRe_mem_s
-  simpa using intervalIntegral.integral_hasDerivAt_right int1 int2 int3 |>.isLittleO
+  simpa [HasDerivAt, HasDerivAtFilter, hasFDerivAtFilter_iff_isLittleO] using
+    intervalIntegral.integral_hasDerivAt_right int1 int2 int3
 
 /-- The vertical integral of `f` from `w.re + z.im * I` to `w` is equal to `(w - z).im * f z`
   up to `o(w - z)`, as `w` tends to `z`. -/
@@ -234,7 +228,7 @@ private lemma hasDerivAt_wedgeIntegral_im_aux :
   have : (fun w ↦ f w - f z) =o[𝓝 z] fun _ ↦ (1 : ℝ) := by
     rw [Asymptotics.isLittleO_one_iff, tendsto_sub_nhds_zero_iff]
     exact f_cont.continuousAt <| _root_.mem_nhds_iff.mpr ⟨ball c r, le_refl _, isOpen_ball, hz⟩
-  rw [Asymptotics.isLittleO_iff_forall_isBigOWith] at this ⊢
+  rw [Asymptotics.IsLittleO] at this ⊢
   intro ε ε_pos
   replace := this ε_pos
   simp only [Asymptotics.isBigOWith_iff, norm_one, mul_one] at this ⊢
@@ -292,24 +286,5 @@ theorem isConservativeOn_and_continuousOn_iff_isDifferentiableOn
 theorem _root_.DifferentiableOn.isExactOn_ball (hf : DifferentiableOn ℂ f (ball c r)) :
     IsExactOn f (ball c r) :=
   hf.isConservativeOn.isExactOn_ball hf.continuousOn
-
-/--
-**Morera's theorem for the complex plane** A continuous function on `ℂ` whose integrals on
-rectangles vanish, has primitives.
--/
-theorem IsConservativeOn.isExactOn_univ (h₁ : Continuous f) (h₂ : IsConservativeOn f univ) :
-    IsExactOn f univ := by
-  use (wedgeIntegral 0 · f)
-  intro z _
-  have h₃ : IsConservativeOn f (ball 0 (‖z‖ + 1)) := h₂.mono (subset_univ _)
-  exact h₃.hasDerivAt_wedgeIntegral (by fun_prop) (by aesop)
-
-/--
-**Morera's theorem for the complex plane** A holomorphic function on `ℂ` has
-primitives.
--/
-theorem _root_.Differentiable.isExactOn_univ (hf : Differentiable ℂ f) : IsExactOn f univ := by
-  apply IsConservativeOn.isExactOn_univ hf.continuous
-    ((isConservativeOn_and_continuousOn_iff_isDifferentiableOn isOpen_univ).2 hf.differentiableOn).1
 
 end Complex

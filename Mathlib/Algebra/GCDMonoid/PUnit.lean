@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.GCDMonoid.Basic
 public import Mathlib.Algebra.Ring.PUnit
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # `PUnit` is a GCD monoid
 
@@ -18,12 +15,12 @@ This file collects facts about algebraic structures on the one-element type, e.g
 GCD.
 -/
 
-public section
+@[expose] public section
 
 namespace PUnit
 
 -- This is too high-powered and should be split off also
-instance : StrongNormalizedGCDMonoid PUnit where
+instance normalizedGCDMonoid : NormalizedGCDMonoid PUnit where
   gcd _ _ := unit
   lcm _ _ := unit
   normUnit _ := 1
@@ -39,8 +36,6 @@ instance : StrongNormalizedGCDMonoid PUnit where
   normalize_gcd := by subsingleton
   normalize_lcm := by subsingleton
 
-instance normalizedGCDMonoid : NormalizedGCDMonoid PUnit := inferInstance
-
 @[simp]
 theorem gcd_eq {x y : PUnit} : gcd x y = unit :=
   rfl
@@ -49,7 +44,7 @@ theorem gcd_eq {x y : PUnit} : gcd x y = unit :=
 theorem lcm_eq {x y : PUnit} : lcm x y = unit :=
   rfl
 
-@[deprecated normUnit_eq_one +typeChanged (since := "2026-11-23")]
+@[simp]
 theorem norm_unit_eq {x : PUnit} : normUnit x = 1 :=
   rfl
 

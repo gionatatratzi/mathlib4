@@ -9,9 +9,6 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
 public import Mathlib.CategoryTheory.Functor.CurryingThree
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Cat
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The homotopy category functor is monoidal
 
@@ -19,6 +16,7 @@ Given `2`-truncated simplicial sets `X` and `Y`, we introduce ad operation
 `Truncated.Edge.tensor : Edge x x' → Edge y y' → Edge (x, y) (x', y')`.
 We use this in order to construct an equivalence of categories
 `(X ⊗ Y).HomotopyCategory ≌ X.HomotopyCategory × Y.HomotopyCategory`.
+
 -/
 
 @[expose] public section
@@ -112,7 +110,7 @@ instance {n : ℕ} (d : (SimplexCategory.Truncated n)ᵒᵖ) :
 /-- If `X : Truncated 2` has a unique `0`-simplex and (at most) one `1`-simplex,
 this is the isomorphism `Cat.of X.HomotopyCategory ≅ Cat.chosenTerminal` in `Cat`. -/
 def isoTerminal (X : Truncated.{u} 2) [Unique (X _⦋0⦌₂)] [Subsingleton (X _⦋1⦌₂)] :
-    ↧X.HomotopyCategory ≅ Cat.chosenTerminal :=
+    Cat.of X.HomotopyCategory ≅ Cat.chosenTerminal :=
   IsTerminal.uniqueUpToIso (isTerminal _) Cat.chosenTerminalIsTerminal
 
 namespace BinaryProduct
@@ -141,7 +139,6 @@ lemma functor_map {x₀ x₁ : X _⦋0⦌₂} (e : Edge x₀ x₁)
     {y₀ y₁ : Y _⦋0⦌₂} (e' : Edge y₀ y₁) :
     (functor X Y).map (homMk (e.tensor e')) = (homMk e, homMk e') := rfl
 
-set_option backward.isDefEq.respectTransparency.types false in
 variable (X Y) in
 /-- The functor `X.HomotopyCategory ⥤ Y.HomotopyCategory ⥤ (X ⊗ Y).HomotopyCategory`
 when `X` and `Y` are `2`-truncated simplicial sets. -/
@@ -177,7 +174,6 @@ lemma inverse_map_mkHom_homMk_homMk {x₀ x₁ : X _⦋0⦌₂} (e : Edge x₀ x
     (inverse X Y).map (Prod.mkHom (homMk e) (homMk e')) = homMk (e.tensor e') :=
   homMk_comp_homMk ((Edge.CompStruct.compId e).tensor (Edge.CompStruct.idComp e'))
 
-set_option backward.isDefEq.respectTransparency.types false in
 variable (X Y) in
 /-- Auxiliary definition for `equivalence`. -/
 def functorCompInverseIso : functor X Y ⋙ inverse X Y ≅ 𝟭 _ :=
@@ -240,7 +236,6 @@ def iso :
   hom_inv_id := by ext; exact functor_comp_inverse X Y
   inv_hom_id := by ext; exact inverse_comp_functor X Y
 
-set_option backward.isDefEq.respectTransparency.types false in
 variable {X} in
 /-- The naturality of `HomotopyCategory.BinaryProduct.inverse`
 with respect to the first variable. -/
@@ -251,10 +246,8 @@ def mapHomotopyCategoryProdIdCompInverseIso (f : X ⟶ X') :
     (mkNatIso (fun x ↦ mkNatIso (fun y ↦ Iso.refl _)) (fun x₀ x₁ e ↦ by
       ext y
       obtain ⟨y, rfl⟩ := y.mk_surjective
-      simp
-      rfl))
+      simp))
 
-set_option backward.isDefEq.respectTransparency.types false in
 variable {Y} in
 /-- The naturality of `HomotopyCategory.BinaryProduct.inverse`
 with respect to the second variable. -/
@@ -265,8 +258,7 @@ def idProdMapHomotopyCategoryCompInverseIso (g : Y ⟶ Y') :
     (mkNatIso (fun x ↦ mkNatIso (fun y ↦ Iso.refl _)) (fun x₀ x₁ e ↦ by
       ext y
       obtain ⟨y, rfl⟩ := y.mk_surjective
-      simp
-      rfl))
+      simp))
 
 variable {X} in
 lemma mapHomotopyCategory_prod_id_comp_inverse (f : X ⟶ X') :
@@ -280,7 +272,6 @@ lemma id_prod_mapHomotopyCategory_comp_inverse (g : Y ⟶ Y') :
       inverse X Y ⋙ mapHomotopyCategory (X ◁ g) :=
   Functor.ext_of_iso (idProdMapHomotopyCategoryCompInverseIso _ _) (fun _ ↦ rfl)
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The compatibility of `HomotopyCategory.BinaryProduct.inverse`
 with respect to the first projection. -/
 def inverseCompMapHomotopyCategoryFstIso :
@@ -294,7 +285,6 @@ def inverseCompMapHomotopyCategoryFstIso :
       obtain ⟨y, rfl⟩ := y.mk_surjective
       simp))
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The compatibility of `HomotopyCategory.BinaryProduct.inverse`
 with respect to the second projection. -/
 def inverseCompMapHomotopyCategorySndIso :
@@ -329,19 +319,25 @@ lemma right_unitality [Unique (Y _⦋0⦌₂)] [Subsingleton (Y _⦋1⦌₂)] :
 
 variable (Z)
 
-set_option backward.isDefEq.respectTransparency false in
-/-- Auxiliary definition for `associativityIso`. -/
+/-- Auxiliary defininition for `associativityIso`. -/
 def associativity'Iso :
     (prod.associativity ..).inverse ⋙ (inverse X Y).prod (𝟭 _) ⋙ inverse (X ⊗ Y) Z ⋙
       mapHomotopyCategory (α_ _ _ _).hom ≅
     Functor.prod (𝟭 _) (inverse Y Z) ⋙ inverse X (Y ⊗ Z) :=
   Functor.fullyFaithfulCurry₃.preimageIso
     (mkNatIso (fun x ↦ mkNatIso (fun y ↦ mkNatIso (fun z ↦ Iso.refl _)
-      (fun z₀ z₁ e ↦ by simp [← prod_id, ← Edge.id_tensor_id]))
+      (fun z₀ z₁ e ↦ by
+        dsimp
+        rw [Category.comp_id, Category.id_comp, ← prod_id,
+          inverse_map_mkHom_id_homMk, inverse_map_mkHom_id_homMk,
+          CategoryTheory.Functor.map_id]
+        dsimp [← Edge.id_tensor_id]))
       (fun y₀ y₁ e ↦ by
         ext z
         obtain ⟨z, rfl⟩ := z.mk_surjective
-        simp))
+        dsimp
+        rw [Category.comp_id, Category.id_comp,
+          inverse_map_mkHom_homMk_id, inverse_map_mkHom_id_homMk]))
       (fun x₀ x₁ e ↦ by
         ext y z
         obtain ⟨y, rfl⟩ := y.mk_surjective
@@ -368,7 +364,6 @@ def associativityIso :
     associator _ _ _ ≪≫
     isoWhiskerLeft (prod.associativity _ _ _).functor (associativity'Iso X Y Z)
 
-set_option backward.isDefEq.respectTransparency false in
 variable {X Y Z} in
 lemma associativityIso_hom_app (xyz) :
     (associativityIso X Y Z).hom.app xyz = 𝟙 _ := by
@@ -411,11 +406,11 @@ objects of `hoFunctor.obj X`. -/
 def hoFunctor.unitHomEquiv (X : SSet.{u}) :
     (𝟙_ SSet ⟶ X) ≃ Cat.chosenTerminal ⥤ hoFunctor.obj X :=
   (SSet.unitHomEquiv X).trans <|
-    HomotopyCategory.objEquiv.symm.trans Cat.fromChosenTerminalEquiv.symm
+    (hoFunctor.obj.equiv.{u} X).symm.trans Cat.fromChosenTerminalEquiv.symm
 
 theorem hoFunctor.unitHomEquiv_eq (X : SSet.{u}) (x : 𝟙_ SSet ⟶ X) :
     hoFunctor.unitHomEquiv X x =
-      (Functor.LaxMonoidal.ε hoFunctor.{u}).toFunctor ⋙ (hoFunctor.map x).toFunctor :=
+      (Functor.LaxMonoidal.ε hoFunctor).toFunctor ⋙ (hoFunctor.map x).toFunctor :=
   rfl
 
 end SSet

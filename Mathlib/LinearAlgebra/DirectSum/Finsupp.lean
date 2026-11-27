@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Finsupp
 public import Mathlib.LinearAlgebra.DirectSum.TensorProduct
+public import Mathlib.LinearAlgebra.Finsupp.SumProd
 
 /-!
 # Results on finitely supported functions.
@@ -29,6 +30,7 @@ public import Mathlib.LinearAlgebra.DirectSum.TensorProduct
 
 * `finsuppTensorFinsupp`, the tensor product of `ι →₀ M` and `κ →₀ N`
   is linearly equivalent to `(ι × κ) →₀ (M ⊗ N)`.
+
 -/
 
 @[expose] public section
@@ -38,7 +40,7 @@ noncomputable section
 
 open DirectSum TensorProduct
 
-open LinearMap
+open Set LinearMap Submodule
 
 section TensorProduct
 
@@ -74,6 +76,7 @@ lemma finsuppLeft_apply_tmul_apply (p : ι →₀ M) (n : N) (i : ι) :
 theorem finsuppLeft_apply (t : (ι →₀ M) ⊗[R] N) (i : ι) :
     finsuppLeft R S M N ι t i = rTensor N (Finsupp.lapply i) t := by
   induction t with
+  | zero => simp
   | tmul f n => simp only [finsuppLeft_apply_tmul_apply, rTensor_tmul, Finsupp.lapply_apply]
   | add x y hx hy => simp [map_add, hx, hy]
 
@@ -88,14 +91,14 @@ variable (R S M N ι) in
 noncomputable def finsuppRight :
     M ⊗[R] (ι →₀ N) ≃ₗ[S] ι →₀ M ⊗[R] N :=
   AlgebraTensorModule.congr (.refl S M) (finsuppLEquivDirectSum R N ι) ≪≫ₗ
-    directSumRight R S M (fun _ : ι ↦ N) ≪≫ₗ (finsuppLEquivDirectSum _ _ ι).symm
+    directSumRight' R S M (fun _ : ι ↦ N) ≪≫ₗ (finsuppLEquivDirectSum _ _ ι).symm
 
 lemma finsuppRight_apply_tmul (m : M) (p : ι →₀ N) :
     finsuppRight R S M N ι (m ⊗ₜ[R] p) = p.sum fun i n ↦ Finsupp.single i (m ⊗ₜ[R] n) := by
   induction p using Finsupp.induction_linear with
   | zero => simp
   | add f g hf hg => simp [tmul_add, map_add, hf, hg, Finsupp.sum_add_index]
-  | single => simp [finsuppRight]
+  | single => simp [finsuppRight, directSumRight']; simp [lof_eq_of R, ← lof_eq_of S]
 
 @[simp]
 lemma finsuppRight_apply_tmul_apply (m : M) (p : ι →₀ N) (i : ι) :
@@ -106,6 +109,7 @@ lemma finsuppRight_apply_tmul_apply (m : M) (p : ι →₀ N) (i : ι) :
 theorem finsuppRight_apply (t : M ⊗[R] (ι →₀ N)) (i : ι) :
     finsuppRight R S M N ι t i = lTensor M (Finsupp.lapply i) t := by
   induction t with
+  | zero => simp
   | tmul m f => simp [finsuppRight_apply_tmul_apply]
   | add x y hx hy => simp [map_add, hx, hy]
 
@@ -122,7 +126,16 @@ lemma finsuppRight_symm_apply_single (i : ι) (m : M) (n : N) :
 
 lemma finsuppLeft_smul' (s : S) (t : (ι →₀ M) ⊗[R] N) :
     finsuppLeft R S M N ι (s • t) = s • finsuppLeft R S M N ι t := by
-  simp
+  induction t with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | tmul p n => ext; simp [smul_tmul', finsuppLeft_apply_tmul_apply]
+
+@[deprecated (since := "2026-01-01")] alias finsuppLeft' := finsuppLeft
+
+@[nolint synTaut, deprecated "is syntactic rfl now" (since := "2026-01-01")]
+lemma finsuppLeft'_apply (x : (ι →₀ M) ⊗[R] N) :
+    finsuppLeft R S M N ι x = finsuppLeft R S M N ι x := rfl
 
 variable (R M N ι) in
 /-- The tensor product of `ι →₀ R` and `N` is linearly equivalent to `ι →₀ N` -/
@@ -182,6 +195,13 @@ lemma finsuppScalarRight_symm_apply_single (i : ι) (m : M) :
 theorem finsuppScalarRight_smul (s : S) (t) :
     finsuppScalarRight R S M ι (s • t) = s • finsuppScalarRight R S M ι t := by
   simp
+
+@[deprecated (since := "2026-01-01")] alias finsuppScalarRight' := finsuppScalarRight
+
+@[nolint synTaut, deprecated "is syntactic rfl now" (since := "2026-01-01")]
+theorem coe_finsuppScalarRight' :
+    ⇑(finsuppScalarRight R S M ι) = finsuppScalarRight R S M ι :=
+  rfl
 
 end TensorProduct
 

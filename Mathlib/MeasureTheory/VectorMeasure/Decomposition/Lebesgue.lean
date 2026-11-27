@@ -5,8 +5,8 @@ Authors: Kexing Ying
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Complex
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
+public import Mathlib.MeasureTheory.Measure.Complex
 public import Mathlib.MeasureTheory.VectorMeasure.Decomposition.Jordan
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
 
@@ -73,8 +73,7 @@ theorem not_haveLebesgueDecomposition_iff (s : SignedMeasure α) (μ : Measure �
     ¬s.HaveLebesgueDecomposition μ ↔
       ¬s.toJordanDecomposition.posPart.HaveLebesgueDecomposition μ ∨
         ¬s.toJordanDecomposition.negPart.HaveLebesgueDecomposition μ :=
-  ⟨fun h => not_or_of_imp fun hp hn => h ⟨hp, hn⟩,
-    fun h hl => (not_and_or.2 h) ⟨hl.posPart, hl.negPart⟩⟩
+  ⟨fun h => not_or_of_imp fun hp hn => h ⟨hp, hn⟩, fun h hl => (not_and_or.2 h) ⟨hl.1, hl.2⟩⟩
 
 -- `inferInstance` directly does not work
 -- see Note [lower instance priority]
@@ -125,8 +124,19 @@ section
 
 theorem singularPart_mutuallySingular (s : SignedMeasure α) (μ : Measure α) :
     s.toJordanDecomposition.posPart.singularPart μ ⟂ₘ
-      s.toJordanDecomposition.negPart.singularPart μ :=
-  (s.toJordanDecomposition.mutuallySingular.singularPart μ).mono le_rfl (singularPart_le _ _)
+      s.toJordanDecomposition.negPart.singularPart μ := by
+  by_cases hl : s.HaveLebesgueDecomposition μ
+  · obtain ⟨i, hi, hpos, hneg⟩ := s.toJordanDecomposition.mutuallySingular
+    rw [s.toJordanDecomposition.posPart.haveLebesgueDecomposition_add μ] at hpos
+    rw [s.toJordanDecomposition.negPart.haveLebesgueDecomposition_add μ] at hneg
+    rw [add_apply, add_eq_zero] at hpos hneg
+    exact ⟨i, hi, hpos.1, hneg.1⟩
+  · rw [not_haveLebesgueDecomposition_iff] at hl
+    rcases hl with hp | hn
+    · rw [Measure.singularPart, dif_neg hp]
+      exact MutuallySingular.zero_left
+    · rw [Measure.singularPart, Measure.singularPart, dif_neg hn]
+      exact MutuallySingular.zero_right
 
 theorem singularPart_totalVariation (s : SignedMeasure α) (μ : Measure α) :
     (s.singularPart μ).totalVariation =
@@ -172,12 +182,11 @@ theorem measurable_rnDeriv (s : SignedMeasure α) (μ : Measure α) : Measurable
   fun_prop
 
 theorem integrable_rnDeriv (s : SignedMeasure α) (μ : Measure α) : Integrable (rnDeriv s μ) μ := by
-  refine Integrable.sub ?_ ?_
-  all_goals
-    constructor
-    · apply Measurable.aestronglyMeasurable
-      fun_prop
-    exact hasFiniteIntegral_toReal_of_lintegral_ne_top (lintegral_rnDeriv_lt_top _ μ).ne
+  refine Integrable.sub ?_ ?_ <;>
+    · constructor
+      · apply Measurable.aestronglyMeasurable
+        fun_prop
+      exact hasFiniteIntegral_toReal_of_lintegral_ne_top (lintegral_rnDeriv_lt_top _ μ).ne
 
 variable (s μ)
 
@@ -228,23 +237,23 @@ theorem toJordanDecomposition_eq_of_eq_add_withDensity {f : α → ℝ} (hf : Me
       @JordanDecomposition.mk α _
         (t.toJordanDecomposition.posPart + μ.withDensity fun x => ENNReal.ofReal (f x))
         (t.toJordanDecomposition.negPart + μ.withDensity fun x => ENNReal.ofReal (-f x))
-        (by have := isFiniteMeasure_withDensity_ofReal hfi.2; infer_instance)
-        (by have := isFiniteMeasure_withDensity_ofReal hfi.neg.2; infer_instance)
+        (by haveI := isFiniteMeasure_withDensity_ofReal hfi.2; infer_instance)
+        (by haveI := isFiniteMeasure_withDensity_ofReal hfi.neg.2; infer_instance)
         (jordanDecomposition_add_withDensity_mutuallySingular hf htμ) := by
-  have := isFiniteMeasure_withDensity_ofReal hfi.2
-  have := isFiniteMeasure_withDensity_ofReal hfi.neg.2
+  haveI := isFiniteMeasure_withDensity_ofReal hfi.2
+  haveI := isFiniteMeasure_withDensity_ofReal hfi.neg.2
   refine toJordanDecomposition_eq ?_
   simp_rw [JordanDecomposition.toSignedMeasure, hadd]
   ext i hi
-  rw [_root_.sub_apply, toSignedMeasure_apply_measurable hi,
+  rw [VectorMeasure.sub_apply, toSignedMeasure_apply_measurable hi,
       toSignedMeasure_apply_measurable hi, measureReal_add_apply, measureReal_add_apply,
       add_sub_add_comm, ← toSignedMeasure_apply_measurable hi,
-      ← toSignedMeasure_apply_measurable hi, ← _root_.sub_apply,
+      ← toSignedMeasure_apply_measurable hi, ← VectorMeasure.sub_apply,
       ← JordanDecomposition.toSignedMeasure, toSignedMeasure_toJordanDecomposition,
-      _root_.add_apply, ← toSignedMeasure_apply_measurable hi,
+      VectorMeasure.add_apply, ← toSignedMeasure_apply_measurable hi,
       ← toSignedMeasure_apply_measurable hi,
       withDensityᵥ_eq_withDensity_pos_part_sub_withDensity_neg_part hfi,
-      _root_.sub_apply]
+      VectorMeasure.sub_apply]
 
 private theorem haveLebesgueDecomposition_mk' (μ : Measure α) {f : α → ℝ} (hf : Measurable f)
     (hfi : Integrable f μ) (htμ : t ⟂ᵥ μ.toENNRealVectorMeasure) (hadd : s = t + μ.withDensityᵥ f) :
@@ -268,7 +277,7 @@ theorem haveLebesgueDecomposition_mk (μ : Measure α) {f : α → ℝ} (hf : Me
     s.HaveLebesgueDecomposition μ := by
   by_cases hfi : Integrable f μ
   · exact haveLebesgueDecomposition_mk' μ hf hfi htμ hadd
-  · rw [withDensityᵥ, dite_eq_right hfi, add_zero] at hadd
+  · rw [withDensityᵥ, dif_neg hfi, add_zero] at hadd
     refine haveLebesgueDecomposition_mk' μ measurable_zero (integrable_zero _ _ μ) htμ ?_
     rwa [withDensityᵥ_zero, add_zero]
 
@@ -298,7 +307,7 @@ theorem eq_singularPart (t : SignedMeasure α) (f : α → ℝ) (htμ : t ⟂ᵥ
   · refine eq_singularPart' t hfi.1.measurable_mk (hfi.congr hfi.1.ae_eq_mk) htμ ?_
     convert hadd using 2
     exact WithDensityᵥEq.congr_ae hfi.1.ae_eq_mk.symm
-  · rw [withDensityᵥ, dite_eq_right hfi, add_zero] at hadd
+  · rw [withDensityᵥ, dif_neg hfi, add_zero] at hadd
     refine eq_singularPart' t measurable_zero (integrable_zero _ _ μ) htμ ?_
     rwa [withDensityᵥ_zero, add_zero]
 
@@ -308,16 +317,26 @@ theorem singularPart_zero (μ : Measure α) : (0 : SignedMeasure α).singularPar
 
 theorem singularPart_neg (s : SignedMeasure α) (μ : Measure α) :
     (-s).singularPart μ = -s.singularPart μ := by
-  simp [singularPart, toJordanDecomposition_neg]
+  have h₁ :
+    ((-s).toJordanDecomposition.posPart.singularPart μ).toSignedMeasure =
+      (s.toJordanDecomposition.negPart.singularPart μ).toSignedMeasure := by
+    refine toSignedMeasure_congr ?_
+    rw [toJordanDecomposition_neg, JordanDecomposition.neg_posPart]
+  have h₂ :
+    ((-s).toJordanDecomposition.negPart.singularPart μ).toSignedMeasure =
+      (s.toJordanDecomposition.posPart.singularPart μ).toSignedMeasure := by
+    refine toSignedMeasure_congr ?_
+    rw [toJordanDecomposition_neg, JordanDecomposition.neg_negPart]
+  rw [singularPart, singularPart, neg_sub, h₁, h₂]
 
 theorem singularPart_smul_nnreal (s : SignedMeasure α) (μ : Measure α) (r : ℝ≥0) :
     (r • s).singularPart μ = r • s.singularPart μ := by
   rw [singularPart, singularPart, smul_sub, ← toSignedMeasure_smul, ← toSignedMeasure_smul]
   conv_lhs =>
     congr
-    · enter [1]
-      rw [toJordanDecomposition_smul, JordanDecomposition.smul_posPart, singularPart_smul]
-    · enter [1]
+    · congr
+      · rw [toJordanDecomposition_smul, JordanDecomposition.smul_posPart, singularPart_smul]
+    · congr
       rw [toJordanDecomposition_smul, JordanDecomposition.smul_negPart, singularPart_smul]
 
 nonrec theorem singularPart_smul (s : SignedMeasure α) (μ : Measure α) (r : ℝ) :
@@ -330,12 +349,12 @@ nonrec theorem singularPart_smul (s : SignedMeasure α) (μ : Measure α) (r : �
     rw [singularPart, singularPart]
     conv_lhs =>
       congr
-      · enter [1]
-        rw [toJordanDecomposition_smul_real,
-          JordanDecomposition.real_smul_posPart_neg _ _ hr, singularPart_smul]
-      · enter [1]
-        rw [toJordanDecomposition_smul_real,
-          JordanDecomposition.real_smul_negPart_neg _ _ hr, singularPart_smul]
+      · congr
+        · rw [toJordanDecomposition_smul_real,
+            JordanDecomposition.real_smul_posPart_neg _ _ hr, singularPart_smul]
+      · congr
+        · rw [toJordanDecomposition_smul_real,
+            JordanDecomposition.real_smul_negPart_neg _ _ hr, singularPart_smul]
     rw [toSignedMeasure_smul, toSignedMeasure_smul, ← neg_sub, ← smul_sub, NNReal.smul_def,
       ← neg_smul, Real.coe_toNNReal _ (le_of_lt (neg_pos.mpr hr)), neg_neg]
 
@@ -443,7 +462,7 @@ theorem singularPart_add_withDensity_rnDeriv_eq [c.HaveLebesgueDecomposition μ]
     c.singularPart μ + μ.withDensityᵥ (c.rnDeriv μ) = c := by
   conv_rhs => rw [← c.toComplexMeasure_to_signedMeasure]
   ext i hi : 1
-  rw [add_apply, SignedMeasure.toComplexMeasure_apply]
+  rw [VectorMeasure.add_apply, SignedMeasure.toComplexMeasure_apply]
   apply Complex.ext
   · rw [Complex.add_re, withDensityᵥ_apply (c.integrable_rnDeriv μ) hi, ← RCLike.re_eq_complex_re,
       ← integral_re (c.integrable_rnDeriv μ).integrableOn, RCLike.re_eq_complex_re,

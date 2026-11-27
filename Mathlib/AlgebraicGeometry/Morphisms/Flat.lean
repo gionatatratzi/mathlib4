@@ -5,12 +5,11 @@ Authors: Christian Merten, Andrew Yang
 -/
 module
 
+public import Mathlib.Algebra.Category.Ring.Under.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
-
-import Mathlib.Algebra.Category.Ring.Under.Limits
 
 /-!
 # Flat morphisms
@@ -20,9 +19,10 @@ A morphism of schemes `f : X ⟶ Y` is flat if for each affine `U ⊆ Y` and
 asking that all stalk maps are flat (see `AlgebraicGeometry.Flat.iff_flat_stalkMap`).
 
 We show that this property is local, and are stable under compositions and base change.
+
 -/
 
-public section
+@[expose] public section
 
 noncomputable section
 
@@ -46,6 +46,8 @@ class Flat (f : X ⟶ Y) : Prop where
 
 alias Scheme.Hom.flat_appLE := Flat.flat_appLE
 
+@[deprecated (since := "2026-01-20")] alias Flat.flat_of_affine_subset := Scheme.Hom.flat_appLE
+
 namespace Flat
 
 instance : HasRingHomProperty @Flat RingHom.Flat where
@@ -61,17 +63,9 @@ instance (priority := 900) [IsOpenImmersion f] : Flat f :=
 instance : MorphismProperty.IsStableUnderComposition @Flat :=
   HasRingHomProperty.stableUnderComposition RingHom.Flat.stableUnderComposition
 
-@[simp]
-lemma SpecMap_iff {R S : CommRingCat.{u}} {f : R ⟶ S} : Flat (Spec.map f) ↔ f.hom.Flat :=
-  HasRingHomProperty.Spec_iff
-
 instance comp {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z)
     [hf : Flat f] [hg : Flat g] : Flat (f ≫ g) :=
   MorphismProperty.comp_mem _ f g hf hg
-
-set_option backward.isDefEq.respectTransparency.types false in
-instance : MorphismProperty.Respects @Flat @IsOpenImmersion where
-  postcomp _ _ _ _ := inferInstance
 
 instance : MorphismProperty.IsMultiplicative @Flat where
   id_mem _ := inferInstance
@@ -79,15 +73,12 @@ instance : MorphismProperty.IsMultiplicative @Flat where
 instance isStableUnderBaseChange : MorphismProperty.IsStableUnderBaseChange @Flat :=
   HasRingHomProperty.isStableUnderBaseChange RingHom.Flat.isStableUnderBaseChange
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance (f : X ⟶ Z) (g : Y ⟶ Z) [Flat g] : Flat (pullback.fst f g) :=
   MorphismProperty.pullback_fst _ _ inferInstance
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance (f : X ⟶ Z) (g : Y ⟶ Z) [Flat f] : Flat (pullback.snd f g) :=
   MorphismProperty.pullback_snd _ _ inferInstance
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance (f : X ⟶ Y) (V : Y.Opens) [Flat f] : Flat (f ∣_ V) :=
   IsZariskiLocalAtTarget.restrict ‹_› V
 
@@ -104,12 +95,10 @@ lemma stalkMap [Flat f] (x : X) : (f.stalkMap x).hom.Flat :=
 lemma iff_flat_stalkMap : Flat f ↔ ∀ x, (f.stalkMap x).hom.Flat :=
   ⟨fun _ ↦ stalkMap f, fun H ↦ of_stalkMap f H⟩
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance {X : Scheme.{u}} {ι : Type v} [Small.{u} ι] {Y : ι → Scheme.{u}} {f : ∀ i, Y i ⟶ X}
     [∀ i, Flat (f i)] : Flat (Sigma.desc f) :=
   IsZariskiLocalAtSource.sigmaDesc (fun _ ↦ inferInstance)
 
-set_option backward.isDefEq.respectTransparency false in
 instance (priority := low) [Subsingleton Y] [IsIntegral Y] : Flat f := by
   refine (MorphismProperty.cancel_right_of_respectsIso @Flat _ Y.isoSpec.hom).mp ?_
   refine (IsZariskiLocalAtSource.iff_of_openCover X.affineCover).mpr fun i ↦ ?_
@@ -122,8 +111,7 @@ instance (priority := low) [Subsingleton Y] [IsIntegral Y] : Flat f := by
 lemma isQuotientMap_of_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f] [QuasiCompact f]
     [Surjective f] : Topology.IsQuotientMap f := by
   rw [Topology.isQuotientMap_iff]
-  refine ⟨.of_isOpen_preimage_iff_isOpen fun s ↦
-    ⟨fun hs ↦ ?_, fun hs ↦ hs.preimage f.continuous⟩, f.surjective⟩
+  refine ⟨f.surjective, fun s ↦ ⟨fun hs ↦ hs.preimage f.continuous, fun hs ↦ ?_⟩⟩
   wlog hY : ∃ R, Y = Spec R
   · let 𝒰 := Y.affineCover
     rw [𝒰.isOpenCover_opensRange.isOpen_iff_inter]
@@ -149,7 +137,6 @@ lemma isQuotientMap_of_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f] [Qua
   · apply RingHom.Flat.generalizingMap_comap
     rwa [← HasRingHomProperty.Spec_iff (P := @Flat)]
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- A flat surjective morphism of schemes is an epimorphism in the category of schemes. -/
 @[stacks 02VW]
 lemma epi_of_flat_of_surjective (f : X ⟶ Y) [Flat f] [Surjective f] : Epi f := by
@@ -164,7 +151,6 @@ lemma epi_of_flat_of_surjective (f : X ⟶ Y) [Flat f] [Surjective f] : Epi f :=
       (Flat.stalkMap f x) (f.toLRSHom.prop x)
   exact ‹RingHom.FaithfullyFlat _›.injective
 
-set_option backward.isDefEq.respectTransparency.types false in
 lemma flat_and_surjective_iff_faithfullyFlat_of_isAffine [IsAffine X] [IsAffine Y] :
     Flat f ∧ Surjective f ↔ f.appTop.hom.FaithfullyFlat := by
   rw [RingHom.FaithfullyFlat.iff_flat_and_comap_surjective,
@@ -174,10 +160,6 @@ lemma flat_and_surjective_iff_faithfullyFlat_of_isAffine [IsAffine X] [IsAffine 
   rfl
 
 end Flat
-
-lemma Scheme.Hom.flat_appTop [IsAffine X] [IsAffine Y] [Flat f] :
-    f.appTop.hom.Flat :=
-  HasRingHomProperty.appTop (P := @Flat) _ inferInstance
 
 lemma flat_and_surjective_SpecMap_iff {R S : CommRingCat.{u}} (f : R ⟶ S) :
     Flat (Spec.map f) ∧ Surjective (Spec.map f) ↔ f.hom.FaithfullyFlat := by
@@ -214,6 +196,7 @@ We show that this map is
 5. `isIso_pushoutSection_of_isCompact_of_flat_right_of_ringHomFlat`:
   bijective when `Uₛ` is affine, `Uₜ` and `Uₓ` are qcqs, `f` is flat,
   and `Γ(T, Uₜ)` is flat over `Γ(S, Uₛ)` (typically true when `S = Spec k`.)
+
 -/
 
 variable {X Y S T : Scheme.{u}} {f : T ⟶ S} {g : Y ⟶ X} {iX : X ⟶ S} {iY : Y ⟶ T}
@@ -236,7 +219,7 @@ lemma isIso_pushoutSection_iff :
     fun h ↦ inferInstanceAs (IsIso h.isoPushout.inv)⟩
 
 attribute [local simp] IsAffineOpen.isoSpec_hom in
-attribute [local simp ←] Scheme.Hom.resLE_eq_morphismRestrict in
+attribute [local simp← ] Scheme.Hom.resLE_eq_morphismRestrict in
 lemma isIso_pushoutSection_of_isAffineOpen (hUS : IsAffineOpen US) (hUT : IsAffineOpen UT)
     (hUX : IsAffineOpen UX) : IsIso (pushoutSection H hUST hUSX hUY) := by
   refine (isIso_pushoutSection_iff ..).mpr (IsPullback.of_map_of_faithful Scheme.Spec ?_).unop
@@ -268,14 +251,13 @@ lemma mono_pushoutSection_of_iSup_eq {ι : Type*} [Finite ι] (VX : ι → X.Ope
   algebraize [(iX.appLE US UX hUSX).hom, (f.appLE US UT hUST).hom]
   let (i : _) := (iX.appLE US (VX i) (by aesop)).hom.toAlgebra
   -- This is the map `Γ(X ×ₛ T, U ∩ Uₜ) ⟶ ∏ᵢ Γ(X ×ₛ T, Vᵢ ∩ Uₜ)` on the bottom.
-  let ψY : Γ(Y, UY) →+* Π i, Γ(Y, g ⁻¹ᵁ VX i ⊓ iY ⁻¹ᵁ UT) := RingHom.pi fun i ↦
+  let ψY : Γ(Y, UY) →+* Π i, Γ(Y, g ⁻¹ᵁ VX i ⊓ iY ⁻¹ᵁ UT) := Pi.ringHom fun i ↦
       (Y.presheaf.map (homOfLE (by subst hUY hVU; gcongr; exact le_iSup _ _)).op).hom
   -- The map `Γ(X, U) ⟶ ∏ᵢ Γ(X, Vᵢ)`
-  let ψ : Γ(X, UX) →ₐ[Γ(S, US)] Π i, Γ(X, VX i) := AlgHom.pi fun i ↦
-    { (X.presheaf.map (homOfLE (hVU ▸ le_iSup VX i)).op).hom with
-      commutes' r := by
-        dsimp [RingHom.algebraMap_toAlgebra]
-        simp only [← CommRingCat.comp_apply, Scheme.Hom.appLE_map] }
+  let ψ : Γ(X, UX) →ₐ[Γ(S, US)] Π i, Γ(X, VX i) := Pi.algHom _ _ fun i ↦
+    ⟨(X.presheaf.map (homOfLE (hVU ▸ le_iSup VX i)).op).hom, fun r ↦ by
+      dsimp [RingHom.algebraMap_toAlgebra]
+      simp only [← CommRingCat.comp_apply, Scheme.Hom.appLE_map]⟩
   -- ... is injective by the sheaf axiom,
   have hψ : Function.Injective ψ := by
     intro s t est
@@ -290,30 +272,30 @@ lemma mono_pushoutSection_of_iSup_eq {ι : Type*} [Finite ι] (VX : ι → X.Ope
   cases nonempty_fintype ι
   -- And the map at the right
   let φ : (Γ(T, UT) ⊗[Γ(S, US)] Π i, Γ(X, VX i)) →+* Π i, Γ(Y, g ⁻¹ᵁ VX i ⊓ iY ⁻¹ᵁ UT) :=
-    (RingHom.pi fun i ↦ (pushoutSection H hUST (show VX i ≤ _ by aesop) rfl).hom.comp
+    (Pi.ringHom fun i ↦ (pushoutSection H hUST (show VX i ≤ _ by aesop) rfl).hom.comp
       ((CommRingCat.isPushout_tensorProduct _ _ _).flip.isoPushout.hom.hom.comp
       (by exact Pi.evalRingHom _ _))).comp (Algebra.TensorProduct.piRight _ Γ(S, US) _ _).toRingHom
   -- ... is also injective by our hypotheses on `Vᵢ`.
-  have hφ : Function.Injective φ :=
-    Function.Injective.comp (f := ⇑(Algebra.TensorProduct.piRight _ Γ(S, US) _ _))
-      (.piMap fun i ↦ (hV _).comp <| CommRingCat.isPushout_tensorProduct _ _ _
-        |>.flip.isoPushout.commRingCatIsoToRingEquiv.injective)
-      (Algebra.TensorProduct.piRight _ Γ(S, US) _ _).injective
+  have hφ : Function.Injective φ := by
+    dsimp [φ]
+    refine .comp ?_ (Algebra.TensorProduct.piRight _ Γ(S, US) _ _).injective
+    exact .piMap fun i ↦ (hV _).comp <| CommRingCat.isPushout_tensorProduct _ _ _
+      |>.flip.isoPushout.commRingCatIsoToRingEquiv.injective
   let e : pushout (iX.appLE US UX hUSX) (f.appLE US UT hUST) ≅
       .of (Γ(T, UT) ⊗[Γ(S, US)] Γ(X, UX)) :=
     (CommRingCat.isPushout_tensorProduct _ _ _).flip.isoPushout.symm
-  -- It remains to check that the square indeed commutes, and we may conclude that the map
+  -- It remains to check that the square indeed commutes, and we may concluce that the map
   -- at the left is also injective.
   suffices (ψY.comp (pushoutSection H hUST hUSX hUY).hom).comp e.inv.hom = φ.comp
       (Algebra.TensorProduct.map (AlgHom.id Γ(T, UT) Γ(T, UT)) ψ).toRingHom by
     refine .of_comp (f := ψY) ?_
     convert (hφ.comp hψ').comp e.commRingCatIsoToRingEquiv.injective
-    ext1 x; simpa using! congr($this (e.hom x))
+    ext1 x; simpa using congr($this (e.hom x))
   ext1
   · have H₁ : e.inv.hom.comp Algebra.TensorProduct.includeLeftRingHom =
         (pushout.inr (C := CommRingCat) _ _).hom :=
       congr($((CommRingCat.isPushout_tensorProduct _ _ _).flip.inr_isoPushout_hom).hom)
-    have H₂ (x j) : φ (x ⊗ₜ[↑Γ(S, US)] 1) j = pushoutSection H hUST (UX := VX j) (by simp_all) rfl
+    have H₂ (x j) : φ (x ⊗ₜ[↑Γ(S, US)] 1) j = pushoutSection H hUST (UX := VX j) (by aesop) rfl
         (pushout.inr (C := CommRingCat) _ _ x) := congr(pushoutSection H hUST (UX := VX j) _ rfl
         ($((CommRingCat.isPushout_tensorProduct ↑Γ(S, US)
           ↑Γ(T, UT) ↑Γ(X, VX j)).flip.inr_isoPushout_hom) x))
@@ -323,7 +305,7 @@ lemma mono_pushoutSection_of_iSup_eq {ι : Type*} [Finite ι] (VX : ι → X.Ope
   · have H₁ : e.inv.hom.comp Algebra.TensorProduct.includeRight.toRingHom =
         (pushout.inl (C := CommRingCat) _ _).hom :=
       congr($((CommRingCat.isPushout_tensorProduct _ _ _).flip.inl_isoPushout_hom).hom)
-    have H₂ (x j) : φ (1 ⊗ₜ[↑Γ(S, US)] x) j = pushoutSection H hUST (UX := VX j) (by simp_all) rfl
+    have H₂ (x j) : φ (1 ⊗ₜ[↑Γ(S, US)] x) j = pushoutSection H hUST (UX := VX j) (by aesop) rfl
         (pushout.inl (C := CommRingCat) _ _ (x j)) := congr(pushoutSection H hUST (UX := VX j) _ rfl
         ($((CommRingCat.isPushout_tensorProduct ↑Γ(S, US)
           ↑Γ(T, UT) ↑Γ(X, VX j)).flip.inl_isoPushout_hom) (x j)))
@@ -331,8 +313,6 @@ lemma mono_pushoutSection_of_iSup_eq {ι : Type*} [Finite ι] (VX : ι → X.Ope
     ext x j
     simp [ψY, H₂, -CommRingCat.hom_comp, ← CategoryTheory.comp_apply, pushoutSection, ψ]
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 lemma isIso_pushoutSection_of_iSup_eq
     {ι : Type u} [Finite ι] (VX : ι → X.Opens) (hVU : iSup VX = UX)
     (hV : ∀ i, IsIso (pushoutSection H hUST (show VX i ≤ _ by aesop) rfl))
@@ -352,7 +332,7 @@ lemma isIso_pushoutSection_of_iSup_eq
   ```
   The two rows are exact because of the sheaf axiom (and additionally the flatness assumption for
   the top row). The vertical arrow in the middle is an isomorphism by assumption, and the one
-  on the right is monomorphic by assumption. Hence the left arrow is also an isomorphism.
+  one the right is monomorphic by assumption. Hence the left arrow is also an isomorphism.
 
   In the actual proof we use `Pairwise`-indexed diagrams instead of nested limits because it works
   better with the existing API.
@@ -398,13 +378,13 @@ lemma isIso_pushoutSection_of_iSup_eq
         dsimp [D, G]; rw [Scheme.Hom.preimage_inf, inf_inf_distrib_right]))
     haveI HX := ((TopCat.Presheaf.isSheaf_iff_isSheafPreservesLimitPairwiseIntersections _).mp
       Y.IsSheaf (fun i ↦ g ⁻¹ᵁ VX i ⊓ iY ⁻¹ᵁ UT)).preserves
-        (c := ((Cocone.precompose e.inv).obj c'₀).op)
+        (c := ((Cocones.precompose e.inv).obj c'₀).op)
     exact (IsLimit.postcomposeHomEquiv (Functor.isoWhiskerRight (NatIso.op e.symm) Y.presheaf) _)
       ((HX ((IsColimit.precomposeInvEquiv e _).symm
-        (IsColimit.extendIso _ (colimit.isColimit _))).op).some.ofIsoLimit (Cone.ext (.refl _)))
+        (IsColimit.extendIso _ (colimit.isColimit _))).op).some.ofIsoLimit (Cones.ext (.refl _)))
   have HαF₂ (i j : _) : Mono (αF.app (.op <| .pair i j)) := by infer_instance
   -- We construct the morphisms between the cone points,
-  let f₁ : c.pt ⟶ c'.pt := hc'.lift ((Cone.postcompose αF).obj c)
+  let f₁ : c.pt ⟶ c'.pt := hc'.lift ((Cones.postcompose αF).obj c)
   let f₂ : c'.pt ⟶ c.pt := hc.lift ⟨c'.pt, ⟨fun
     | .op (.single i) => c'.π.app _ ≫ inv (αF.app (.op <| .single i))
     | .op (.pair i j) => c'.π.app (.op (.single i)) ≫ inv (αF.app (.op <| .single i)) ≫
@@ -425,22 +405,21 @@ lemma isIso_pushoutSection_of_iSup_eq
     · rintro ⟨i | ⟨i, j⟩⟩
       · simp [f₁, f₂]
       · simpa [f₁, f₂] using c'.w (Quiver.Hom.op <| Pairwise.Hom.left i j)
-  convert! e.isIso_hom using 1
-  refine hc'.hom_ext fun i ↦ ?_
-  rw [hc'.fac]
-  ext1
-  · simp [αF, c, Under.liftCone, c', c₀]
-  · simp [αF, c, c']
+  convert e.isIso_hom using 1
+  · refine hc'.hom_ext fun i ↦ ?_
+    rw [hc'.fac]
+    ext1
+    · simp [αF, c, Under.liftCone, c', c₀]
+    · simp [αF, c, c']
 
 lemma mono_pushoutSection_of_isCompact_of_flat_right [Flat f]
     (hUS : IsAffineOpen US) (hUT : IsAffineOpen UT) (hUX : IsCompact (X := X) UX) :
     Mono (pushoutSection H hUST hUSX hUY) := by
+  classical
   obtain ⟨I, hI, e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUX
   have := hI.to_subtype
   exact mono_pushoutSection_of_iSup_eq (ι := I) H hUST hUSX hUY (·) (by rwa [iSup_subtype, eq_comm])
-    (fun i ↦
-      have := isIso_pushoutSection_of_isAffineOpen H hUST _ rfl hUS hUT i.val.property
-      inferInstance)
+    (fun i ↦ have := isIso_pushoutSection_of_isAffineOpen H hUST _ rfl hUS hUT i.1.2; inferInstance)
     (f.flat_appLE hUS hUT _)
 
 lemma mono_pushoutSection_of_isCompact_of_flat_left [Flat iX]
@@ -454,15 +433,14 @@ lemma isIso_pushoutSection_of_isQuasiSeparated_of_flat_right [Flat f]
     (hUS : IsAffineOpen US) (hUT : IsAffineOpen UT)
     (hUX : IsCompact (X := X) UX) (hUX' : IsQuasiSeparated (α := X) UX) :
     IsIso (pushoutSection H hUST hUSX hUY) := by
+  classical
   obtain ⟨I, hI, e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUX
-  have hIUX (i : I) : i.val ≤ UX := by rw [e]; intro i; aesop
+  have hIUX (i : I) : i.1 ≤ UX := by rw [e]; intro i; aesop
   have := hI.to_subtype
-  exact isIso_pushoutSection_of_iSup_eq H hUST hUSX hUY (fun i : I ↦ i)
-    (by rwa [iSup_subtype, eq_comm])
-    (fun i ↦ isIso_pushoutSection_of_isAffineOpen _ _ _ _ hUS hUT i.val.property)
-    (fun i j ↦ mono_pushoutSection_of_isCompact_of_flat_right _ _ _ _ hUS hUT
-      (hUX' _ _ (hIUX _) i.val.val.is_open' i.val.property.isCompact (hIUX _) j.val.val.is_open'
-        j.val.property.isCompact))
+  exact isIso_pushoutSection_of_iSup_eq H hUST hUSX hUY (fun i : I ↦ i) (by rwa [iSup_subtype,
+    eq_comm]) (fun i ↦ isIso_pushoutSection_of_isAffineOpen _ _ _ _ hUS hUT i.1.2) (fun i j ↦
+    mono_pushoutSection_of_isCompact_of_flat_right _ _ _ _ hUS hUT (hUX' _ _ (hIUX _) i.1.1.2
+    i.1.2.isCompact (hIUX _) j.1.1.2 j.1.2.isCompact))
     (f.flat_appLE hUS hUT _)
 
 lemma isIso_pushoutSection_of_isQuasiSeparated_of_flat_left [Flat iX]
@@ -480,7 +458,7 @@ lemma mono_pushoutSection_of_isCompact_of_flat_left_of_ringHomFlat [Flat iX]
   obtain ⟨I, hI, e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUX
   have := hI.to_subtype
   exact mono_pushoutSection_of_iSup_eq _ _ _ _ (fun i : I ↦ i) (by rwa [iSup_subtype, eq_comm])
-    (fun i ↦ mono_pushoutSection_of_isCompact_of_flat_left _ _ _ _ hUS i.val.property hUT) hf
+    (fun i ↦ mono_pushoutSection_of_isCompact_of_flat_left _ _ _ _ hUS i.1.2 hUT) hf
 
 lemma mono_pushoutSection_of_isCompact_of_flat_right_of_ringHomFlat [Flat f]
     (hUS : IsAffineOpen US) (hUT : IsCompact (X := T) UT)
@@ -499,15 +477,12 @@ lemma isIso_pushoutSection_of_isCompact_of_flat_right_of_ringHomFlat [Flat f]
   suffices IsIso (pushoutSection H.flip hUSX hUST (hUY.trans (inf_comm _ _))) by
     rw [← isIso_comp_left_iff (pushoutSymmetry _ _).hom]; convert this; cat_disch
   obtain ⟨I, hI, e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUT
-  have hIUT (i : I) : i.val ≤ UT := by rw [e]; intro i; aesop
+  have hIUT (i : I) : i.1 ≤ UT := by rw [e]; intro i; aesop
   have := hI.to_subtype
   exact isIso_pushoutSection_of_iSup_eq _ _ _ _ (fun i : I ↦ i) (by rwa [iSup_subtype, eq_comm])
-    (fun i ↦ isIso_pushoutSection_of_isQuasiSeparated_of_flat_left _ _ _ _ hUS i.val.property
-      hUX hUX')
+    (fun i ↦ isIso_pushoutSection_of_isQuasiSeparated_of_flat_left _ _ _ _ hUS i.1.2 hUX hUX')
     (fun i j ↦ mono_pushoutSection_of_isCompact_of_flat_left_of_ringHomFlat _ _ _ _ hUS hUX
-      (hUT' _ _ (hIUT _) i.val.val.is_open' i.val.property.isCompact (hIUT _) j.val.val.is_open'
-        j.val.property.isCompact)
-      hiX) hiX
+    (hUT' _ _ (hIUT _) i.1.1.2 i.1.2.isCompact (hIUT _) j.1.1.2 j.1.2.isCompact) hiX) hiX
 
 end sections
 

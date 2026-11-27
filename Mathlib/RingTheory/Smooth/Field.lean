@@ -5,20 +5,19 @@ Authors: Andrew Yang
 -/
 module
 
-public import Mathlib.FieldTheory.SeparablyGenerated
 public import Mathlib.RingTheory.Etale.Field
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.FieldTheory.SeparablyGenerated
 
 /-!
+
 # Smooth algebras over fields
 
 We show that separably generated extensions of fields are smooth.
 In particular finitely generated field extensions over perfect fields are smooth.
+
 -/
 
-public section
+@[expose] public section
 
 variable {K L ι : Type*} [Field L] [Field K] [Algebra K L]
 
@@ -42,18 +41,20 @@ lemma Algebra.FormallySmooth.of_algebraicIndependent {v : ι → L}
   exact .of_equiv IntermediateField.topEquiv
 
 /-- Separably generated extensions are formally smooth. -/
-lemma Algebra.FormallySmooth.of_algebraicIndependent_of_isSeparable
+lemma Algebra.FormallySmooth.of_algebraicIndependent_of_isSeparable [EssFiniteType K L]
     {v : ι → L} (hb : AlgebraicIndependent K v)
     [Algebra.IsSeparable (IntermediateField.adjoin K (Set.range v)) L] :
     Algebra.FormallySmooth K L := by
-  have := FormallySmooth.adjoin_of_algebraicIndependent hb
+  have := Algebra.FormallySmooth.adjoin_of_algebraicIndependent hb
+  have : EssFiniteType (IntermediateField.adjoin K (Set.range v)) L :=
+    .of_comp K _ _
   have : FormallyEtale (IntermediateField.adjoin K (Set.range v)) L :=
-    Algebra.FormallyEtale.of_isSeparable _ L
+    (FormallyEtale.iff_isSeparable _ _).mpr inferInstance
   exact .comp _ (IntermediateField.adjoin K (Set.range v)) _
 
 instance (priority := low) Algebra.FormallySmooth.of_perfectField
     [PerfectField K] [Algebra.EssFiniteType K L] : Algebra.FormallySmooth K L := by
   obtain ⟨s, hs, H⟩ := exists_isTranscendenceBasis_and_isSeparable_of_perfectField K L
   have : Algebra.IsSeparable (↥(IntermediateField.adjoin K (Set.range ((↑) : s → L)))) L := by
-    convert! H <;> simp
+    convert H <;> simp
   exact .of_algebraicIndependent_of_isSeparable hs.1

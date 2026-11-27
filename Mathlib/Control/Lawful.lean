@@ -5,10 +5,7 @@ Authors: Sebastian Ullrich
 -/
 module
 
-import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Tactic.Basic
 
 /-!
 # Functor Laws, applicative laws, and monad Laws

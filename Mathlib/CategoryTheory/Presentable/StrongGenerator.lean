@@ -5,8 +5,11 @@ Authors: Joël Riou
 -/
 module
 
-public import Mathlib.CategoryTheory.ObjectProperty.ColimitsCardinalClosure
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
+public import Mathlib.CategoryTheory.ObjectProperty.ColimitsCardinalClosure
+public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
+public import Mathlib.CategoryTheory.Functor.KanExtension.Dense
+public import Mathlib.CategoryTheory.Comma.StructuredArrow.Small
 
 /-!
 # Locally presentable categories and strong generators
@@ -19,11 +22,11 @@ In particular, if a category is locally `κ`-presentable, it is also
 locally `κ'`-presentable for any regular cardinal `κ'` such that `κ ≤ κ'`.
 
 ## References
-
 * [Adámek, J. and Rosický, J., *Locally presentable and accessible categories*][Adamek_Rosicky_1994]
+
 -/
 
-public section
+@[expose] public section
 
 universe w v' v u' u
 
@@ -117,7 +120,7 @@ lemma ObjectProperty.IsStrongGenerator.isDense_colimitsCardinalClosure_ι
           apply ObjectProperty.prop_colimit
           rintro (_ | _)
           · exact P.le_colimitsCardinalClosure _ _ hG
-          · exact j.left.property⟩
+          · exact j.left.2⟩
       let a : (P.colimitsCardinalClosure κ).ι.obj obj ⟶ X :=
         coequalizer.desc ((E.coconeAt X).ι.app j) (by simpa using h)
       let ψ : j ⟶ CostructuredArrow.mk a :=
@@ -129,7 +132,7 @@ lemma ObjectProperty.IsStrongGenerator.isDense_colimitsCardinalClosure_ι
         CostructuredArrow.mk (Y := ⟨Y, P.le_colimitsCardinalClosure  _ _ hY⟩) (by exact g)
       exact ⟨colimit.ι (CostructuredArrow.proj _ _ ⋙ (P.colimitsCardinalClosure κ).ι) γ,
         by simp [γ, E]⟩)
-    exact ⟨IsColimit.ofIsoColimit (colimit.isColimit _) (Cocone.ext
+    exact ⟨IsColimit.ofIsoColimit (colimit.isColimit _) (Cocones.ext
       (asIso (colimit.desc _ (E.coconeAt X))))⟩
 
 lemma ObjectProperty.colimitsCardinalClosure_le_isCardinalPresentable
@@ -150,7 +153,7 @@ lemma IsStrongGenerator.colimitsCardinalClosure_eq_isCardinalPresentable
   rw [← (P.colimitsCardinalClosure κ).retractClosure_eq_self]
   obtain ⟨j, φ, hφ⟩ := IsCardinalPresentable.exists_hom_of_isColimit κ
     ((P.colimitsCardinalClosure κ).ι.denseAt X) (𝟙 X)
-  exact ⟨_, j.left.property, ⟨{ i := _, r := _, retract := hφ }⟩⟩
+  exact ⟨_, j.left.2, ⟨{ i := _, r := _, retract := hφ }⟩⟩
 
 namespace IsCardinalLocallyPresentable
 

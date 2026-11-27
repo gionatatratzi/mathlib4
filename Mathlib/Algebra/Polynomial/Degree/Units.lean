@@ -8,22 +8,21 @@ module
 public import Mathlib.Algebra.Polynomial.Degree.Domain
 public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Degree of polynomials that are units
 -/
 
 public section
 
-open AddMonoidAlgebra Polynomial
+noncomputable section
+
+open Finsupp Finset Polynomial
 
 namespace Polynomial
 
 universe u v
 
-variable {R : Type u} {a : R}
+variable {R : Type u} {S : Type v} {a b c d : R} {n m : ℕ}
 
 section Semiring
 

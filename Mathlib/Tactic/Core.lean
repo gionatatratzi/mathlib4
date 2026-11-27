@@ -5,14 +5,15 @@ Authors: Arthur Paulino, Aurélien Saue, Mario Carneiro
 -/
 module
 
-public meta import Batteries.Lean.Expr
 public meta import Lean.Elab.PreDefinition.Basic
 public meta import Lean.Elab.Tactic.ElabTerm
-public meta import Lean.Elab.Tactic.RCases
+public meta import Lean.Meta.Tactic.Intro
+public meta import Batteries.Lean.Expr
 public import Mathlib.Init
 
 /-!
 # Generally useful tactics.
+
 -/
 
 public meta section
@@ -32,9 +33,9 @@ def toModifiers (nm : Name) (newDoc : Option (TSyntax `Lean.Parser.Command.docCo
   let env ← getEnv
   let d ← getConstInfo nm
   let mods : Modifiers :=
-  { docString? := newDoc
+  { docString? := newDoc.map (·, doc.verso.get (← getOptions))
     visibility :=
-    if isPrivateName nm then
+    if isPrivateNameExport nm then
       Visibility.private
     else
       Visibility.regular
@@ -72,16 +73,29 @@ def toPreDefinition (nm newNm : Name) (newType newValue : Expr)
 def setProtected {m : Type → Type} [MonadEnv m] (nm : Name) : m Unit :=
   modifyEnv (addProtected · nm)
 
-/-- Introduce variables, using rintro patterns from a specified list. -/
-def MVarId.rintroWithPats (g : MVarId) (patterns : List (TSyntax `rintroPat))
-    (numIntros? : Option Nat := none) : MetaM (List MVarId × List (TSyntax `rintroPat)) := do
-  let n ← numIntros?.getDM (return getIntrosSize (← instantiateMVars (← g.getType)))
+/-- Introduce variables, giving them names from a specified list. -/
+def MVarId.introsWithBinderIdents
+    (g : MVarId) (ids : List (TSyntax ``binderIdent)) (maxIntros? : Option Nat := none) :
+    MetaM (List (TSyntax ``binderIdent) × Array FVarId × MVarId) := do
+  let type ← g.getType
+  let type ← Lean.instantiateMVars type
+  let n := getIntrosSize type
+  let n := match maxIntros? with | none => n | some maxIntros => min n maxIntros
   if n == 0 then
-    return ([g], patterns)
-  let (pats, remaining) := patterns.splitAt n
-  let pats := pats.toArray
-  let pats := (n - pats.size).repeat (·.push (Unhygienic.run `(rintroPat| _))) pats
-  return (← RCases.rintro pats none g |>.run', remaining)
+    return (ids, #[], g)
+  let mut ids := ids
+  let mut names := #[]
+  for _ in [0:n] do
+    names := names.push (ids.headD (Unhygienic.run `(binderIdent| _)))
+    ids := ids.tail
+  let (xs, g) ← g.introN n <| names.toList.map fun stx =>
+    match stx.raw with
+    | `(binderIdent| $n:ident) => n.getId
+    | _ => `_
+  g.withContext do
+    for n in names, fvar in xs do
+      (Expr.fvar fvar).addLocalVarInfoForBinderIdent n
+  return (ids, xs, g)
 
 end Lean
 

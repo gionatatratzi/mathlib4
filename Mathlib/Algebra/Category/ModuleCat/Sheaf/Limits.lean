@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Limits
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf
+public import Mathlib.CategoryTheory.Sites.Limits
 
 /-! # Limits in categories of sheaves of modules
 
@@ -14,11 +15,11 @@ In this file, it is shown that under suitable assumptions,
 limits exist in the category `SheafOfModules R`.
 
 ## TODO
-
 * do the same for colimits (which requires constructing the associated sheaf of modules functor)
+
 -/
 
-public section
+@[expose] public section
 
 universe v v₁ v₂ u₁ u₂ u
 
@@ -112,7 +113,7 @@ noncomputable instance forgetPreservesLimitsOfSize :
 
 noncomputable instance :
      PreservesFiniteLimits (SheafOfModules.toSheaf.{v} R ⋙ sheafToPresheaf _ _) :=
-  comp_preservesFiniteLimits (SheafOfModules.forget.{v} R) (PresheafOfModules.toPresheaf R.obj)
+  comp_preservesFiniteLimits (SheafOfModules.forget.{v} R) (PresheafOfModules.toPresheaf R.val)
 
 noncomputable instance : PreservesFiniteLimits (SheafOfModules.toSheaf.{v} R) :=
   preservesFiniteLimits_of_reflects_of_preserves _ (sheafToPresheaf _ _)

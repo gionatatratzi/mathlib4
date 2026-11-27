@@ -5,9 +5,12 @@ Authors: Eric Wieser
 -/
 module
 
+public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.Algebra.GroupWithZero.Action.End
+public import Mathlib.Algebra.GroupWithZero.Action.Hom
 public import Mathlib.Algebra.Module.End
 public import Mathlib.Algebra.Ring.Opposite
+public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 
 /-!
 # Bundled Hom instances for module and multiplicative actions
@@ -43,7 +46,6 @@ instance instModule [Semiring R] [AddMonoid A] [AddCommMonoid B] [Module R B] :
   add_smul _ _ _ := ext fun _ => add_smul _ _ _
   zero_smul _ := ext fun _ => zero_smul _ _
 
-set_option backward.isDefEq.respectTransparency false in
 instance instDomMulActModule
     {S M M₂ : Type*} [Semiring S] [AddCommMonoid M] [AddCommMonoid M₂] [Module S M] :
     Module Sᵈᵐᵃ (M →+ M₂) where
@@ -69,12 +71,12 @@ section
 variable [Monoid R] [Monoid S] [AddCommMonoid A]
 
 instance instDistribSMul [DistribSMul M A] : DistribSMul M (AddMonoid.End A) :=
-  inferInstanceAs <| DistribSMul M (A →+ A)
+  AddMonoidHom.instDistribSMul
 
 variable [DistribMulAction R A] [DistribMulAction S A]
 
 instance instDistribMulAction : DistribMulAction R (AddMonoid.End A) :=
-  inferInstanceAs <| DistribMulAction R (A →+ A)
+  AddMonoidHom.instDistribMulAction
 
 @[simp] theorem coe_smul (r : R) (f : AddMonoid.End A) : ⇑(r • f) = r • ⇑f := rfl
 
@@ -94,7 +96,7 @@ instance isCentralScalar [DistribMulAction Rᵐᵒᵖ A] [IsCentralScalar R A] :
 end
 
 instance instModule [Semiring R] [AddCommMonoid A] [Module R A] : Module R (AddMonoid.End A) :=
-  inferInstanceAs <| Module R (A →+ A)
+  AddMonoidHom.instModule
 
 /-- The tautological action by `AddMonoid.End α` on `α`.
 
@@ -108,6 +110,13 @@ end AddMonoid.End
 /-! ### Miscellaneous morphisms -/
 
 namespace AddMonoidHom
+
+/-- Scalar multiplication on the left as an additive monoid homomorphism.
+
+See also the linear map version of this `Module.End.smulLeft`. -/
+@[simps! -fullyApplied, deprecated DistribSMul.toAddMonoidHom (since := "2026-01-07")]
+protected def smulLeft [AddMonoid A] [DistribSMul M A] (c : M) : A →+ A :=
+  DistribSMul.toAddMonoidHom _ c
 
 /-- Scalar multiplication as a biadditive monoid homomorphism. We need `M` to be commutative
 to have addition on `M →+ M`. -/

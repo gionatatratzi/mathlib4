@@ -8,9 +8,8 @@ module
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Order.Category.BoolAlg
 public import Mathlib.Order.Category.FinBddDistLat
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Hom.CompleteLattice
+public import Mathlib.Data.Set.Subsingleton
 
 /-!
 # The category of finite Boolean algebras
@@ -51,11 +50,6 @@ instance : CoeSort FinBoolAlg Type* :=
 abbrev of (α : Type*) [BooleanAlgebra α] [Fintype α] : FinBoolAlg where
   carrier := α
 
-open Lean.PrettyPrinter.Delaborator in
-/-- This prints `FinBoolAlg.of X` as `↧X`. -/
-@[app_delab FinBoolAlg.of]
-meta def delabOf : Delab := CategoryTheory.delabOf
-
 theorem coe_of (α : Type*) [BooleanAlgebra α] [Fintype α] : ↥(of α) = α :=
   rfl
 
@@ -63,16 +57,16 @@ instance : Inhabited FinBoolAlg :=
   ⟨of PUnit⟩
 
 instance largeCategory : LargeCategory FinBoolAlg :=
-  inferInstanceAs <| Category (InducedCategory _ toBoolAlg)
+  inferInstanceAs (Category (InducedCategory _ FinBoolAlg.toBoolAlg))
 
 instance concreteCategory : ConcreteCategory FinBoolAlg (BoundedLatticeHom · ·) :=
-  inferInstanceAs <| ConcreteCategory (InducedCategory _ toBoolAlg) _
+  InducedCategory.concreteCategory FinBoolAlg.toBoolAlg
 
 instance hasForgetToBoolAlg : HasForget₂ FinBoolAlg BoolAlg :=
-  inferInstanceAs <| HasForget₂ (InducedCategory _ toBoolAlg) _
+  InducedCategory.hasForget₂ FinBoolAlg.toBoolAlg
 
 instance hasForgetToFinBddDistLat : HasForget₂ FinBoolAlg FinBddDistLat where
-  forget₂.obj X := ↧X
+  forget₂.obj X := .of X
   forget₂.map f := FinBddDistLat.ofHom f.hom.hom
 
 instance forgetToBoolAlg_full : (forget₂ FinBoolAlg BoolAlg).Full :=
@@ -83,13 +77,13 @@ instance forgetToBoolAlgFaithful : (forget₂ FinBoolAlg BoolAlg).Faithful :=
 
 @[simps]
 instance hasForgetToFinPartOrd : HasForget₂ FinBoolAlg FinPartOrd where
-  forget₂.obj X := ↧X
+  forget₂.obj X := .of X
   forget₂.map {X Y} f := InducedCategory.homMk (PartOrd.ofHom f.hom.hom)
 
 instance forgetToFinPartOrdFaithful : (forget₂ FinBoolAlg FinPartOrd).Faithful where
   map_injective h := by
     ext x
-    congrm $h x
+    exact CategoryTheory.congr_fun h x
 
 /-- Constructs an equivalence between finite Boolean algebras from an order isomorphism between
 them. -/
@@ -121,11 +115,10 @@ theorem finBoolAlg_dual_comp_forget_to_finBddDistLat :
       forget₂ FinBoolAlg FinBddDistLat ⋙ FinBddDistLat.dual :=
   rfl
 
-attribute [local instance] FintypeCat.fintype in
 /-- The powerset functor. `Set` as a functor. -/
 @[simps]
-noncomputable def fintypeToFinBoolAlgOp : FintypeCat ⥤ FinBoolAlgᵒᵖ where
-  obj X := op ↧(Set X)
+def fintypeToFinBoolAlgOp : FintypeCat ⥤ FinBoolAlgᵒᵖ where
+  obj X := op <| .of (Set X)
   map {X Y} f :=
     Quiver.Hom.op <| InducedCategory.homMk <|
       BoolAlg.ofHom <| CompleteLatticeHom.setPreimage f

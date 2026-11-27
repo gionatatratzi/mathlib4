@@ -6,9 +6,7 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.CategoryTheory.Subobject.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.EssentiallySmall
 
 /-!
 # Well-powered categories
@@ -30,7 +28,7 @@ and
 `equivShrink (Subobject X) : Subobject X ≃ Shrink (Subobject X)`.
 -/
 
-public section
+@[expose] public section
 
 
 universe w v v₂ u₁ u₂

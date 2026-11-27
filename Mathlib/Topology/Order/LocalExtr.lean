@@ -25,13 +25,11 @@ return propositions of expected types, not just `Is*Filter`.
 
 Here is the list of statements specific to these two types of filters:
 
-* `IsLocalExtr.isLocalExtrOn`, `IsLocalExtrOn.mono`: restrict to a subset.
-* `IsLocalExtrOn.inter`: intersect the set with another one.
-* `IsExtrOn.isLocalExtrOn`: a global extremum is a local extremum too.
-* `IsLocalExtrOn.isLocalExtr`, `IsExtrOn.isLocalExtr`: an extremum restricted to some neighborhood
-  of itself is an unrestricted extremum.
-
-and analogous statements for the min and max predicates.
+* `IsLocal*.on`, `IsLocal*On.on_subset`: restrict to a subset;
+* `IsLocal*On.inter` : intersect the set with another one;
+* `Is*On.localize` : a global extremum is a local extremum too.
+* `Is[Local]*On.isLocal*` : if we have `IsLocal*On f s a` and `s ∈ 𝓝 a`, then we have
+  `IsLocal* f a`.
 -/
 
 @[expose] public section
@@ -41,9 +39,7 @@ universe u v w x
 
 variable {α : Type u} {β : Type v} {γ : Type w} {δ : Type x} [TopologicalSpace α]
 
-open Set Filter
-
-open scoped Topology
+open Set Filter Topology
 
 section Preorder
 
@@ -65,11 +61,11 @@ def IsLocalExtrOn :=
 def IsLocalMin :=
   IsMinFilter f (𝓝 a) a
 
-/-- `IsLocalMax f a` means that `f x ≤ f a` for all `x` in some neighborhood of `a`. -/
+/-- `IsLocalMax f a` means that `f x ≤ f a` for all `x ∈ s` in some neighborhood of `a`. -/
 def IsLocalMax :=
   IsMaxFilter f (𝓝 a) a
 
-/-- `IsLocalExtr f a` means `IsLocalMin f a ∨ IsLocalMax f a`. -/
+/-- `IsLocalExtr f s a` means `IsLocalMin f s a ∨ IsLocalMax f s a`. -/
 def IsLocalExtr :=
   IsExtrFilter f (𝓝 a) a
 
@@ -85,62 +81,44 @@ theorem IsLocalExtr.elim {p : Prop} :
 
 /-! ### Restriction to (sub)sets -/
 
-theorem IsLocalMin.isLocalMinOn (h : IsLocalMin f a) (s) : IsLocalMinOn f s a :=
+theorem IsLocalMin.on (h : IsLocalMin f a) (s) : IsLocalMinOn f s a :=
   h.filter_inf _
 
-@[deprecated (since := "2026-07-17")] alias IsLocalMin.on := IsLocalMin.isLocalMinOn
-
-theorem IsLocalMax.isLocalMaxOn (h : IsLocalMax f a) (s) : IsLocalMaxOn f s a :=
+theorem IsLocalMax.on (h : IsLocalMax f a) (s) : IsLocalMaxOn f s a :=
   h.filter_inf _
 
-@[deprecated (since := "2026-07-17")] alias IsLocalMax.on := IsLocalMax.isLocalMaxOn
-
-theorem IsLocalExtr.isLocalExtrOn (h : IsLocalExtr f a) (s) : IsLocalExtrOn f s a :=
+theorem IsLocalExtr.on (h : IsLocalExtr f a) (s) : IsLocalExtrOn f s a :=
   h.filter_inf _
 
-@[deprecated (since := "2026-07-17")] alias IsLocalExtr.on := IsLocalExtr.isLocalExtrOn
-
-theorem IsLocalMinOn.mono {t : Set α} (hf : IsLocalMinOn f t a) (h : s ⊆ t) :
+theorem IsLocalMinOn.on_subset {t : Set α} (hf : IsLocalMinOn f t a) (h : s ⊆ t) :
     IsLocalMinOn f s a :=
   hf.filter_mono <| nhdsWithin_mono a h
 
-@[deprecated (since := "2026-07-17")] alias IsLocalMinOn.on_subset := IsLocalMinOn.mono
-
-theorem IsLocalMaxOn.mono {t : Set α} (hf : IsLocalMaxOn f t a) (h : s ⊆ t) :
+theorem IsLocalMaxOn.on_subset {t : Set α} (hf : IsLocalMaxOn f t a) (h : s ⊆ t) :
     IsLocalMaxOn f s a :=
   hf.filter_mono <| nhdsWithin_mono a h
 
-@[deprecated (since := "2026-07-17")] alias IsLocalMaxOn.on_subset := IsLocalMaxOn.mono
-
-theorem IsLocalExtrOn.mono {t : Set α} (hf : IsLocalExtrOn f t a) (h : s ⊆ t) :
+theorem IsLocalExtrOn.on_subset {t : Set α} (hf : IsLocalExtrOn f t a) (h : s ⊆ t) :
     IsLocalExtrOn f s a :=
   hf.filter_mono <| nhdsWithin_mono a h
 
-@[deprecated (since := "2026-07-17")] alias IsLocalExtrOn.on_subset := IsLocalExtrOn.mono
-
 theorem IsLocalMinOn.inter (hf : IsLocalMinOn f s a) (t) : IsLocalMinOn f (s ∩ t) a :=
-  hf.mono inter_subset_left
+  hf.on_subset inter_subset_left
 
 theorem IsLocalMaxOn.inter (hf : IsLocalMaxOn f s a) (t) : IsLocalMaxOn f (s ∩ t) a :=
-  hf.mono inter_subset_left
+  hf.on_subset inter_subset_left
 
 theorem IsLocalExtrOn.inter (hf : IsLocalExtrOn f s a) (t) : IsLocalExtrOn f (s ∩ t) a :=
-  hf.mono inter_subset_left
+  hf.on_subset inter_subset_left
 
-theorem IsMinOn.isLocalMinOn (hf : IsMinOn f s a) : IsLocalMinOn f s a :=
-  hf.filter_mono inf_le_right
+theorem IsMinOn.localize (hf : IsMinOn f s a) : IsLocalMinOn f s a :=
+  hf.filter_mono <| inf_le_right
 
-@[deprecated (since := "2026-07-17")] alias IsMinOn.localize := IsMinOn.isLocalMinOn
+theorem IsMaxOn.localize (hf : IsMaxOn f s a) : IsLocalMaxOn f s a :=
+  hf.filter_mono <| inf_le_right
 
-theorem IsMaxOn.isLocalMaxOn (hf : IsMaxOn f s a) : IsLocalMaxOn f s a :=
-  hf.filter_mono inf_le_right
-
-@[deprecated (since := "2026-07-17")] alias IsMaxOn.localize := IsMaxOn.isLocalMaxOn
-
-theorem IsExtrOn.isLocalExtrOn (hf : IsExtrOn f s a) : IsLocalExtrOn f s a :=
-  hf.filter_mono inf_le_right
-
-@[deprecated (since := "2026-07-17")] alias IsExtrOn.localize := IsExtrOn.isLocalExtrOn
+theorem IsExtrOn.localize (hf : IsExtrOn f s a) : IsLocalExtrOn f s a :=
+  hf.filter_mono <| inf_le_right
 
 theorem IsLocalMinOn.isLocalMin (hf : IsLocalMinOn f s a) (hs : s ∈ 𝓝 a) : IsLocalMin f a :=
   have : 𝓝 a ≤ 𝓟 s := le_principal_iff.2 hs
@@ -151,7 +129,7 @@ theorem IsLocalMaxOn.isLocalMax (hf : IsLocalMaxOn f s a) (hs : s ∈ 𝓝 a) : 
   hf.filter_mono <| le_inf le_rfl this
 
 theorem IsLocalExtrOn.isLocalExtr (hf : IsLocalExtrOn f s a) (hs : s ∈ 𝓝 a) : IsLocalExtr f a :=
-  hf.elim (fun hf => (hf.isLocalMin hs).isExtrFilter) fun hf => (hf.isLocalMax hs).isExtrFilter
+  hf.elim (fun hf => (hf.isLocalMin hs).isExtr) fun hf => (hf.isLocalMax hs).isExtr
 
 lemma isLocalMinOn_univ_iff : IsLocalMinOn f univ a ↔ IsLocalMin f a := by
   simp only [IsLocalMinOn, IsLocalMin, nhdsWithin_univ]
@@ -163,13 +141,13 @@ lemma isLocalExtrOn_univ_iff : IsLocalExtrOn f univ a ↔ IsLocalExtr f a :=
   isLocalMinOn_univ_iff.or isLocalMaxOn_univ_iff
 
 theorem IsMinOn.isLocalMin (hf : IsMinOn f s a) (hs : s ∈ 𝓝 a) : IsLocalMin f a :=
-  hf.isLocalMinOn.isLocalMin hs
+  hf.localize.isLocalMin hs
 
 theorem IsMaxOn.isLocalMax (hf : IsMaxOn f s a) (hs : s ∈ 𝓝 a) : IsLocalMax f a :=
-  hf.isLocalMaxOn.isLocalMax hs
+  hf.localize.isLocalMax hs
 
 theorem IsExtrOn.isLocalExtr (hf : IsExtrOn f s a) (hs : s ∈ 𝓝 a) : IsLocalExtr f a :=
-  hf.isLocalExtrOn.isLocalExtr hs
+  hf.localize.isLocalExtr hs
 
 theorem IsLocalMinOn.not_nhds_le_map [TopologicalSpace β] (hf : IsLocalMinOn f s a)
     [NeBot (𝓝[<] f a)] : ¬𝓝 (f a) ≤ map f (𝓝[s] a) := fun hle =>
@@ -177,7 +155,6 @@ theorem IsLocalMinOn.not_nhds_le_map [TopologicalSpace β] (hf : IsLocalMinOn f 
   let ⟨_y, hy⟩ := (this.and self_mem_nhdsWithin).exists
   hy.1.not_gt hy.2
 
-set_option backward.isDefEq.respectTransparency false in
 theorem IsLocalMaxOn.not_nhds_le_map [TopologicalSpace β] (hf : IsLocalMaxOn f s a)
     [NeBot (𝓝[>] f a)] : ¬𝓝 (f a) ≤ map f (𝓝[s] a) :=
   @IsLocalMinOn.not_nhds_le_map α βᵒᵈ _ _ _ _ _ ‹_› hf ‹_›
@@ -292,40 +269,40 @@ theorem IsLocalMax.comp_continuous [TopologicalSpace δ] {g : δ → α} {b : δ
 
 theorem IsLocalExtr.comp_continuous [TopologicalSpace δ] {g : δ → α} {b : δ}
     (hf : IsLocalExtr f (g b)) (hg : ContinuousAt g b) : IsLocalExtr (f ∘ g) b :=
-  hf.comp_of_tendsto hg
+  hf.comp_tendsto hg
 
 theorem IsLocalMin.comp_continuousOn [TopologicalSpace δ] {s : Set δ} {g : δ → α} {b : δ}
     (hf : IsLocalMin f (g b)) (hg : ContinuousOn g s) (hb : b ∈ s) : IsLocalMinOn (f ∘ g) s b :=
-  hf.comp_of_tendsto (hg b hb)
+  hf.comp_tendsto (hg b hb)
 
 theorem IsLocalMax.comp_continuousOn [TopologicalSpace δ] {s : Set δ} {g : δ → α} {b : δ}
     (hf : IsLocalMax f (g b)) (hg : ContinuousOn g s) (hb : b ∈ s) : IsLocalMaxOn (f ∘ g) s b :=
-  hf.comp_of_tendsto (hg b hb)
+  hf.comp_tendsto (hg b hb)
 
 theorem IsLocalExtr.comp_continuousOn [TopologicalSpace δ] {s : Set δ} (g : δ → α) {b : δ}
     (hf : IsLocalExtr f (g b)) (hg : ContinuousOn g s) (hb : b ∈ s) : IsLocalExtrOn (f ∘ g) s b :=
-  hf.elim (fun hf => (hf.comp_continuousOn hg hb).isExtrFilter) fun hf =>
-    (IsLocalMax.comp_continuousOn hf hg hb).isExtrFilter
+  hf.elim (fun hf => (hf.comp_continuousOn hg hb).isExtr) fun hf =>
+    (IsLocalMax.comp_continuousOn hf hg hb).isExtr
 
 theorem IsLocalMinOn.comp_continuousOn [TopologicalSpace δ] {t : Set α} {s : Set δ} {g : δ → α}
     {b : δ} (hf : IsLocalMinOn f t (g b)) (hst : s ⊆ g ⁻¹' t) (hg : ContinuousOn g s) (hb : b ∈ s) :
     IsLocalMinOn (f ∘ g) s b :=
-  hf.comp_of_tendsto
+  hf.comp_tendsto
     (tendsto_nhdsWithin_mono_right (image_subset_iff.mpr hst)
       (ContinuousWithinAt.tendsto_nhdsWithin_image (hg b hb)))
 
 theorem IsLocalMaxOn.comp_continuousOn [TopologicalSpace δ] {t : Set α} {s : Set δ} {g : δ → α}
     {b : δ} (hf : IsLocalMaxOn f t (g b)) (hst : s ⊆ g ⁻¹' t) (hg : ContinuousOn g s) (hb : b ∈ s) :
     IsLocalMaxOn (f ∘ g) s b :=
-  hf.comp_of_tendsto
+  hf.comp_tendsto
     (tendsto_nhdsWithin_mono_right (image_subset_iff.mpr hst)
       (ContinuousWithinAt.tendsto_nhdsWithin_image (hg b hb)))
 
 theorem IsLocalExtrOn.comp_continuousOn [TopologicalSpace δ] {t : Set α} {s : Set δ} (g : δ → α)
     {b : δ} (hf : IsLocalExtrOn f t (g b)) (hst : s ⊆ g ⁻¹' t) (hg : ContinuousOn g s)
     (hb : b ∈ s) : IsLocalExtrOn (f ∘ g) s b :=
-  hf.elim (fun hf => (hf.comp_continuousOn hst hg hb).isExtrFilter) fun hf =>
-    (IsLocalMaxOn.comp_continuousOn hf hst hg hb).isExtrFilter
+  hf.elim (fun hf => (hf.comp_continuousOn hst hg hb).isExtr) fun hf =>
+    (IsLocalMaxOn.comp_continuousOn hf hst hg hb).isExtr
 
 end Preorder
 
@@ -335,7 +312,7 @@ end Preorder
 section OrderedAddCommMonoid
 
 variable [AddCommMonoid β] [PartialOrder β] [IsOrderedAddMonoid β]
-  {f g : α → β} {a : α} {s : Set α}
+  {f g : α → β} {a : α} {s : Set α} {l : Filter α}
 
 nonrec theorem IsLocalMin.add (hf : IsLocalMin f a) (hg : IsLocalMin g a) :
     IsLocalMin (fun x => f x + g x) a :=
@@ -361,7 +338,7 @@ end OrderedAddCommMonoid
 section OrderedAddCommGroup
 
 variable [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
-  {f g : α → β} {a : α} {s : Set α}
+  {f g : α → β} {a : α} {s : Set α} {l : Filter α}
 
 nonrec theorem IsLocalMin.neg (hf : IsLocalMin f a) : IsLocalMax (fun x => -f x) a :=
   hf.neg
@@ -404,7 +381,7 @@ end OrderedAddCommGroup
 
 section SemilatticeSup
 
-variable [SemilatticeSup β] {f g : α → β} {a : α} {s : Set α}
+variable [SemilatticeSup β] {f g : α → β} {a : α} {s : Set α} {l : Filter α}
 
 nonrec theorem IsLocalMin.sup (hf : IsLocalMin f a) (hg : IsLocalMin g a) :
     IsLocalMin (fun x => f x ⊔ g x) a :=
@@ -426,7 +403,7 @@ end SemilatticeSup
 
 section SemilatticeInf
 
-variable [SemilatticeInf β] {f g : α → β} {a : α} {s : Set α}
+variable [SemilatticeInf β] {f g : α → β} {a : α} {s : Set α} {l : Filter α}
 
 nonrec theorem IsLocalMin.inf (hf : IsLocalMin f a) (hg : IsLocalMin g a) :
     IsLocalMin (fun x => f x ⊓ g x) a :=
@@ -451,7 +428,7 @@ end SemilatticeInf
 
 section LinearOrder
 
-variable [LinearOrder β] {f g : α → β} {a : α} {s : Set α}
+variable [LinearOrder β] {f g : α → β} {a : α} {s : Set α} {l : Filter α}
 
 nonrec theorem IsLocalMin.min (hf : IsLocalMin f a) (hg : IsLocalMin g a) :
     IsLocalMin (fun x => min (f x) (g x)) a :=

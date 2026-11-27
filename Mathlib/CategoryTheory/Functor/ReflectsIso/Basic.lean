@@ -6,9 +6,8 @@ Authors: Bhavik Mehta
 module
 
 public import Mathlib.CategoryTheory.Whiskering
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Iso
+public import Mathlib.CategoryTheory.Functor.FullyFaithful
 
 /-!
 # Functors which reflect isomorphisms
@@ -20,11 +19,11 @@ It is formalized as a `Prop`-valued typeclass `ReflectsIsomorphisms F`.
 Any fully faithful functor reflects isomorphisms.
 -/
 
-public section
+@[expose] public section
 
 namespace CategoryTheory
 
-open CategoryTheory.Functor
+open Functor
 
 variable {C : Type*} [Category* C]
   {D : Type*} [Category* D]
@@ -40,10 +39,7 @@ class Functor.ReflectsIsomorphisms (F : C ⥤ D) : Prop where
   /-- For any `f`, if `F.map f` is an iso, then so was `f`. -/
   reflects : ∀ {A B : C} (f : A ⟶ B) [IsIso (F.map f)], IsIso f
 
-attribute [to_dual self] Functor.ReflectsIsomorphisms.reflects Functor.ReflectsIsomorphisms.mk
-
 /-- If `F` reflects isos and `F.map f` is an iso, then `f` is an iso. -/
-@[to_dual self]
 theorem isIso_of_reflects_iso {A B : C} (f : A ⟶ B) (F : C ⥤ D) [IsIso (F.map f)]
     [F.ReflectsIsomorphisms] : IsIso f :=
   ReflectsIsomorphisms.reflects F f
@@ -65,7 +61,7 @@ instance reflectsIsomorphisms_comp (F : C ⥤ D) (G : D ⥤ E)
     [F.ReflectsIsomorphisms] [G.ReflectsIsomorphisms] :
     (F ⋙ G).ReflectsIsomorphisms :=
   ⟨fun f (hf : IsIso (G.map _)) => by
-    have := isIso_of_reflects_iso (F.map f) G
+    haveI := isIso_of_reflects_iso (F.map f) G
     exact isIso_of_reflects_iso f F⟩
 
 lemma reflectsIsomorphisms_of_comp (F : C ⥤ D) (G : D ⥤ E)
@@ -83,17 +79,6 @@ instance (F : D ⥤ E) [F.ReflectsIsomorphisms] :
     rw [← isIso_iff_of_reflects_iso _ F]
     change IsIso ((((whiskeringRight C D E).obj F).map f).app Z)
     infer_instance
-
-lemma reflectsIsomorphisms_of_iso {F G : C ⥤ D} (α : F ≅ G) [F.ReflectsIsomorphisms] :
-    G.ReflectsIsomorphisms where
-  reflects f _ := by
-    rw [← isIso_iff_of_reflects_iso _ F, ← NatIso.naturality_2 α f]
-    infer_instance
-
-lemma reflectsIsomorphisms_iso_iff {F G : C ⥤ D} (α : F ≅ G) :
-    F.ReflectsIsomorphisms ↔ G.ReflectsIsomorphisms :=
-  ⟨fun _ => reflectsIsomorphisms_of_iso α,
-  fun _ => reflectsIsomorphisms_of_iso α.symm⟩
 
 end ReflectsIso
 

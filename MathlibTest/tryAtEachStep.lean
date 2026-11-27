@@ -1,17 +1,11 @@
-module
-
-public import Mathlib.Tactic.Common
-public import Mathlib.Tactic.TacticAnalysis.Declarations
+import Mathlib.Tactic.Common
+import Mathlib.Tactic.TacticAnalysis.Declarations
 
 -- Disable timing in tests to avoid non-deterministic output
 set_option linter.tacticAnalysis.tryAtEachStep.showTiming false
 set_option linter.tacticAnalysis.tryAtEachStepAesop true
 
-/--
-info: `rfl` can be replaced with `aesop`
-
-Note: This linter can be disabled with `set_option linter.tacticAnalysis.tryAtEachStepAesop false`
--/
+/-- info: `rfl` can be replaced with `aesop` -/
 #guard_msgs in
 theorem foo : 2 + 2 = 4 := by
   rfl

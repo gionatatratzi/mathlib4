@@ -5,13 +5,9 @@ Authors: Simon Hudon
 -/
 module
 
+public import Mathlib.Data.Stream.Init
 public import Mathlib.Control.Fix
 public import Mathlib.Order.OmegaCompletePartialOrder
-
-import Mathlib.Data.Stream.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Lawful fixed point operators
@@ -117,7 +113,7 @@ theorem approx_mem_approxChain {i} : approx f i ∈ approxChain f :=
 
 end Fix
 
-open Part.Fix
+open Fix
 
 variable {α : Type*}
 variable (f : ((a : _) → Part <| β a) →o (a : _) → Part <| β a)
@@ -144,7 +140,7 @@ theorem fix_le {X : (a : _) → Part <| β a} (hX : f X ≤ X) : Part.fix f ≤ 
   simp only [Fix.approxChain]
   intro i
   induction i with
-  | zero => apply bot_le
+  | zero => dsimp [Fix.approx]; apply bot_le
   | succ _ i_ih =>
     trans f X
     · apply f.monotone i_ih
@@ -179,7 +175,6 @@ def toUnitMono (f : Part α →o Part α) : (Unit → Part α) →o Unit → Par
   toFun x u := f (x u)
   monotone' x y (h : x ≤ y) u := f.monotone <| h u
 
-set_option backward.defeqAttrib.useBackward true in
 theorem ωScottContinuous_toUnitMono (f : Part α → Part α) (hc : ωScottContinuous f) :
     ωScottContinuous (toUnitMono ⟨f,hc.monotone⟩) := .of_map_ωSup_of_orderHom fun _ => by
   ext ⟨⟩ : 1
@@ -233,7 +228,6 @@ theorem ωScottContinuous_curry :
     rw [map_comp, map_comp]
     rfl
 
-set_option backward.defeqAttrib.useBackward true in
 theorem ωScottContinuous_uncurry :
     ωScottContinuous (monotoneUncurry α β γ) :=
     .of_map_ωSup_of_orderHom fun c ↦ by

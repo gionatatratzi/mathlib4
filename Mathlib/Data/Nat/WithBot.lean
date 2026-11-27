@@ -5,13 +5,8 @@ Authors: Chris Hughes
 -/
 module
 
-public import Mathlib.Algebra.Ring.Nat
 public import Mathlib.Data.Nat.Cast.WithTop
-
-import Mathlib.Order.Nat
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Nat
 
 /-!
 # `WithBot ℕ`
@@ -19,14 +14,16 @@ set_option doc.verso.suggestions false
 Lemmas about the type of natural numbers with a bottom element adjoined.
 -/
 
-public section
+@[expose] public section
 
 
 namespace Nat
 
 namespace WithBot
 
-instance : WellFoundedRelation (WithBot ℕ) := WellFoundedLT.toWellFoundedRelation
+instance : WellFoundedRelation (WithBot ℕ) where
+  rel := (· < ·)
+  wf := IsWellFounded.wf
 
 theorem add_eq_zero_iff {n m : WithBot ℕ} : n + m = 0 ↔ n = 0 ∧ m = 0 := by
   cases n
@@ -37,7 +34,7 @@ theorem add_eq_zero_iff {n m : WithBot ℕ} : n + m = 0 ↔ n = 0 ∧ m = 0 := b
 
 theorem add_eq_one_iff {n m : WithBot ℕ} : n + m = 1 ↔ n = 0 ∧ m = 1 ∨ n = 1 ∧ m = 0 := by
   cases n
-  · simp
+  · simp only [WithBot.bot_add, WithBot.bot_ne_one, WithBot.bot_ne_zero, false_and, or_self]
   cases m
   · simp [WithBot.add_bot]
   simp [← WithBot.coe_add, Nat.add_eq_one_iff]

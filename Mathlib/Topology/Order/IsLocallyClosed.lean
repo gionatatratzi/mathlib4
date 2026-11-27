@@ -6,9 +6,7 @@ Authors: Xavier Roblot
 module
 
 public import Mathlib.Topology.Order.OrderClosed
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Topology.LocallyClosed
 
 /-!
 # Intervals are locally closed

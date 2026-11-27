@@ -6,14 +6,10 @@ Authors: Stefan Kebekus
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-
-import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
 
 /-!
-# Restricting Scalars in Iterated Fréchet Derivatives
+### Restricting Scalars in Iterated Fréchet Derivatives
 
 This file establishes standard theorems on restriction of scalars for iterated Fréchet derivatives,
 comparing iterated derivatives with respect to a field `𝕜'` to iterated derivatives with respect to
@@ -29,9 +25,7 @@ variable
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F]
   {x : E} {f : E → F} {n : ℕ} {s : Set E}
 
-open ContinuousMultilinearMap
-
-open scoped Topology
+open ContinuousMultilinearMap Topology
 
 /-- Derivation rule for compositions of scalar restriction with continuous multilinear maps. -/
 lemma fderivWithin_restrictScalars_comp

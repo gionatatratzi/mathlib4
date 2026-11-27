@@ -6,9 +6,7 @@ Authors: Mario Carneiro
 module
 
 public import Mathlib.Data.Nat.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Defs.LinearOrder
 
 /-!
 # More `Char` instances
@@ -18,7 +16,7 @@ Provides an additional definition to truncate a `Char` to `UInt8` and a theorem 
 `Nat`.
 -/
 
-public section
+@[expose] public section
 
 /--
 Provides a `LinearOrder` instance on `Char`. `Char` is the type of Unicode scalar values.

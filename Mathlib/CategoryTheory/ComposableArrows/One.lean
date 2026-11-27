@@ -7,11 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.ComposableArrows.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Functors to `ComposableArrows C 1`
+
 -/
 
 @[expose] public section
@@ -27,7 +25,7 @@ variable (C : Type u) [Category.{v} C]
 /-- The functor `ComposableArrows C n ⥤ ComposableArrows C 1`
 which sends `S` to `mk₁ (S.map' i j)` when `i`, `j` and `n`
 are such that `i ≤ j` and `j ≤ n`. -/
-@[implicit_reducible, simps]
+@[simps]
 def functorArrows (i j n : ℕ) (hij : i ≤ j := by lia) (hj : j ≤ n := by lia) :
     ComposableArrows C n ⥤ ComposableArrows C 1 where
   obj S := mk₁ (S.map' i j)

@@ -5,17 +5,15 @@ Authors: Joël Riou
 -/
 module
 
-public import Mathlib.Logic.Small.Defs
 public import Mathlib.Order.SuccPred.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Logic.Small.Defs
 
 /-!
 # Order instances on Shrink
 
 If `α : Type v` is `u`-small, we transport various order related
 instances on `α` to `Shrink.{u} α`.
+
 -/
 
 @[expose] public section
@@ -43,7 +41,7 @@ end Bot
 section Preorder
 variable [Preorder α]
 
-noncomputable instance : Preorder (Shrink.{u} α) :=
+instance : Preorder (Shrink.{u} α) :=
   Preorder.lift (equivShrink α).symm
 
 variable (α) in
@@ -81,12 +79,12 @@ noncomputable instance [SuccOrder α] : SuccOrder (Shrink.{u} α) :=
   SuccOrder.ofOrderIso (orderIsoShrink.{u} α)
 
 @[to_dual]
-instance [WellFoundedLT α] : WellFoundedLT (Shrink.{u} α) :=
-  (orderIsoShrink.{u} α).symm.toRelIsoLT.toRelEmbedding.wellFounded'
+instance [WellFoundedLT α] : WellFoundedLT (Shrink.{u} α) where
+  wf := (orderIsoShrink.{u} α).symm.toRelIsoLT.toRelEmbedding.isWellFounded.wf
 
 end Preorder
 
-noncomputable instance [PartialOrder α] : PartialOrder (Shrink.{u} α) :=
+instance [PartialOrder α] : PartialOrder (Shrink.{u} α) :=
   (equivShrink _).symm.injective.partialOrder _ .rfl .rfl
 
 noncomputable instance [LinearOrder α] : LinearOrder (Shrink.{u} α) :=

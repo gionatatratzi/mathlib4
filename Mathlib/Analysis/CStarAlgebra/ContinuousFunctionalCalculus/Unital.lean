@@ -5,7 +5,9 @@ Authors: Jireh Loreaux
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Spectrum.Quasispectrum
 public import Mathlib.Algebra.Algebra.StrictPositivity
+public import Mathlib.Tactic.ContinuousFunctionalCalculus
 public import Mathlib.Topology.Algebra.Polynomial
 public import Mathlib.Topology.Algebra.Star.Real
 public import Mathlib.Topology.ContinuousMap.StarOrdered
@@ -114,7 +116,7 @@ b = cfc id b = cfc (NNReal.sqrt ∘ (· ^ 2)) b =
 + `cfc_comp : cfc (x ↦ g (f x)) a = cfc g (cfc f a)`
 + `cfc_polynomial`: the continuous functional calculus extends the polynomial functional calculus.
 
-## Implementation notes
+## Implementation details
 
 Instead of defining a class depending on a term `a : A`, we register it for an `outParam` predicate
 `p : A → Prop`, and then any element of `A` satisfying this predicate has the associated star
@@ -140,7 +142,6 @@ goals, but it can be modified to become more sophisticated as the need arises.
 
 @[expose] public section
 
-open scoped Ring
 open Topology ContinuousMap
 
 section Basic
@@ -150,7 +151,7 @@ property `p : A → Prop` if
 
 + for every such element `a : A` there is a star algebra homomorphism
   `cfcHom : C(spectrum R a, R) →⋆ₐ[R] A` sending the (restriction of) the identity map to `a`.
-+ `cfcHom` is continuous and injective and the spectrum of the image of function `f` is its range.
++ `cfcHom` is a closed embedding for which the spectrum of the image of function `f` is its range.
 + `cfcHom` preserves the property `p`.
 + `p 0` is true, which ensures among other things that `p ≠ fun _ ↦ False`.
 
@@ -170,7 +171,7 @@ class ContinuousFunctionalCalculus (R A : Type*) (p : outParam (A → Prop))
   [compactSpace_spectrum (a : A) : CompactSpace (spectrum R a)]
   spectrum_nonempty [Nontrivial A] (a : A) (ha : p a) : (spectrum R a).Nonempty
   exists_cfc_of_predicate : ∀ a, p a → ∃ φ : C(spectrum R a, R) →⋆ₐ[R] A,
-    Continuous φ ∧ Function.Injective φ ∧ φ ((ContinuousMap.id R).restrict <| spectrum R a) = a ∧
+    IsClosedEmbedding φ ∧ φ ((ContinuousMap.id R).restrict <| spectrum R a) = a ∧
       (∀ f, spectrum R (φ f) = Set.range f) ∧ ∀ f, p (φ f)
 
 -- this instance should not be activated everywhere but it is useful when developing generic API
@@ -237,32 +238,32 @@ user should instead prefer `cfc` over `cfcHom`.
 noncomputable def cfcHom : C(spectrum R a, R) →⋆ₐ[R] A :=
   (ContinuousFunctionalCalculus.exists_cfc_of_predicate a ha).choose
 
-@[fun_prop]
-lemma cfcHom_continuous : Continuous (cfcHom ha : C(spectrum R a, R) →⋆ₐ[R] A) :=
+lemma cfcHom_isClosedEmbedding :
+    IsClosedEmbedding <| (cfcHom ha : C(spectrum R a, R) →⋆ₐ[R] A) :=
   (ContinuousFunctionalCalculus.exists_cfc_of_predicate a ha).choose_spec.1
 
-lemma cfcHom_injective : Function.Injective (cfcHom ha : C(spectrum R a, R) →⋆ₐ[R] A) :=
-  (ContinuousFunctionalCalculus.exists_cfc_of_predicate a ha).choose_spec.2.1
+@[fun_prop]
+lemma cfcHom_continuous : Continuous (cfcHom ha : C(spectrum R a, R) →⋆ₐ[R] A) :=
+  cfcHom_isClosedEmbedding ha |>.continuous
 
-@[simp]
 lemma cfcHom_id :
     cfcHom ha ((ContinuousMap.id R).restrict <| spectrum R a) = a :=
-  (ContinuousFunctionalCalculus.exists_cfc_of_predicate a ha).choose_spec.2.2.1
+  (ContinuousFunctionalCalculus.exists_cfc_of_predicate a ha).choose_spec.2.1
 
 /-- The **spectral mapping theorem** for the continuous functional calculus. -/
 lemma cfcHom_map_spectrum (f : C(spectrum R a, R)) :
     spectrum R (cfcHom ha f) = Set.range f :=
-  (ContinuousFunctionalCalculus.exists_cfc_of_predicate a ha).choose_spec.2.2.2.1 f
+  (ContinuousFunctionalCalculus.exists_cfc_of_predicate a ha).choose_spec.2.2.1 f
 
 lemma cfcHom_predicate (f : C(spectrum R a, R)) :
     p (cfcHom ha f) :=
-  (ContinuousFunctionalCalculus.exists_cfc_of_predicate a ha).choose_spec.2.2.2.2 f
+  (ContinuousFunctionalCalculus.exists_cfc_of_predicate a ha).choose_spec.2.2.2 f
 
 open scoped ContinuousFunctionalCalculus in
 lemma cfcHom_eq_of_continuous_of_map_id [UniqueHom R A]
     (φ : C(spectrum R a, R) →⋆ₐ[R] A) (hφ₁ : Continuous φ)
     (hφ₂ : φ (.restrict (spectrum R a) <| .id R) = a) : cfcHom ha = φ :=
-  (cfcHom ha).ext_continuousMap a φ (cfcHom_continuous ha) hφ₁ <| by
+  (cfcHom ha).ext_continuousMap a φ (cfcHom_isClosedEmbedding ha).continuous hφ₁ <| by
     rw [cfcHom_id ha, hφ₂]
 
 theorem cfcHom_comp [UniqueHom R A] (f : C(spectrum R a, R))
@@ -271,9 +272,9 @@ theorem cfcHom_comp [UniqueHom R A] (f : C(spectrum R a, R))
     cfcHom ha (g.comp f') = cfcHom (cfcHom_predicate ha f) g := by
   let φ : C(spectrum R (cfcHom ha f), R) →⋆ₐ[R] A :=
     (cfcHom ha).comp <| ContinuousMap.compStarAlgHom' R R f'
-  suffices cfcHom (cfcHom_predicate ha f) = φ from congr($this.symm g)
+  suffices cfcHom (cfcHom_predicate ha f) = φ from DFunLike.congr_fun this.symm g
   refine cfcHom_eq_of_continuous_of_map_id (cfcHom_predicate ha f) φ ?_ ?_
-  · exact cfcHom_continuous ha |>.comp f'.continuous_precomp
+  · exact (cfcHom_isClosedEmbedding ha).continuous.comp f'.continuous_precomp
   · simp only [φ, StarAlgHom.comp_apply, ContinuousMap.compStarAlgHom'_apply]
     congr
     ext x
@@ -288,7 +289,8 @@ section cfcL
 noncomputable def cfcL {a : A} (ha : p a) : C(spectrum R a, R) →L[R] A :=
   { cfcHom ha with
     toFun := cfcHom ha
-    map_smul' := map_smul _ }
+    map_smul' := map_smul _
+    cont := (cfcHom_isClosedEmbedding ha).continuous }
 
 end cfcL
 
@@ -303,10 +305,9 @@ not continuous on the spectrum of `a`, then `cfc f a` returns the junk value `0`
 This is the primary declaration intended for widespread use of the continuous functional calculus,
 and all the API applies to this declaration. For more information, see the module documentation
 for `Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital`. -/
-@[no_expose]
-noncomputable def cfc (f : R → R) (a : A) : A :=
+noncomputable irreducible_def cfc (f : R → R) (a : A) : A :=
   if h : p a ∧ ContinuousOn f (spectrum R a)
-    then cfcHom h.1 ⟨_, h.2.domRestrict⟩
+    then cfcHom h.1 ⟨_, h.2.restrict⟩
     else 0
 
 variable (f g : R → R) (a : A) (ha : p a := by cfc_tac)
@@ -314,67 +315,65 @@ variable (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac)
 variable (hg : ContinuousOn g (spectrum R a) := by cfc_cont_tac)
 
 set_option backward.privateInPublic true in
-lemma cfc_apply : cfc f a = cfcHom (a := a) ha ⟨_, hf.domRestrict⟩ := by
-  rw [cfc, dite_eq_left ⟨ha, hf⟩]
+lemma cfc_apply : cfc f a = cfcHom (a := a) ha ⟨_, hf.restrict⟩ := by
+  rw [cfc_def, dif_pos ⟨ha, hf⟩]
 
 lemma cfc_apply_pi {ι : Type*} (f : ι → R → R) (a : A) (ha : p a := by cfc_tac)
     (hf : ∀ i, ContinuousOn (f i) (spectrum R a) := by cfc_cont_tac) :
-    (fun i => cfc (f i) a) = (fun i => cfcHom (a := a) ha ⟨_, (hf i).domRestrict⟩) := by
+    (fun i => cfc (f i) a) = (fun i => cfcHom (a := a) ha ⟨_, (hf i).restrict⟩) := by
   ext i
   simp only [cfc_apply (f i) a ha (hf i)]
 
 lemma cfc_apply_of_not_and {f : R → R} (a : A) (ha : ¬ (p a ∧ ContinuousOn f (spectrum R a))) :
     cfc f a = 0 := by
-  rw [cfc, dite_eq_right ha]
+  rw [cfc_def, dif_neg ha]
 
 lemma cfc_apply_of_not_predicate {f : R → R} (a : A) (ha : ¬ p a) :
     cfc f a = 0 := by
-  rw [cfc, dite_eq_right (not_and_of_not_left _ ha)]
-
-grind_pattern cfc_apply_of_not_predicate => cfc f a where
-  guard ¬ p a
+  rw [cfc_def, dif_neg (not_and_of_not_left _ ha)]
 
 lemma cfc_apply_of_not_continuousOn {f : R → R} (a : A) (hf : ¬ ContinuousOn f (spectrum R a)) :
     cfc f a = 0 := by
-  rw [cfc, dite_eq_right (not_and_of_not_right _ hf)]
-
-grind_pattern cfc_apply_of_not_continuousOn => cfc f a where
-  guard ¬ ContinuousOn f (spectrum R a)
+  rw [cfc_def, dif_neg (not_and_of_not_right _ hf)]
 
 lemma cfcHom_eq_cfc_extend {a : A} (g : R → R) (ha : p a) (f : C(spectrum R a, R)) :
     cfcHom ha f = cfc (Function.extend Subtype.val f g) a := by
-  have h : f = (spectrum R a).domRestrict (Function.extend Subtype.val f g) := by
+  have h : f = (spectrum R a).restrict (Function.extend Subtype.val f g) := by
     ext; simp
   have hg : ContinuousOn (Function.extend Subtype.val f g) (spectrum R a) :=
-    continuousOn_iff_continuous_domRestrict.mpr <| h ▸ map_continuous f
+    continuousOn_iff_continuous_restrict.mpr <| h ▸ map_continuous f
   rw [cfc_apply ..]
   congr!
 
 lemma cfc_eq_cfcL {a : A} {f : R → R} (ha : p a) (hf : ContinuousOn f (spectrum R a)) :
-    cfc f a = cfcL ha ⟨_, hf.domRestrict⟩ := by
-  rw [cfc, dite_eq_left ⟨ha, hf⟩, cfcL_apply]
+    cfc f a = cfcL ha ⟨_, hf.restrict⟩ := by
+  rw [cfc_def, dif_pos ⟨ha, hf⟩, cfcL_apply]
 
 set_option backward.privateInPublic true in
 /-- A version of `cfc_apply` in terms of `ContinuousMap.mkD` -/
 lemma cfc_apply_mkD :
-    cfc f a = cfcHom (a := a) ha (mkD ((spectrum R a).domRestrict f) 0) := by
+    cfc f a = cfcHom (a := a) ha (mkD ((spectrum R a).restrict f) 0) := by
   by_cases hf : ContinuousOn f (spectrum R a)
   · rw [cfc_apply f a, mkD_of_continuousOn hf]
-  · grind
+  · rw [cfc_apply_of_not_continuousOn a hf, mkD_of_not_continuousOn hf,
+      map_zero]
 
 set_option backward.privateInPublic true in
 /-- A version of `cfc_eq_cfcL` in terms of `ContinuousMapZero.mkD` -/
 lemma cfc_eq_cfcL_mkD :
-    cfc f a = cfcL (a := a) ha (mkD ((spectrum R a).domRestrict f) 0) :=
+    cfc f a = cfcL (a := a) ha (mkD ((spectrum R a).restrict f) 0) :=
   cfc_apply_mkD _ _
 
 lemma cfc_cases (P : A → Prop) (a : A) (f : R → R) (h₀ : P 0)
-    (haf : (hf : ContinuousOn f (spectrum R a)) → (ha : p a) → P (cfcHom ha ⟨_, hf.domRestrict⟩)) :
+    (haf : (hf : ContinuousOn f (spectrum R a)) → (ha : p a) → P (cfcHom ha ⟨_, hf.restrict⟩)) :
     P (cfc f a) := by
   by_cases h : p a ∧ ContinuousOn f (spectrum R a)
   · rw [cfc_apply f a h.1 h.2]
     exact haf h.2 h.1
-  · grind
+  · simp only [not_and_or] at h
+    obtain (h | h) := h
+    · rwa [cfc_apply_of_not_predicate _ h]
+    · rwa [cfc_apply_of_not_continuousOn _ h]
 
 lemma cfc_commute_cfc (f g : R → R) (a : A) : Commute (cfc f a) (cfc g a) := by
   refine cfc_cases (fun x ↦ Commute x (cfc g a)) a f (by simp) fun hf ha ↦ ?_
@@ -420,23 +419,20 @@ lemma cfc_congr {f g : R → R} {a : A} (hfg : (spectrum R a).EqOn f g) :
   by_cases h : p a ∧ ContinuousOn g (spectrum R a)
   · rw [cfc_apply (ha := h.1) (hf := h.2.congr hfg), cfc_apply (ha := h.1) (hf := h.2)]
     congr 2
-    exact Set.domRestrict_eq_iff.mpr hfg
-  · grind [continuousOn_congr hfg]
-
-/-- A version of `cfc_congr` suitable for `@[congr]`. The `a = b` argument is necessary to ensure
-that `norm_cast` visits both the function and the element. -/
-@[congr]
-lemma cfc_congr' {f g : R → R} {a b : A} (hab : a = b) (hfg : ∀ x ∈ spectrum R b, f x = g x) :
-    cfc f a = cfc g b := by
-  subst hab
-  exact cfc_congr hfg
+    exact Set.restrict_eq_iff.mpr hfg
+  · obtain (ha | hg) := not_and_or.mp h
+    · simp [cfc_apply_of_not_predicate a ha]
+    · rw [cfc_apply_of_not_continuousOn a hg, cfc_apply_of_not_continuousOn]
+      exact fun hf ↦ hg (hf.congr hfg.symm)
 
 lemma eqOn_of_cfc_eq_cfc {f g : R → R} {a : A} (h : cfc f a = cfc g a)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac)
     (hg : ContinuousOn g (spectrum R a) := by cfc_cont_tac) (ha : p a := by cfc_tac) :
     (spectrum R a).EqOn f g := by
   rw [cfc_apply f a, cfc_apply g a] at h
-  exact fun x hx ↦ congr($(cfcHom_injective ha h) ⟨x, hx⟩)
+  have := (cfcHom_isClosedEmbedding (show p a from ha) (R := R)).injective h
+  intro x hx
+  congrm($(this) ⟨x, hx⟩)
 
 set_option backward.privateInPublic true in
 variable {a f g} in
@@ -455,10 +451,11 @@ set_option backward.privateInPublic true in
 include ha in
 lemma cfc_const_one : cfc (fun _ : R ↦ 1) a = 1 := cfc_one R a
 
+@[simp]
 lemma cfc_zero : cfc (0 : R → R) a = 0 := by
   by_cases ha : p a
   · exact cfc_apply (0 : R → R) a ▸ map_zero (cfcHom ha)
-  · grind
+  · rw [cfc_apply_of_not_predicate a ha]
 
 @[simp]
 lemma cfc_const_zero : cfc (fun _ : R ↦ 0) a = 0 :=
@@ -472,7 +469,7 @@ lemma cfc_mul (f g : R → R) (a : A) (hf : ContinuousOn f (spectrum R a) := by 
   by_cases ha : p a
   · rw [cfc_apply f a, cfc_apply g a, ← map_mul, cfc_apply _ a]
     congr
-  · grind
+  · simp [cfc_apply_of_not_predicate a ha]
 
 lemma cfc_pow (f : R → R) (n : ℕ) (a : A)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac) (ha : p a := by cfc_tac) :
@@ -486,7 +483,7 @@ lemma cfc_add (f g : R → R) (hf : ContinuousOn f (spectrum R a) := by cfc_cont
   by_cases ha : p a
   · rw [cfc_apply f a, cfc_apply g a, ← map_add, cfc_apply _ a]
     congr
-  · grind
+  · simp [cfc_apply_of_not_predicate a ha]
 
 lemma cfc_const_add (r : R) (f : R → R) (a : A)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac) (ha : p a := by cfc_tac) :
@@ -509,13 +506,13 @@ lemma cfc_sum {ι : Type*} (f : ι → R → R) (a : A) (s : Finset ι)
   · have hsum : s.sum f = fun z => ∑ i ∈ s, f i z := by ext; simp
     have hf' : ContinuousOn (∑ i : s, f i) (spectrum R a) := by
       rw [sum_coe_sort s, hsum]
-      exact continuousOn_finsetSum s fun i hi => hf i hi
+      exact continuousOn_finset_sum s fun i hi => hf i hi
     rw [← sum_coe_sort s, ← sum_coe_sort s]
     rw [cfc_apply_pi _ a ha (fun ⟨i, hi⟩ => hf i hi), ← map_sum, cfc_apply _ a ha hf']
     congr 1
     ext
     simp
-  · grind [Finset.sum_eq_zero]
+  · simp [cfc_apply_of_not_predicate a ha]
 
 open Finset in
 lemma cfc_sum_univ {ι : Type*} [Fintype ι] (f : ι → R → R) (a : A)
@@ -532,7 +529,7 @@ lemma cfc_smul {S : Type*} [SMul S R] [ContinuousConstSMul S R]
     simp_rw [← Pi.smul_def, ← smul_one_smul R s _]
     rw [← map_smul]
     congr
-  · grind [smul_zero]
+  · simp [cfc_apply_of_not_predicate a ha]
 
 lemma cfc_const_mul (r : R) (f : R → R) (a : A)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac) :
@@ -544,7 +541,10 @@ lemma cfc_star (f : R → R) (a : A) : cfc (fun x ↦ star (f x)) a = star (cfc 
   · obtain ⟨ha, hf⟩ := h
     rw [cfc_apply f a, ← map_star, cfc_apply _ a]
     congr
-  · grind [continuousOn_fun_star_iff]
+  · obtain (ha | hf) := not_and_or.mp h
+    · simp [cfc_apply_of_not_predicate a ha]
+    · rw [cfc_apply_of_not_continuousOn a hf, cfc_apply_of_not_continuousOn, star_zero]
+      exact fun hf_star ↦ hf <| by simpa using hf_star.star
 
 lemma cfc_pow_id (a : A) (n : ℕ) (ha : p a := by cfc_tac) : cfc (· ^ n : R → R) a = a ^ n := by
   rw [cfc_pow .., cfc_id' ..]
@@ -575,7 +575,7 @@ section Polynomial
 open Polynomial
 
 lemma cfc_eval_X (ha : p a := by cfc_tac) : cfc (X : R[X]).eval a = a := by
-  simpa using! cfc_id R a
+  simpa using cfc_id R a
 
 lemma cfc_eval_C (r : R) (a : A) (ha : p a := by cfc_tac) :
     cfc (C r).eval a = algebraMap R A r := by
@@ -607,7 +607,7 @@ lemma cfc_comp (g f : R → R) (a : A) (ha : p a := by cfc_tac)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac) :
     cfc (g ∘ f) a = cfc g (cfc f a) := by
   have := hg.comp hf <| (spectrum R a).mapsTo_image f
-  have sp_eq : spectrum R (cfcHom (show p a from ha) (ContinuousMap.mk _ hf.domRestrict)) =
+  have sp_eq : spectrum R (cfcHom (show p a from ha) (ContinuousMap.mk _ hf.restrict)) =
       f '' (spectrum R a) := by
     rw [cfcHom_map_spectrum (by exact ha) _]
     ext
@@ -615,7 +615,7 @@ lemma cfc_comp (g f : R → R) (a : A) (ha : p a := by cfc_tac)
   rw [cfc_apply .., cfc_apply f a,
     cfc_apply _ _ (cfcHom_predicate (show p a from ha) _) (by convert hg), ← cfcHom_comp _ _]
   swap
-  · exact ContinuousMap.mk _ <| hf.domRestrict.codRestrict fun x ↦ by rw [sp_eq]; use x.val; simp
+  · exact ContinuousMap.mk _ <| hf.restrict.codRestrict fun x ↦ by rw [sp_eq]; use x.1; simp
   · congr
   · exact fun _ ↦ rfl
 
@@ -655,7 +655,7 @@ end Comp
 
 lemma CFC.eq_algebraMap_of_spectrum_subset_singleton (r : R) (h_spec : spectrum R a ⊆ {r})
     (ha : p a := by cfc_tac) : a = algebraMap R A r := by
-  simpa [cfc_id' R a, cfc_const r a] using
+  simpa [cfc_id R a, cfc_const r a] using
     cfc_congr (f := id) (g := fun _ : R ↦ r) (a := a) fun x hx ↦ by simpa using h_spec hx
 
 lemma CFC.eq_zero_of_spectrum_subset_zero (h_spec : spectrum R a ⊆ {0}) (ha : p a := by cfc_tac) :
@@ -715,9 +715,9 @@ instance IsStarNormal.cfc_map (f : R → R) (a : A) : IsStarNormal (cfc f a) whe
     rw [Commute, SemiconjBy]
     by_cases h : ContinuousOn f (spectrum R a)
     · rw [← cfc_star, ← cfc_mul .., ← cfc_mul ..]
-      congr! 1 with x hx
-      exact mul_comm ..
-    · grind
+      congr! 2
+      exact mul_comm _ _
+    · simp [cfc_apply_of_not_continuousOn a h]
 
 -- The following two lemmas are just `cfc_predicate`, but specific enough for the `@[simp]` tag.
 @[simp]
@@ -729,6 +729,16 @@ protected lemma IsSelfAdjoint.cfc [ContinuousFunctionalCalculus R A IsSelfAdjoin
 lemma cfc_nonneg_of_predicate [LE A]
     [ContinuousFunctionalCalculus R A (0 ≤ ·)] {f : R → R} {a : A} : 0 ≤ cfc f a :=
   cfc_predicate _ _
+
+variable (R) in
+/-- In an `R`-algebra with a continuous functional calculus, every element satisfying the predicate
+has nonempty `R`-spectrum. -/
+lemma CFC.spectrum_nonempty [Nontrivial A] (a : A) (ha : p a := by cfc_tac) :
+    (spectrum R a).Nonempty := by
+  by_contra! h
+  apply one_ne_zero (α := A)
+  rw [← cfc_one R a, ← cfc_zero R a]
+  exact cfc_congr fun x hx ↦ by simp_all
 
 end CFC
 
@@ -746,15 +756,6 @@ lemma isUnit_cfc_iff (f : R → R) (a : A) (hf : ContinuousOn f (spectrum R a) :
   simp
 
 alias ⟨_, isUnit_cfc⟩ := isUnit_cfc_iff
-
-include R in
-variable (R) in
-lemma CFC.pow_eq_zero_iff (a : A) (n : ℕ) (hn : n ≠ 0) (hp : p a := by cfc_tac) :
-    a ^ n = 0 ↔ a = 0 := by
-  refine ⟨fun h ↦ ?_, by rintro rfl; simp [hn]⟩
-  refine CFC.eq_zero_of_spectrum_subset_zero (R := R) a fun r hr ↦ ?_
-  rw [← cfc_id' R a, ← cfc_pow .., ← cfc_zero (R := R) a, cfc_eq_cfc_iff_eqOn] at h
-  simpa [hn] using h hr
 
 variable [ContinuousInv₀ R] (f : R → R) (a : A)
 
@@ -774,7 +775,7 @@ noncomputable def cfcUnits (hf' : ∀ x ∈ spectrum R a, f x ≠ 0)
 lemma cfcUnits_pow (hf' : ∀ x ∈ spectrum R a, f x ≠ 0) (n : ℕ)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac) (ha : p a := by cfc_tac) :
     (cfcUnits f a hf') ^ n =
-      cfcUnits _ _ (forall₂_imp (fun _ _ ↦ pow_ne_zero n) hf') (hf := hf.fun_pow n) := by
+      cfcUnits _ _ (forall₂_imp (fun _ _ ↦ pow_ne_zero n) hf') (hf := hf.pow n) := by
   ext
   cases n with
   | zero => simp [cfc_const_one R a]
@@ -782,27 +783,21 @@ lemma cfcUnits_pow (hf' : ∀ x ∈ spectrum R a, f x ≠ 0) (n : ℕ)
 
 lemma cfc_inv (hf' : ∀ x ∈ spectrum R a, f x ≠ 0)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac) (ha : p a := by cfc_tac) :
-    cfc (fun x ↦ (f x)⁻¹) a = (cfc f a)⁻¹ʳ := by
+    cfc (fun x ↦ (f x)⁻¹) a = Ring.inverse (cfc f a) := by
   rw [← val_inv_cfcUnits f a hf', ← val_cfcUnits f a hf', Ring.inverse_unit]
 
 lemma cfc_inv_id (a : Aˣ) (ha : p a := by cfc_tac) :
     cfc (fun x ↦ x⁻¹ : R → R) (a : A) = a⁻¹ := by
   rw [← Ring.inverse_unit]
-  convert! cfc_inv (id : R → R) (a : A) ?_
+  convert cfc_inv (id : R → R) (a : A) ?_
   · exact (cfc_id R (a : A)).symm
   · rintro x hx rfl
     exact spectrum.zero_notMem R a.isUnit hx
 
-lemma cfc_ringInverse_id (ha_unit : IsUnit a) (ha : p a := by cfc_tac) :
-    cfc (fun x ↦ x⁻¹ : R → R) a = a⁻¹ʳ := by
-  rw [Ring.inverse_of_isUnit ha_unit]
-  change cfc (fun x ↦ x⁻¹ : R → R) (ha_unit.unit : A) = ha_unit.unit⁻¹
-  exact cfc_inv_id _ ha
-
 lemma cfc_map_div (f g : R → R) (a : A) (hg' : ∀ x ∈ spectrum R a, g x ≠ 0)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac)
     (hg : ContinuousOn g (spectrum R a) := by cfc_cont_tac) (ha : p a := by cfc_tac) :
-    cfc (fun x ↦ f x / g x) a = cfc f a * (cfc g a)⁻¹ʳ := by
+    cfc (fun x ↦ f x / g x) a = cfc f a * Ring.inverse (cfc g a) := by
   simp only [div_eq_mul_inv]
   rw [cfc_mul .., cfc_inv g a hg']
 
@@ -831,7 +826,7 @@ lemma cfcUnits_zpow (hf' : ∀ x ∈ spectrum R a, f x ≠ 0) (n : ℤ)
       cfcUnits (f ^ n) a (forall₂_imp (fun _ _ ↦ zpow_ne_zero n) hf')
         (hf.zpow₀ n (forall₂_imp (fun _ _ ↦ Or.inl) hf')) := by
   cases n with
-  | ofNat _ => simpa using! cfcUnits_pow f a hf' _
+  | ofNat _ => simpa using cfcUnits_pow f a hf' _
   | negSucc n =>
     simp only [zpow_negSucc, ← inv_pow]
     ext
@@ -876,16 +871,17 @@ lemma cfc_sub : cfc (fun x ↦ f x - g x) a = cfc f a - cfc g a := by
   by_cases ha : p a
   · rw [cfc_apply f a, cfc_apply g a, ← map_sub, cfc_apply ..]
     congr
-  · grind
+  · simp [cfc_apply_of_not_predicate a ha]
 
 lemma cfc_neg : cfc (fun x ↦ -(f x)) a = -(cfc f a) := by
   by_cases h : p a ∧ ContinuousOn f (spectrum R a)
   · obtain ⟨ha, hf⟩ := h
     rw [cfc_apply f a, ← map_neg, cfc_apply ..]
     congr
-  · grind [continuousOn_fun_neg_iff]
-
-lemma cfc_neg' : cfc (-f) = (-cfc f : A → A) := by ext1 a; exact cfc_neg f a
+  · obtain (ha | hf) := not_and_or.mp h
+    · simp [cfc_apply_of_not_predicate a ha]
+    · rw [cfc_apply_of_not_continuousOn a hf, cfc_apply_of_not_continuousOn, neg_zero]
+      exact fun hf_neg ↦ hf <| by simpa using hf_neg.neg
 
 lemma cfc_neg_id (ha : p a := by cfc_tac) : cfc (- · : R → R) a = -a := by
   rw [cfc_neg _ a, cfc_id' R a]
@@ -930,8 +926,8 @@ lemma cfc_mono {f g : R → R} {a : A} (h : ∀ x ∈ spectrum R a, f x ≤ g x)
     cfc f a ≤ cfc g a := by
   by_cases ha : p a
   · rw [cfc_apply f a, cfc_apply g a]
-    exact cfcHom_mono ha fun x ↦ h x.val x.property
-  · grind
+    exact cfcHom_mono ha fun x ↦ h x.1 x.2
+  · simp only [cfc_apply_of_not_predicate _ ha, le_rfl]
 
 lemma cfc_nonneg_iff [NonnegSpectrumClass R A] (f : R → R) (a : A)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac)
@@ -942,7 +938,7 @@ lemma cfc_nonneg_iff [NonnegSpectrumClass R A] (f : R → R) (a : A)
 lemma StarOrderedRing.nonneg_iff_spectrum_nonneg [NonnegSpectrumClass R A] (a : A)
     (ha : p a := by cfc_tac) : 0 ≤ a ↔ ∀ x ∈ spectrum R a, 0 ≤ x := by
   have := cfc_nonneg_iff (id : R → R) a (by fun_prop) ha
-  simpa [cfc_id' _ a ha] using this
+  simpa [cfc_id _ a ha] using this
 
 lemma cfc_isStrictlyPositive_iff [NonnegSpectrumClass R A] (f : R → R) (a : A)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac)
@@ -953,19 +949,19 @@ lemma cfc_isStrictlyPositive_iff [NonnegSpectrumClass R A] (f : R → R) (a : A)
 lemma StarOrderedRing.isStrictlyPositive_iff_spectrum_pos [NonnegSpectrumClass R A] (a : A)
     (ha : p a := by cfc_tac) : IsStrictlyPositive a ↔ ∀ x ∈ spectrum R a, 0 < x := by
   have := cfc_isStrictlyPositive_iff (id : R → R) a (by fun_prop) ha
-  simpa [cfc_id' _ a ha] using this
+  simpa [cfc_id _ a ha] using this
 
 lemma cfc_nonneg {f : R → R} {a : A} (h : ∀ x ∈ spectrum R a, 0 ≤ f x) :
     0 ≤ cfc f a := by
   by_cases hf : ContinuousOn f (spectrum R a)
   · simpa using cfc_mono h
-  · grind
+  · simp only [cfc_apply_of_not_continuousOn _ hf, le_rfl]
 
 lemma cfc_nonpos (f : R → R) (a : A) (h : ∀ x ∈ spectrum R a, f x ≤ 0) :
     cfc f a ≤ 0 := by
   by_cases hf : ContinuousOn f (spectrum R a)
   · simpa using cfc_mono h
-  · grind
+  · simp only [cfc_apply_of_not_continuousOn _ hf, le_rfl]
 
 lemma cfc_le_algebraMap (f : R → R) (r : R) (a : A) (h : ∀ x ∈ spectrum R a, f x ≤ r)
     (hf : ContinuousOn f (spectrum R a) := by cfc_cont_tac) (ha : p a := by cfc_tac) :
@@ -1105,7 +1101,7 @@ example, if it is necessary to use uniqueness of this continuous functional calc
 @[simps!]
 noncomputable def cfcHomSuperset {a : A} (ha : p a) {s : Set R} (hs : spectrum R a ⊆ s) :
     C(s, R) →⋆ₐ[R] A :=
-  cfcHom ha |>.comp <| ContinuousMap.compStarAlgHom' R R ⟨_, continuous_id.subtype_map hs⟩
+  cfcHom ha |>.comp <| ContinuousMap.compStarAlgHom' R R <| ⟨_, continuous_id.subtype_map hs⟩
 
 lemma cfcHomSuperset_continuous {a : A} (ha : p a) {s : Set R} (hs : spectrum R a ⊆ s) :
     Continuous (cfcHomSuperset ha hs) :=
@@ -1116,25 +1112,3 @@ lemma cfcHomSuperset_id {a : A} (ha : p a) {s : Set R} (hs : spectrum R a ⊆ s)
   cfcHom_id ha
 
 end Superset
-
-section IsClosedEmbedding
-
-/-- A class for the continuous functional calculus which requires the homomorphisms
-`C(spectrum R a, R) → A` to be closed embeddings, as opposed to only continuous and injective.
-
-The primary advantage of this is that one can conclude the range of this map is the closed
-star subalgebra generated by `a`. However, unless the topology on `A` is induced by a C⋆-norm,
-this is unlikely to occur. -/
-class ClosedEmbeddingContinuousFunctionalCalculus (R A : Type*) (p : outParam (A → Prop))
-    [CommSemiring R] [StarRing R] [MetricSpace R] [IsTopologicalSemiring R] [ContinuousStar R]
-    [Ring A] [StarRing A] [TopologicalSpace A] [Algebra R A] extends
-    ContinuousFunctionalCalculus R A p where
-  isClosedEmbedding (a : A) (ha : p a) : Topology.IsClosedEmbedding (cfcHom (R := R) ha)
-
-lemma cfcHom_isClosedEmbedding {R A : Type*} {p : A → Prop} [CommSemiring R] [StarRing R]
-    [MetricSpace R] [IsTopologicalSemiring R] [ContinuousStar R] [TopologicalSpace A] [Ring A]
-    [StarRing A] [Algebra R A] [instCFC : ClosedEmbeddingContinuousFunctionalCalculus R A p]
-    {a : A} (ha : p a) : IsClosedEmbedding (cfcHom ha : C(spectrum R a, R) →⋆ₐ[R] A) :=
-  ClosedEmbeddingContinuousFunctionalCalculus.isClosedEmbedding a ha
-
-end IsClosedEmbedding

@@ -6,15 +6,16 @@ Authors: Keeley Hoek, Patrick Massot, Kim Morrison
 module
 
 public meta import Mathlib.Lean.Expr.Basic
-public meta import Mathlib.Tactic.ToDual
+public import Aesop
 public import Mathlib.Order.Hom.Basic
+public meta import Mathlib.Tactic.ToDual
 
 /-!
 # The `apply_fun` tactic.
 
 Apply a function to an equality or inequality in either a local hypothesis or the goal.
 
-## TODO
+## Future work
 
 Using the `mono` tactic, we can attempt to automatically discharge `Monotone f` goals.
 -/
@@ -144,7 +145,7 @@ def applyFunTarget (f : Term) (using? : Option Term) (g : MVarId) : TacticM (Lis
     return ng.mvarId! :: gs
   let gty ← whnfR (← instantiateMVars (← g.getType))
   match gty.getAppFnArgs with
-  | (``Not, #[p]) => match p.cleanupAnnotations.getAppFnArgs with
+  | (``Not, #[p]) => match p.getAppFnArgs with
     | (``Eq, #[_, _, _]) => handle ``ne_of_apply_ne
     | _ => applyFunTargetFailure f
   | (``LE.le, _)

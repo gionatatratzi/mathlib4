@@ -7,9 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Projective Special Linear Group
 
@@ -20,13 +17,13 @@ In the `MatrixGroups` locale:
 * `PSL(n, R)` is a shorthand for `Matrix.ProjectiveSpecialLinearGroup (Fin n) R`
 -/
 
-public section
+@[expose] public section
 
 namespace Matrix
 
 universe u v
 
-open Matrix
+open Matrix LinearMap
 
 open scoped MatrixGroups
 

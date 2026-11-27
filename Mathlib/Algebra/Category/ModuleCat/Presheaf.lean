@@ -18,7 +18,7 @@ of a functorial linear map `M.map f` from `M.obj X` to the restriction
 of scalars of `M.obj Y` via `R.map f`.
 
 
-## TODO
+## Future work
 
 * Compare this to the definition as a presheaf of pairs `(R, M)` with specified first part.
 * Compare this to the definition as a module object of the presheaf of rings
@@ -59,14 +59,8 @@ namespace PresheafOfModules
 attribute [simp] map_id map_comp
 attribute [reassoc] map_comp
 
-#adaptation_note /-- https://github.com/leanprover/lean4/pull/12564
-This is required for `Algebra.Category.ModuleCat.Differentials.Presheaf` -/
-instance {R : Cᵒᵖ ⥤ CommRingCat.{u}} (X : Cᵒᵖ) (M : PresheafOfModules.{v} (R ⋙ forget₂ _ _)) :
-    Module (R.obj X) (M.obj X) := (M.obj X).isModule
-
 variable (M M₁ M₂ : PresheafOfModules.{v} R)
 
-set_option backward.isDefEq.respectTransparency false in
 protected lemma map_smul {X Y : Cᵒᵖ} (f : X ⟶ Y) (r : R.obj X) (m : M.obj X) :
     M.map f (r • m) = R.map f r • M.map f m := by simp
 
@@ -76,18 +70,6 @@ lemma congr_map_apply {X Y : Cᵒᵖ} {f g : X ⟶ Y} (h : f = g) (m : M.obj X) 
 lemma map_comp_apply {U V W : Cᵒᵖ} (i : U ⟶ V) (j : V ⟶ W) (x) :
     M.map (i ≫ j) x = M.map j (M.map i x) := by
   rw [M.map_comp]; rfl
-
-/-- The restriction map `M.map f` of a presheaf of modules `M`, bundled as a semilinear map
-along the ring map `R.map f`. -/
-noncomputable def restrictₛₗ {X Y : Cᵒᵖ} (f : X ⟶ Y) :
-    M.obj X →ₛₗ[(R.map f).hom] M.obj Y where
-  toFun m := M.map f m
-  map_add' := map_add (M.map f).hom
-  map_smul' r m := M.map_smul f r m
-
-@[simp]
-lemma restrictₛₗ_apply {X Y : Cᵒᵖ} (f : X ⟶ Y) (m : M.obj X) :
-    M.restrictₛₗ f m = M.map f m := rfl
 
 /-- A morphism of presheaves of modules consists of a family of linear maps which
 satisfy the naturality condition. -/
@@ -123,7 +105,7 @@ lemma comp_app {M₁ M₂ M₃ : PresheafOfModules R} (f : M₁ ⟶ M₂) (g : M
 
 lemma naturality_apply (f : M₁ ⟶ M₂) {X Y : Cᵒᵖ} (g : X ⟶ Y) (x : M₁.obj X) :
     Hom.app f Y (M₁.map g x) = M₂.map g (Hom.app f X x) :=
-  congr($(Hom.naturality f g) x)
+  CategoryTheory.congr_fun (Hom.naturality f g) x
 
 /-- Constructor for isomorphisms in the category of presheaves of modules. -/
 @[simps!]
@@ -135,10 +117,9 @@ def isoMk (app : ∀ (X : Cᵒᵖ), M₁.obj X ≅ M₂.obj X)
   inv :=
     { app := fun X ↦ (app X).inv
       naturality := fun {X Y} f ↦ by
-        rw [← cancel_epi (app X).hom, ← reassoc_of% (naturality f), Iso.hom_inv_id_map,
+        rw [← cancel_epi (app X).hom, ← reassoc_of% (naturality f), Iso.map_hom_inv_id,
           Category.comp_id, Iso.hom_inv_id_assoc] }
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The underlying presheaf of abelian groups of a presheaf of modules. -/
 noncomputable def presheaf : Cᵒᵖ ⥤ Ab where
   obj X := (forget₂ _ _).obj (M.obj X)
@@ -151,13 +132,6 @@ lemma presheaf_obj_coe (X : Cᵒᵖ) :
 @[simp]
 lemma presheaf_map_apply_coe {X Y : Cᵒᵖ} (f : X ⟶ Y) (x : M.obj X) :
     DFunLike.coe (α := M.obj X) (β := fun _ ↦ M.obj Y) (M.presheaf.map f).hom x = M.map f x := rfl
-
-@[reassoc]
-lemma smul_map {U V : Cᵒᵖ} (f : U ⟶ V) (r : R.obj U) :
-    (ModuleCat.smul _ r).asHom ≫ M.presheaf.map f =
-      M.presheaf.map f ≫ (ModuleCat.smul _ (R.map f r)).asHom := by
-  ext x
-  exact (M.map f).hom.map_smul r x
 
 instance (M : PresheafOfModules R) (X : Cᵒᵖ) :
     Module (R.obj X) (M.presheaf.obj X) :=
@@ -183,7 +157,7 @@ lemma toPresheaf_map_app_apply (f : M₁ ⟶ M₂) (X : Cᵒᵖ) (x : M₁.obj X
 instance : (toPresheaf R).Faithful where
   map_injective {_ _ f g} h := by
     ext X x
-    congrm $(((evaluation _ _).obj X ⋙ forget Ab).congr_map h) x
+    exact congr_fun (((evaluation _ _).obj X ⋙ forget Ab).congr_map h) x
 
 section
 
@@ -191,18 +165,17 @@ variable (M : Cᵒᵖ ⥤ Ab.{v}) [∀ X, Module (R.obj X) (M.obj X)]
   (map_smul : ∀ ⦃X Y : Cᵒᵖ⦄ (f : X ⟶ Y) (r : R.obj X) (m : M.obj X),
     M.map f (r • m) = R.map f r • M.map f m)
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The object in `PresheafOfModules R` that is obtained from `M : Cᵒᵖ ⥤ Ab.{v}` such
 that for all `X : Cᵒᵖ`, `M.obj X` is a `R.obj X` module, in such a way that the
 restriction maps are semilinear. (This constructor should be used only in cases
 when the preferred constructor `PresheafOfModules.mk` is not as convenient as this one.) -/
 @[simps]
 noncomputable def ofPresheaf : PresheafOfModules.{v} R where
-  obj X := ↧(M.obj X)
+  obj X := ModuleCat.of _ (M.obj X)
   -- TODO: after https://github.com/leanprover-community/mathlib4/pull/19511 we need to hint `(Y := ...)`.
   -- This suggests `restrictScalars` needs to be redesigned.
   map {X Y} f := ModuleCat.ofHom
-      (Y := (ModuleCat.restrictScalars (R.map f).hom).obj ↧(M.obj Y))
+      (Y := (ModuleCat.restrictScalars (R.map f).hom).obj (ModuleCat.of _ (M.obj Y)))
     { toFun := fun x ↦ M.map f x
       map_add' := by simp
       map_smul' := fun r m ↦ map_smul f r m }
@@ -212,7 +185,6 @@ lemma ofPresheaf_presheaf : (ofPresheaf M map_smul).presheaf = M := rfl
 
 end
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The morphism of presheaves of modules `M₁ ⟶ M₂` given by a morphism
 of abelian presheaves `M₁.presheaf ⟶ M₂.presheaf`
 which satisfy a suitable linearity condition. -/
@@ -222,11 +194,11 @@ noncomputable def homMk (φ : M₁.presheaf ⟶ M₂.presheaf)
     M₁ ⟶ M₂ where
   app X := ModuleCat.ofHom
     { toFun := φ.app X
-      map_add' := by simp +instances
+      map_add' := by simp
       map_smul' := hφ X }
   naturality := fun f ↦ by
     ext x
-    congrm $(φ.naturality f) x
+    exact CategoryTheory.congr_fun (φ.naturality f) x
 
 instance : Zero (M₁ ⟶ M₂) where
   zero := { app := fun _ ↦ 0 }
@@ -290,7 +262,6 @@ def evaluation (X : Cᵒᵖ) : PresheafOfModules.{v} R ⥤ ModuleCat (R.obj X) w
 
 instance (X : Cᵒᵖ) : (evaluation.{v} R X).Additive where
 
-set_option backward.defeqAttrib.useBackward true in
 /-- The restriction natural transformation on presheaves of modules, considered as linear maps
 to restriction of scalars. -/
 @[simps]
@@ -298,14 +269,13 @@ noncomputable def restriction {X Y : Cᵒᵖ} (f : X ⟶ Y) :
     evaluation R X ⟶ evaluation R Y ⋙ ModuleCat.restrictScalars (R.map f).hom where
   app M := M.map f
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The obvious free presheaf of modules of rank `1`. -/
 noncomputable def unit : PresheafOfModules R where
-  obj X := ↧(R.obj X)
+  obj X := ModuleCat.of _ (R.obj X)
   -- TODO: after https://github.com/leanprover-community/mathlib4/pull/19511 we need to hint `(Y := ...)`.
   -- This suggests `restrictScalars` needs to be redesigned.
   map {X Y} f := ModuleCat.ofHom
-      (Y := (ModuleCat.restrictScalars (R.map f).hom).obj ↧(R.obj Y))
+      (Y := (ModuleCat.restrictScalars (R.map f).hom).obj (ModuleCat.of (R.obj Y) (R.obj Y)))
     { toFun := fun x ↦ R.map f x
       map_add' := by simp
       map_smul' := by cat_disch }
@@ -320,11 +290,11 @@ def sections (M : PresheafOfModules.{v} R) : Type _ := (M.presheaf ⋙ forget _)
 
 /-- Given a presheaf of modules `M`, `s : M.sections` and `X : Cᵒᵖ`, this is the induced
 element in `M.obj X`. -/
-abbrev sections.eval {M : PresheafOfModules.{v} R} (s : M.sections) (X : Cᵒᵖ) : M.obj X := s.val X
+abbrev sections.eval {M : PresheafOfModules.{v} R} (s : M.sections) (X : Cᵒᵖ) : M.obj X := s.1 X
 
 @[simp]
 lemma sections_property {M : PresheafOfModules.{v} R} (s : M.sections)
-    {X Y : Cᵒᵖ} (f : X ⟶ Y) : M.map f (s.val X) = s.val Y := s.property f
+    {X Y : Cᵒᵖ} (f : X ⟶ Y) : M.map f (s.1 X) = s.1 Y := s.2 f
 
 /-- Constructor for sections of a presheaf of modules. -/
 @[simps]
@@ -338,11 +308,10 @@ lemma sections_ext {M : PresheafOfModules.{v} R} (s t : M.sections)
     (h : ∀ (X : Cᵒᵖ), s.val X = t.val X) : s = t :=
   Subtype.ext (by ext; apply h)
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The map `M.sections → N.sections` induced by a morphisms `M ⟶ N` of presheaves of modules. -/
 @[simps!]
 def sectionsMap {M N : PresheafOfModules.{v} R} (f : M ⟶ N) (s : M.sections) : N.sections :=
-  N.sectionsMk (fun X ↦ f.app X (s.val _))
+  N.sectionsMk (fun X ↦ f.app X (s.1 _))
     (fun X Y g ↦ by rw [← naturality_apply, sections_property])
 
 @[simp]
@@ -353,8 +322,6 @@ lemma sectionsMap_comp {M N P : PresheafOfModules.{v} R} (f : M ⟶ N) (g : N �
 lemma sectionsMap_id {M : PresheafOfModules.{v} R} (s : M.sections) :
     sectionsMap (𝟙 M) s = s := rfl
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- The bijection `(unit R ⟶ M) ≃ M.sections` for `M : PresheafOfModules R`. -/
 @[simps! apply_coe]
 noncomputable def unitHomEquiv (M : PresheafOfModules R) :
@@ -384,6 +351,7 @@ variable (X : Cᵒᵖ) (hX : Limits.IsInitial X)
 ## `PresheafOfModules R ⥤ Cᵒᵖ ⥤ ModuleCat (R.obj X)` when `X` is initial
 
 When `X` is initial, we have `Module (R.obj X) (M.obj c)` for any `c : Cᵒᵖ`.
+
 -/
 
 section
@@ -399,7 +367,6 @@ noncomputable abbrev forgetToPresheafModuleCatObjObj (Y : Cᵒᵖ) : ModuleCat (
 lemma forgetToPresheafModuleCatObjObj_coe (Y : Cᵒᵖ) :
     (forgetToPresheafModuleCatObjObj X hX M Y : Type _) = M.obj Y := rfl
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Auxiliary definition for `forgetToPresheafModuleCatObj`. -/
 noncomputable def forgetToPresheafModuleCatObjMap {Y Z : Cᵒᵖ} (f : Y ⟶ Z) :
     forgetToPresheafModuleCatObjObj X hX M Y ⟶
@@ -418,7 +385,6 @@ noncomputable def forgetToPresheafModuleCatObjMap {Y Z : Cᵒᵖ} (f : Y ⟶ Z) 
 lemma forgetToPresheafModuleCatObjMap_apply {Y Z : Cᵒᵖ} (f : Y ⟶ Z) (m : M.obj Y) :
     (forgetToPresheafModuleCatObjMap X hX M f).hom m = M.map f m := rfl
 
-set_option backward.isDefEq.respectTransparency.types false in
 /--
 Implementation of the functor `PresheafOfModules R ⥤ Cᵒᵖ ⥤ ModuleCat (R.obj X)`
 when `X` is initial.
@@ -436,7 +402,6 @@ noncomputable def forgetToPresheafModuleCatObj
 
 end
 
-set_option backward.isDefEq.respectTransparency false in
 /--
 Implementation of the functor `PresheafOfModules R ⥤ Cᵒᵖ ⥤ ModuleCat (R.obj X)`
 when `X` is initial.

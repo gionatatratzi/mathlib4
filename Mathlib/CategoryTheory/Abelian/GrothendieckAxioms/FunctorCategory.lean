@@ -5,22 +5,16 @@ Authors: Dagur Asgeirsson
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
-public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
-
-import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 /-!
+
 # AB axioms in functor categories
 
 This file proves that, when the relevant limits and colimits exist, exactness of limits and
 colimits carries over from `A` to the functor category `C ⥤ A`.
 -/
 
-public section
+@[expose] public section
 
 namespace CategoryTheory
 

@@ -6,14 +6,14 @@ Authors: Joël Riou
 module
 
 public import Mathlib.CategoryTheory.ComposableArrows.Basic
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Preorder
+public import Mathlib.CategoryTheory.Limits.Shapes.Preorder.WellOrderContinuous
 public import Mathlib.CategoryTheory.Limits.Shapes.Preorder.Fin
-public import Mathlib.Order.Interval.Set.Final
+public import Mathlib.CategoryTheory.Limits.Final
+public import Mathlib.CategoryTheory.Filtered.Final
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Preorder
+public import Mathlib.Data.Fin.SuccPredOrder
 public import Mathlib.Order.LatticeIntervals
-public import Mathlib.Order.SuccPred.Fin
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Interval.Set.Final
 
 /-!
 # A structure to describe transfinite compositions
@@ -26,6 +26,7 @@ more properties or data for the morphisms `F.obj j ⟶ F.obj (Order.succ j)`
 which appear in the transfinite composition.
 See `MorphismProperty.TransfiniteCompositionOfShape` in the
 file `MorphismProperty.TransfiniteComposition`.
+
 -/
 
 @[expose] public section
@@ -56,9 +57,6 @@ structure TransfiniteCompositionOfShape [SuccOrder J] [WellFoundedLT J] where
   isColimit : IsColimit (Cocone.mk Y incl)
   fac : isoBot.inv ≫ incl.app ⊥ = f := by cat_disch
 
-
-initialize_simps_projections TransfiniteCompositionOfShape (-isColimit)
-
 namespace TransfiniteCompositionOfShape
 
 attribute [reassoc (attr := simp)] fac
@@ -75,7 +73,7 @@ def ofArrowIso {X' Y' : C} {f' : X' ⟶ Y'} (e : Arrow.mk f ≅ Arrow.mk f') :
   isoBot := c.isoBot ≪≫ Arrow.leftFunc.mapIso e
   incl := c.incl ≫ (Functor.const J).map e.hom.right
   isColimit := IsColimit.ofIsoColimit c.isColimit
-    (Cocone.ext (Arrow.rightFunc.mapIso e))
+    (Cocones.ext (Arrow.rightFunc.mapIso e))
 
 /-- If `G : ComposableArrows C n`, then `G.hom : G.left ⟶ G.right` is a
 transfinite composition of shape `Fin (n + 1)`. -/
@@ -110,7 +108,7 @@ noncomputable def map (F : C ⥤ D) [PreservesWellOrderContinuousOfShape J F]
   incl := Functor.whiskerRight c.incl F ≫ (Functor.constComp _ _ _).hom
   isColimit :=
     IsColimit.ofIsoColimit (isColimitOfPreserves F c.isColimit)
-      (Cocone.ext (Iso.refl _))
+      (Cocones.ext (Iso.refl _))
   fac := by simp [← Functor.map_comp]
 
 /-- A transfinite composition of shape `J` induces a transfinite composition
@@ -121,7 +119,7 @@ noncomputable def iic (j : J) :
   F := (Set.initialSegIic j).monotone.functor ⋙ c.F
   isoBot := Iso.refl _
   incl :=
-    { app i := c.F.map (homOfLE i.property)
+    { app i := c.F.map (homOfLE i.2)
       naturality i i' φ := by
         dsimp
         rw [← Functor.map_comp, Category.comp_id]
@@ -133,12 +131,12 @@ of shape `Set.Ici j` for any `j : J`. -/
 @[simps]
 noncomputable def ici (j : J) :
     TransfiniteCompositionOfShape (Set.Ici j) (c.incl.app j) where
-  F := (Subtype.mono_coe (· ∈ Set.Ici j)).functor ⋙ c.F
+  F := (Subtype.mono_coe (Set.Ici j)).functor ⋙ c.F
   isWellOrderContinuous := Functor.IsWellOrderContinuous.restriction_setIci _
   isoBot := Iso.refl _
   incl := Functor.whiskerLeft _ c.incl
   isColimit := (Functor.Final.isColimitWhiskerEquiv
-    (Subtype.mono_coe (· ∈ Set.Ici j)).functor _).invFun c.isColimit
+    ((Subtype.mono_coe (Set.Ici j)).functor) _).2 c.isColimit
 
 end TransfiniteCompositionOfShape
 

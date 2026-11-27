@@ -7,11 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Data.Nat.Prime.Basic
-
-import Mathlib.Algebra.Group.Int.Units
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Group.Int.Units
+public import Mathlib.Data.Int.Basic
 
 /-!
 # Prime numbers in the naturals and the integers

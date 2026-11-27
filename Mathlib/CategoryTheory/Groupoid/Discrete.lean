@@ -6,21 +6,19 @@ Authors: Dagur Asgeirsson
 module
 
 public import Mathlib.CategoryTheory.Groupoid
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
+public import Mathlib.CategoryTheory.Discrete.Basic
 /-!
+
 # Discrete categories are groupoids
 -/
 
-public section
+@[expose] public section
 
 namespace CategoryTheory
 
 variable {C : Type*}
 
-instance : Groupoid (Discrete C) := { inv := fun h ↦ ⟨h.eq.symm⟩ }
+instance : Groupoid (Discrete C) := { inv := fun h ↦ ⟨⟨h.1.1.symm⟩⟩ }
 
 instance [Category* C] [IsDiscrete C] : IsGroupoid C where
 

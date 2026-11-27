@@ -5,8 +5,8 @@ Authors: Heather Macbeth
 -/
 module
 
-public meta import Lean.LabelAttribute
 public import Mathlib.Init
+public meta import Lean.LabelAttribute
 
 /-! # The @[mono] attribute -/
 

@@ -36,9 +36,10 @@ public import Mathlib.RingTheory.SimpleModule.Basic
   submodules `Nᵢ`, then `End R M` is isomorphic to `Πᵢ End R Nᵢ`. This can be applied to
   the isotypic components of a semisimple module `M`, yielding `IsSemisimpleModule.endAlgEquiv`.
 
-## Tags
+## Keywords
 
 isotypic component, fully invariant submodule
+
 -/
 
 @[expose] public section
@@ -76,17 +77,13 @@ theorem IsIsotypicOfType.of_isSimpleModule [IsSimpleModule R M] : IsIsotypicOfTy
 
 variable {R}
 
-theorem IsIsotypic.isIsotypicOfType [IsSemisimpleRing R] [IsSimpleModule R S] (h : IsIsotypic R R) :
-    IsIsotypicOfType R M S :=
-  fun m ↦
-    have ⟨_, ⟨e⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule R S
-    have ⟨_, ⟨e'⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule R m
+theorem IsIsotypic.of_self [IsSemisimpleRing R] (h : IsIsotypic R R) : IsIsotypic R M :=
+  fun m _ m' _ ↦
+    have ⟨_, ⟨e⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule R m
+    have ⟨_, ⟨e'⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule R m'
     have := IsSimpleModule.congr e.symm
     have := IsSimpleModule.congr e'.symm
     ⟨e'.trans <| (h _ _).some.trans e.symm⟩
-
-theorem IsIsotypic.of_self [IsSemisimpleRing R] (h : IsIsotypic R R) : IsIsotypic R M :=
-  fun m _ ↦ h.isIsotypicOfType M m
 
 variable {M N S}
 
@@ -116,7 +113,6 @@ theorem LinearEquiv.isIsotypicOfType_iff_type (e : N ≃ₗ[R] S) :
 theorem LinearEquiv.isIsotypic_iff (e : M ≃ₗ[R] N) : IsIsotypic R M ↔ IsIsotypic R N :=
   ⟨(·.of_injective _ e.symm.injective), (·.of_injective _ e.injective)⟩
 
-set_option backward.isDefEq.respectTransparency false in
 theorem isIsotypicOfType_submodule_iff {N : Submodule R M} :
     IsIsotypicOfType R N S ↔ ∀ m ≤ N, [IsSimpleModule R m] → Nonempty (m ≃ₗ[R] S) := by
   rw [Subtype.forall', ← (Submodule.MapSubtype.orderIso N).forall_congr_right]
@@ -124,7 +120,6 @@ theorem isIsotypicOfType_submodule_iff {N : Submodule R M} :
   simp_rw [Submodule.MapSubtype.orderIso, Equiv.coe_fn_mk, ← (e _).isSimpleModule_iff]
   exact forall₂_congr fun m _ ↦ ⟨fun ⟨e'⟩ ↦ ⟨(e m).symm.trans e'⟩, fun ⟨e'⟩ ↦ ⟨(e m).trans e'⟩⟩
 
-set_option backward.isDefEq.respectTransparency false in
 theorem isIsotypic_submodule_iff {N : Submodule R M} :
     IsIsotypic R N ↔ ∀ m ≤ N, [IsSimpleModule R m] → IsIsotypicOfType R N m := by
   rw [Subtype.forall', ← (Submodule.MapSubtype.orderIso N).forall_congr_right]
@@ -139,7 +134,7 @@ variable [IsSemisimpleModule R M]
 theorem IsIsotypicOfType.linearEquiv_finsupp (h : IsIsotypicOfType R M S) :
     ∃ ι : Type u, Nonempty (M ≃ₗ[R] ι →₀ S) := by
   have ⟨s, e, _, hs⟩ := IsSemisimpleModule.exists_linearEquiv_dfinsupp R M
-  classical exact ⟨s, ⟨e.trans (DFinsupp.mapRange.linearEquiv fun m : s ↦ (h m.val).some)
+  classical exact ⟨s, ⟨e.trans (DFinsupp.mapRange.linearEquiv fun m : s ↦ (h m.1).some)
     |>.trans (finsuppLequivDFinsupp R).symm⟩⟩
 
 theorem IsIsotypic.linearEquiv_finsupp [Nontrivial M] (h : IsIsotypic R M) :
@@ -198,7 +193,7 @@ theorem bot_lt_isotypicComponents {m : Submodule R M} (h : m ∈ isotypicCompone
   obtain ⟨_, _, rfl⟩ := h; exact bot_lt_isotypicComponent ..
 
 instance (c : isotypicComponents R M) : Nontrivial c :=
-  Submodule.nontrivial_iff_ne_bot.mpr (bot_lt_isotypicComponents c.property).ne'
+  Submodule.nontrivial_iff_ne_bot.mpr (bot_lt_isotypicComponents c.2).ne'
 
 instance [IsSemisimpleModule R S] : IsSemisimpleModule R (isotypicComponent R M S) := by
   rw [isotypicComponent, sSup_eq_iSup]
@@ -212,9 +207,7 @@ instance (c : isotypicComponents R M) : IsSemisimpleModule R c := by
 variable {S} in
 theorem LinearEquiv.isotypicComponent_eq (e : N ≃ₗ[R] S) :
     isotypicComponent R M N = isotypicComponent R M S :=
-  congr(sSup $(Set.ext (a := {m : Submodule R M | Nonempty (m ≃ₗ[R] N)})
-    (b := {m : Submodule R M | Nonempty (m ≃ₗ[R] S)})
-    fun _ ↦ Nonempty.congr (·.trans e) (·.trans e.symm)))
+  congr_arg sSup <| Set.ext fun _ ↦ Nonempty.congr (·.trans e) (·.trans e.symm)
 
 section SimpleSubmodule
 
@@ -226,7 +219,7 @@ theorem Submodule.le_linearEquiv_of_sSup_eq_top [IsSemisimpleModule R M]
   have := IsSimpleModule.nontrivial R N
   have ⟨_, compl⟩ := exists_isCompl N
   have ⟨m, hm, ne⟩ := exists_ne_zero_of_sSup_eq_top (ne_zero_of_surjective
-    (projectionOnto_surjective compl)) _ hs
+    (N.linearProjOfIsCompl_surjective compl)) _ hs
   have ⟨S, ⟨e⟩⟩ := linearEquiv_of_ne_zero ne
   exact ⟨m, hm, _, m.map_subtype_le S, ⟨e.trans (S.equivMapOfInjective _ m.subtype_injective)⟩⟩
 
@@ -267,7 +260,7 @@ section IsSimpleModule
 variable (R M) [IsSimpleModule R S]
 
 local instance (m : {m : Submodule R M | Nonempty (m ≃ₗ[R] S)}) : IsSimpleModule R m :=
-  .congr m.property.some
+  .congr m.2.some
 
 protected theorem IsIsotypicOfType.isotypicComponent :
     IsIsotypicOfType R (isotypicComponent R M S) S :=
@@ -341,7 +334,7 @@ def Submodule.IsFullyInvariant (N : Submodule R M) : Prop :=
 
 theorem isFullyInvariant_iff_isTwoSided {I : Ideal R} : I.IsFullyInvariant ↔ I.IsTwoSided := by
   simpa only [Submodule.IsFullyInvariant, ← MulOpposite.opEquiv.trans (RingEquiv.moduleEndSelf R
-    |>.toEquiv) |>.forall_congr_right, le_iff_mem_imp_mem, I.isTwoSided_iff] using! forall_comm
+    |>.toEquiv) |>.forall_congr_right, SetLike.le_def, I.isTwoSided_iff] using forall_comm
 
 variable (R M) in
 /-- The fully invariant submodules of a module form a complete sublattice in the lattice of
@@ -371,7 +364,7 @@ noncomputable def iSupIndep.ringEquiv : Module.End R M ≃+* Π i, Module.End R 
     exact Submodule.iSup_induction _ (motive := (_ = f ·)) (iSup_top ▸ Submodule.mem_top (x := x))
       (fun i x h ↦ by simp [ind.linearEquiv_symm_apply _ h]) (by simp)
       fun _ _ h₁ h₂ ↦ by simpa only [map_add] using congr($h₁ + $h₂)
-  right_inv f := by ext i x; simp [ind.linearEquiv_symm_apply _ x.property]
+  right_inv f := by ext i x; simp [ind.linearEquiv_symm_apply _ x.2]
   map_add' _ _ := rfl
   map_mul' _ _ := rfl
 
@@ -380,7 +373,7 @@ then `End R M` is isomorphic to `Πᵢ End R Nᵢ` as an algebra. -/
 noncomputable def iSupIndep.algEquiv [Module R₀ M] [IsScalarTower R₀ R M] :
     Module.End R M ≃ₐ[R₀] Π i, Module.End R (N i) where
   __ := ind.ringEquiv iSup_top invar
-  map_smul' _ _ := rfl
+  commutes' _ := rfl
 
 end Equiv
 
@@ -397,13 +390,12 @@ variable (R M) in
 /-- The Galois coinsertion from sets of isotypic components to fully invariant submodules. -/
 def GaloisCoinsertion.setIsotypicComponents :
     GaloisCoinsertion (α := Set (isotypicComponents R M)) (β := fullyInvariantSubmodule R M)
-      (fun s ↦ ⨆ c ∈ s, ⟨c, .of_mem_isotypicComponents c.property⟩) fun m ↦ {c | c.val ≤ m} :=
+      (fun s ↦ ⨆ c ∈ s, ⟨c, .of_mem_isotypicComponents c.2⟩) fun m ↦ {c | c.1 ≤ m} :=
   GaloisConnection.toGaloisCoinsertion (fun _ _ ↦ iSup₂_le_iff) fun s c hc ↦ of_not_not fun hcs ↦
-    (bot_lt_isotypicComponents c.property).ne' <|
-    (sSupIndep_isotypicComponents R M c.property).eq_bot_of_le <|
+    (bot_lt_isotypicComponents c.2).ne' <| (sSupIndep_isotypicComponents R M c.2).eq_bot_of_le <|
     hc.trans <| by
       simp_rw [CompleteSublattice.coe_iSup, iSup₂_le_iff]
-      exact fun c hc ↦ le_sSup ⟨c.property, Subtype.coe_ne_coe.mpr (ne_of_mem_of_not_mem hc hcs)⟩
+      exact fun c hc ↦ le_sSup ⟨c.2, Subtype.coe_ne_coe.mpr (ne_of_mem_of_not_mem hc hcs)⟩
 
 theorem le_isotypicComponent_iff [IsSemisimpleModule R M] {m : Submodule R M} :
     m ≤ isotypicComponent R M S ↔ IsIsotypicOfType R m S where
@@ -461,20 +453,20 @@ correspondence with fully invariant submodules. Consequently, the fully invarian
 form a complete atomic Boolean algebra. -/
 @[simps] def OrderIso.setIsotypicComponents :
     Set (isotypicComponents R M) ≃o fullyInvariantSubmodule R M where
-  toFun s := ⨆ c ∈ s, ⟨c, .of_mem_isotypicComponents c.property⟩
-  invFun m := { c | c.val ≤ m }
+  toFun s := ⨆ c ∈ s, ⟨c, .of_mem_isotypicComponents c.2⟩
+  invFun m := { c | c.1 ≤ m }
   left_inv := (GaloisCoinsertion.setIsotypicComponents R M).u_l_eq
-  right_inv m := (iSup₂_le fun _ ↦ by exact id).antisymm <| (sSup_simples_le m.val).ge.trans <|
+  right_inv m := (iSup₂_le fun _ ↦ by exact id).antisymm <| (sSup_simples_le m.1).ge.trans <|
       sSup_le fun S ⟨simple, le⟩ ↦ S.le_isotypicComponent.trans <| by
     let c : isotypicComponents R M := ⟨_, S, simple, rfl⟩
-    simp_rw [← show c.val = isotypicComponent R M S from rfl, CompleteSublattice.coe_iSup]
-    exact le_biSup _ (isFullyInvariant_iff_le_imp_isotypicComponent_le.mp m.property _ le)
+    simp_rw [← show c.1 = isotypicComponent R M S from rfl, CompleteSublattice.coe_iSup]
+    exact le_biSup _ (isFullyInvariant_iff_le_imp_isotypicComponent_le.mp m.2 _ le)
   map_rel_iff' := (GaloisCoinsertion.setIsotypicComponents R M).l_le_l_iff
 
 theorem isFullyInvariant_iff_sSup_isotypicComponents {m : Submodule R M} :
     m.IsFullyInvariant ↔ ∃ s ⊆ isotypicComponents R M, m = sSup s := by
   refine ⟨fun h ↦ ⟨OrderIso.setIsotypicComponents.symm ⟨m, h⟩, ⟨?_, ?_⟩⟩, ?_⟩
-  · rintro _ ⟨c, _, rfl⟩; exact c.property
+  · rintro _ ⟨c, _, rfl⟩; exact c.2
   · convert Subtype.ext_iff.mp (OrderIso.setIsotypicComponents.right_inv ⟨m, h⟩).symm
     simp [sSup_image, OrderIso.setIsotypicComponents, OrderIso.symm]
   · rintro ⟨_, hs, rfl⟩
@@ -493,15 +485,14 @@ variable (R M) [Module R₀ M] [IsScalarTower R₀ R M] [DecidableEq (isotypicCo
 /-- The endomorphism algebra of a semisimple module is the direct product of the endomorphism
 algebras of its isotypic components. -/
 noncomputable def endAlgEquiv :
-    Module.End R M ≃ₐ[R₀] Π c : isotypicComponents R M, Module.End R c.val :=
+    Module.End R M ≃ₐ[R₀] Π c : isotypicComponents R M, Module.End R c.1 :=
   ((sSupIndep_iff _).mp <| sSupIndep_isotypicComponents R M).algEquiv R₀
-    ((sSup_eq_iSup' _).symm.trans <| sSup_isotypicComponents R M)
-    (.of_mem_isotypicComponents ·.property)
+    ((sSup_eq_iSup' _).symm.trans <| sSup_isotypicComponents R M) (.of_mem_isotypicComponents ·.2)
 
 /-- The endomorphism ring of a semisimple module is the direct product of the endomorphism rings
 of its isotypic components. -/
 noncomputable def endRingEquiv :
-    Module.End R M ≃+* Π c : isotypicComponents R M, Module.End R c.val :=
+    Module.End R M ≃+* Π c : isotypicComponents R M, Module.End R c.1 :=
   (endAlgEquiv ℕ R M).toRingEquiv
 
 end IsSemisimpleModule

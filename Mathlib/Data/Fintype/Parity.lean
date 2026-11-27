@@ -5,17 +5,15 @@ Authors: Mario Carneiro
 -/
 module
 
-public import Mathlib.Algebra.Group.Even
 public import Mathlib.Data.Fintype.Card
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Group.Even
+import all Init.Data.Fin.Fold  -- for exposing `Fin.foldr`
 
 /-!
 # The cardinality of `Fin 2` is even.
 -/
 
-public section
+@[expose] public section
 
 
 variable {α : Type*}

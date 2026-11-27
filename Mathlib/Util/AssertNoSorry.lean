@@ -5,13 +5,9 @@ Authors: David Renshaw
 -/
 module
 
-public meta import Lean.Elab.Command
+public import Mathlib.Init
 public meta import Lean.Util.CollectAxioms
-
-import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public meta import Lean.Elab.Command
 
 /-!
 # Defines the `assert_no_sorry` command.

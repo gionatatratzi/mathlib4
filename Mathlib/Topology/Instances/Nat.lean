@@ -5,10 +5,8 @@ Authors: Johannes Hölzl, Mario Carneiro
 -/
 module
 
+public import Mathlib.Data.Nat.Lattice
 public import Mathlib.Topology.Instances.Int
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Topology on the natural numbers
@@ -16,7 +14,7 @@ set_option doc.verso.suggestions false
 The structure of a metric space on `ℕ` is introduced in this file, induced from `ℝ`.
 -/
 
-public section
+@[expose] public section
 
 noncomputable section
 

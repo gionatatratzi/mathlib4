@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.Order.Nonneg.Field
-public import Mathlib.Algebra.Order.Ring.NNRat
-
-import Mathlib.Data.Rat.Cast.CharZero
+public import Mathlib.Algebra.Order.Ring.Rat
 
 /-!
 # The rational numbers form a linear ordered field
@@ -27,12 +25,4 @@ rat, rationals, field, ℚ, numerator, denominator, num, denom
 
 public section
 
-namespace NNRat
-variable {K : Type*} [DivisionRing K] [CharZero K]
-
 deriving instance LinearOrderedCommGroupWithZero for NNRat
-
-@[simp] lemma cast_sub {p q : ℚ≥0} (h : p ≤ q) : (↑(q - p) : K) = q - p := by
-  rw [eq_sub_iff_add_eq]; norm_cast; exact tsub_add_cancel_of_le h
-
-end NNRat

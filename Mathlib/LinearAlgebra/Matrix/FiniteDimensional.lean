@@ -5,12 +5,9 @@ Authors: Johannes Hölzl, Patrick Massot, Casper Putz, Anne Baanen
 -/
 module
 
+public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
 /-!
 # The finite-dimensional space of matrices
@@ -27,9 +24,10 @@ exists only to provide an entry in the instance list for `FiniteDimensional`.
 ## Tags
 
 matrix, finite dimensional, findim, finrank
+
 -/
 
-public section
+@[expose] public section
 
 
 universe u v

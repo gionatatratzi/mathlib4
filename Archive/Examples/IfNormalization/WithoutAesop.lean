@@ -3,10 +3,8 @@ Copyright (c) 2023 Chris Hughes. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chris Hughes, Kim Morrison
 -/
-module
-
-public import Archive.Examples.IfNormalization.Statement
-public import Mathlib.Data.List.AList
+import Archive.Examples.IfNormalization.Statement
+import Mathlib.Data.List.AList
 
 /-!
 # A variant of Chris Hughes' solution for the if normalization challenge.
@@ -16,8 +14,6 @@ In this variant we eschew the use of `aesop`, and instead write out the proofs.
 (In order to avoid duplicated names with `Result.lean`,
 we put primes on the declarations in the file.)
 -/
-
-@[expose] public section
 
 namespace IfExpr
 
@@ -64,32 +60,32 @@ def normalize' (l : AList (fun _ : ℕ => Bool)) :
         refine ⟨fun f => ?_, ?_, fun w b => ?_⟩
         · simp only [eval, apply_ite, ite_eq_iff']
           cases hfv : f v
-          · simp +contextual only [Bool.cond_false, h, he₁]
+          · simp +contextual only [cond_false, h, he₁]
             refine ⟨fun _ => ?_, fun _ => ?_⟩
             · congr
               ext w
               by_cases h : w = v
-              · subst h
+              · substs h
                 simp_all
               · simp_all
             · congr
               ext w
               by_cases h : w = v
-              · subst h
+              · substs h
                 simp_all
               · simp_all
-          · simp only [Bool.cond_true, h, ht₁]
+          · simp only [cond_true, h, ht₁]
             refine ⟨fun _ => ?_, fun _ => ?_⟩
             · congr
               ext w
               by_cases h : w = v
-              · subst h
+              · substs h
                 simp_all
               · simp_all
             · congr
               ext w
               by_cases h : w = v
-              · subst h
+              · substs h
                 simp_all
               · simp_all
         · have := ht₃ v
@@ -121,7 +117,7 @@ def normalize' (l : AList (fun _ : ℕ => Bool)) :
   termination_by e' => e'.normSize'
 
 example : IfNormalization :=
-  ⟨fun e => (normalize' ∅ e).val,
-   fun e => ⟨(normalize' ∅ e).property.2.1, by simp [(normalize' ∅ e).property.1]⟩⟩
+  ⟨fun e => (normalize' ∅ e).1,
+   fun e => ⟨(normalize' ∅ e).2.2.1, by simp [(normalize' ∅ e).2.1]⟩⟩
 
 end IfExpr

@@ -5,12 +5,8 @@ Authors: Jujian Zhang
 -/
 module
 
-public meta import Aesop
-
-import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Init
+public import Aesop
 
 /-!
 # Rule sets related to topological (pre)sheaves
@@ -19,6 +15,8 @@ This module defines the `Restrict` Aesop rule set. Aesop rule sets only become
 visible once the file in which they're declared is imported, so we must put this
 declaration into its own file.
 -/
+
+public section
 
 /- to prove subset relations -/
 declare_aesop_rule_sets [Restrict]

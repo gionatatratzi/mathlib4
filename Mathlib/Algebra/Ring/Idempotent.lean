@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Idempotent
 public import Mathlib.Algebra.Ring.Defs
-
-import Mathlib.Algebra.Group.Torsion
-import Mathlib.Order.Notation
-import Mathlib.Tactic.Convert
+public import Mathlib.Order.Notation
+public import Mathlib.Tactic.Convert
+public import Mathlib.Algebra.Group.Torsion
 
 /-!
 # Idempotent elements of a ring
@@ -20,7 +19,7 @@ This file proves result about idempotent elements of a ring, like:
   `1 - a` is an idempotent.
 -/
 
-public section
+@[expose] public section
 
 variable {R : Type*}
 
@@ -112,7 +111,7 @@ lemma sub [NonUnitalNonAssocRing R] {a b : R} (ha : IsIdempotentElem a)
   simp_rw [IsIdempotentElem, sub_mul, mul_sub, hab, hba, ha.eq, hb.eq, sub_self, sub_zero]
 
 /-- If idempotent `a` and element `b` anti-commute, then their product is zero. -/
-theorem mul_eq_zero_of_anticommute {a b : R} [NonUnitalSemiring R] [HasUniqueDiv R]
+theorem mul_eq_zero_of_anticommute {a b : R} [NonUnitalSemiring R] [IsAddTorsionFree R]
     (ha : IsIdempotentElem a) (hab : a * b + b * a = 0) : a * b = 0 := by
   have h : a * b * a = 0 := by
     rw [← nsmul_right_inj ((Nat.zero_ne_add_one 1).symm), nsmul_zero]
@@ -124,13 +123,13 @@ theorem mul_eq_zero_of_anticommute {a b : R} [NonUnitalSemiring R] [HasUniqueDiv
 
 /-- If idempotent `a` and element `b` anti-commute, then they commute.
 So anti-commutativity implies commutativity when one of them is idempotent. -/
-lemma commute_of_anticommute {a b : R} [NonUnitalSemiring R] [HasUniqueDiv R]
+lemma commute_of_anticommute {a b : R} [NonUnitalSemiring R] [IsAddTorsionFree R]
     (ha : IsIdempotentElem a) (hab : a * b + b * a = 0) : Commute a b := by
   have := mul_eq_zero_of_anticommute ha hab
   rw [this, zero_add] at hab
   rw [Commute, SemiconjBy, hab, this]
 
-theorem sub_iff [NonUnitalRing R] [HasUniqueDiv R] {p q : R}
+theorem sub_iff [NonUnitalRing R] [IsAddTorsionFree R] {p q : R}
     (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
     IsIdempotentElem (q - p) ↔ p * q = p ∧ q * p = p := by
   refine ⟨fun hqp ↦ ?_, fun ⟨h1, h2⟩ => hp.sub hq h1 h2⟩
@@ -144,7 +143,7 @@ theorem sub_iff [NonUnitalRing R] [HasUniqueDiv R] {p q : R}
     simp_rw [sub_mul, add_mul, mul_assoc, hq.eq, add_sub_cancel_left, ← mul_assoc] at h2
     exact h2.symm.trans h1
   rw [hpq.eq, and_self, ← nsmul_right_inj (by simp : 2 ≠ 0), ← zero_add (2 • p)]
-  convert congrArg (· + 2 • p) h
+  convert congrArg (· + 2 • p) h using 1
   simp [sub_mul, mul_sub, hp.eq, hpq.eq, two_nsmul, sub_add, sub_sub]
 
 end IsIdempotentElem

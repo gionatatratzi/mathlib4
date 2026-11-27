@@ -6,10 +6,6 @@ Authors: Nicolas Rolland
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Chosen finite products in `Cat`
 
@@ -29,7 +25,7 @@ open Limits
 
 attribute [local instance] uliftCategory in
 /-- The chosen terminal object in `Cat`. -/
-abbrev chosenTerminal : Cat.{v, u} := ↧(ULift (ULiftHom (Discrete Unit)))
+abbrev chosenTerminal : Cat.{v, u} := Cat.of (ULift (ULiftHom (Discrete Unit)))
 
 attribute [local instance] uliftCategory in
 /-- The chosen terminal object in `Cat` is terminal. -/
@@ -51,7 +47,7 @@ def fromChosenTerminalEquiv {C : Type u} [Category.{v} C] : Cat.chosenTerminal �
 
 /-- The chosen product of categories `C × D` yields a product cone in `Cat`. -/
 def prodCone (C D : Cat.{v, u}) : BinaryFan C D :=
-  .mk (P := ↧(C × D)) (Prod.fst _ _).toCatHom (Prod.snd _ _).toCatHom
+  .mk (P := .of (C × D)) (Prod.fst _ _).toCatHom (Prod.snd _ _).toCatHom
 
 /-- The product cone in `Cat` is indeed a product. -/
 def isLimitProdCone (X Y : Cat) : IsLimit (prodCone X Y) := BinaryFan.isLimitMk

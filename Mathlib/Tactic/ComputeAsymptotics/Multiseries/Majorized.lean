@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # `Majorized` predicate
 
@@ -26,9 +23,7 @@ This file defines the `Majorized` predicate, along with a few basic lemmas.
 
 namespace Tactic.ComputeAsymptotics
 
-open Filter Asymptotics
-
-open scoped Topology
+open Topology Filter Asymptotics
 
 /-- `Majorized f g exp` for real functions `f` and `g` means that for any `exp' > exp`,
 `f =o[atTop] g ^ exp'`. This is used to define the `MultiseriesExpansion.Approximates` predicate.

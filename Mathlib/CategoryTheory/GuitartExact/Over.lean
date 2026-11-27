@@ -6,8 +6,7 @@ Authors: Joël Riou
 module
 
 public import Mathlib.CategoryTheory.GuitartExact.Basic
-
-import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
 
 /-!
 # Guitart exact squares involving `Over` categories
@@ -25,9 +24,10 @@ Over X ⥤ Over (F.obj X)
 
 We show that this square is Guitart exact if for all `Y : C`, the binary product `X ⨯ Y`
 exists and `F` commutes with it.
+
 -/
 
-public section
+@[expose] public section
 
 universe v₁ v₂ u₁ u₂
 

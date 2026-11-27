@@ -6,8 +6,7 @@ Authors: Gabriel Ebner, Yury Kudryashov
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-
-import Mathlib.Analysis.Calculus.FDeriv.Linear
+public import Mathlib.Analysis.Calculus.FDeriv.Linear
 
 /-!
 # Derivatives of continuous linear maps from the base field
@@ -17,7 +16,7 @@ In this file we prove that `f : 𝕜 →L[𝕜] E` (or `f : 𝕜 →ₗ[𝕜] E`
 For a more detailed overview of one-dimensional derivatives in mathlib, see the module docstring of
 `Analysis/Calculus/Deriv/Basic`.
 
-## Tags
+## Keywords
 
 derivative, linear map
 -/
@@ -27,15 +26,16 @@ public section
 
 universe u v w
 
-open Filter
+open Topology Filter
 
-open Filter Set
+open Filter Asymptotics Set
 
 variable {𝕜 : Type u} [NontriviallyNormedField 𝕜]
 variable {F : Type v} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+variable {E : Type w} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 variable {x : 𝕜}
 variable {s : Set 𝕜}
-variable {L : Filter (𝕜 × 𝕜)}
+variable {L : Filter 𝕜}
 
 section ContinuousLinearMap
 
@@ -43,11 +43,11 @@ section ContinuousLinearMap
 
 variable (e : 𝕜 →L[𝕜] F)
 
-protected theorem ContinuousLinearMap.hasDerivAtFilter : HasDerivAtFilter e (e 1) L :=
+protected theorem ContinuousLinearMap.hasDerivAtFilter : HasDerivAtFilter e (e 1) x L :=
   e.hasFDerivAtFilter.hasDerivAtFilter
 
 protected theorem ContinuousLinearMap.hasStrictDerivAt : HasStrictDerivAt e (e 1) x :=
-  e.hasDerivAtFilter
+  e.hasStrictFDerivAt.hasStrictDerivAt
 
 protected theorem ContinuousLinearMap.hasDerivAt : HasDerivAt e (e 1) x :=
   e.hasDerivAtFilter
@@ -71,11 +71,11 @@ section LinearMap
 
 variable (e : 𝕜 →ₗ[𝕜] F)
 
-protected theorem LinearMap.hasDerivAtFilter : HasDerivAtFilter e (e 1) L :=
+protected theorem LinearMap.hasDerivAtFilter : HasDerivAtFilter e (e 1) x L :=
   e.toContinuousLinearMap₁.hasDerivAtFilter
 
 protected theorem LinearMap.hasStrictDerivAt : HasStrictDerivAt e (e 1) x :=
-  e.hasDerivAtFilter
+  e.toContinuousLinearMap₁.hasStrictDerivAt
 
 protected theorem LinearMap.hasDerivAt : HasDerivAt e (e 1) x :=
   e.hasDerivAtFilter

@@ -5,6 +5,7 @@ Authors: Johan Commelin
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
@@ -30,7 +31,7 @@ of a matrix are homogeneous polynomials in the matrix entries.
   the `i`-th coefficient of `univ` is a homogeneous polynomial of degree `n - i`.
 -/
 
-public section
+@[expose] public section
 
 namespace Matrix.charpoly
 
@@ -60,7 +61,7 @@ lemma univ_map_eval₂Hom (M : n × n → S) :
 
 lemma univ_map_map :
     (univ R n).map (MvPolynomial.map f) = univ S n := by
-  rw [MvPolynomial.map_eq_eval₂Hom_C_comp, univ_map_eval₂Hom]; rfl
+  rw [MvPolynomial.map, univ_map_eval₂Hom]; rfl
 
 @[simp]
 lemma univ_coeff_eval₂Hom (M : n × n → S) (i : ℕ) :
@@ -77,7 +78,7 @@ lemma univ_natDegree [Nontrivial R] : (univ R n).natDegree = Fintype.card n :=
 
 @[simp]
 lemma univ_coeff_card : (univ R n).coeff (Fintype.card n) = 1 := by
-  suffices (univ ℤ n).coeff (Fintype.card n) = 1 by
+  suffices Polynomial.coeff (univ ℤ n) (Fintype.card n) = 1 by
     rw [← univ_map_map n (Int.castRingHom R), Polynomial.coeff_map, this, map_one]
   rw [← univ_natDegree ℤ n]
   exact (univ_monic ℤ n).leadingCoeff
@@ -88,7 +89,7 @@ lemma optionEquivLeft_symm_univ_isHomogeneous :
   have aux : Fintype.card n = 0 + ∑ i : n, 1 := by
     simp only [zero_add, Finset.sum_const, smul_eq_mul, mul_one, Fintype.card]
   simp only [aux, univ, charpoly, charmatrix, scalar_apply, RingHom.mapMatrix_apply, det_apply',
-    Matrix.sub_apply, map_apply, of_apply, map_sum, map_mul, map_intCast, map_prod, map_sub,
+    sub_apply, map_apply, of_apply, map_sum, map_mul, map_intCast, map_prod, map_sub,
     optionEquivLeft_symm_apply, Polynomial.aevalTower_C, rename_X, diagonal, mvPolynomialX]
   apply IsHomogeneous.sum
   rintro i -

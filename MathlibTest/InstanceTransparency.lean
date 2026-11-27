@@ -1,5 +1,4 @@
-module
-import Mathlib.Basic.Real.Basic
+import Mathlib.Data.Real.Basic
 
 /-! # Test transparency level of `Div` field in `DivInvMonoid`
 

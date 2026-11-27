@@ -6,15 +6,13 @@ Authors: Paul Reichert
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+public import Mathlib.CategoryTheory.Abelian.Subobject
 public import Mathlib.CategoryTheory.Abelian.Transfer
 public import Mathlib.CategoryTheory.Adjunction.AdjointFunctorTheorems
-
-import Mathlib.CategoryTheory.Abelian.Subobject
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.HasLimits
 
 /-!
+
 # Grothendieck categories
 
 This file defines Grothendieck categories and proves basic facts about them.
@@ -42,9 +40,10 @@ Relevant implications of `IsGrothendieckAbelian` are established in
 ## References
 
 * [Stacks: Grothendieck's AB conditions](https://stacks.math.columbia.edu/tag/079A)
+
 -/
 
-public section
+@[expose] public section
 
 namespace CategoryTheory
 

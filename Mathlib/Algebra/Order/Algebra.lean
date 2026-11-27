@@ -37,71 +37,63 @@ ordered algebra
 
 public section
 
-variable {α β : Type*} [CommSemiring α] [PartialOrder α] [Semiring β] [PartialOrder β] [Algebra α β]
+variable {α β : Type*} [CommSemiring α] [PartialOrder α]
 
-theorem IsOrderedModule.of_algebraMap_mono [PosMulMono β] [MulPosMono β]
-    (h : Monotone (algebraMap α β)) : IsOrderedModule α β :=
-  .of_smul_one_mono (by simpa [Algebra.smul_def] using h)
+section OrderedSemiring
+variable (β)
+variable [Semiring β] [PartialOrder β] [IsOrderedRing β] [Algebra α β] [SMulPosMono α β] {a : α}
 
-section ZeroLEOneClass
-variable [ZeroLEOneClass β]
+@[gcongr, mono] lemma algebraMap_mono : Monotone (algebraMap α β) :=
+  fun a₁ a₂ ha ↦ by
+    simpa only [Algebra.algebraMap_eq_smul_one] using smul_le_smul_of_nonneg_right ha zero_le_one
+
+lemma algebraMap_nonneg (ha : 0 ≤ a) : 0 ≤ algebraMap α β a := by simpa using algebraMap_mono β ha
+
+end OrderedSemiring
+
+section StrictOrderedSemiring
+variable [Semiring β] [PartialOrder β] [IsStrictOrderedRing β] [Algebra α β]
 
 section SMulPosMono
-variable (β) [SMulPosMono α β]
+variable [SMulPosMono α β] [SMulPosReflectLE α β] {a₁ a₂ : α}
 
-@[gcongr, mono]
-lemma algebraMap_mono : Monotone (algebraMap α β) := by
-  simpa [Algebra.smul_def] using smul_one_mono (α := α) β
-
-lemma algebraMap_nonneg {a : α} (ha : 0 ≤ a) : 0 ≤ algebraMap α β a := by
-  simpa using algebraMap_mono β ha
+@[simp] lemma algebraMap_le_algebraMap : algebraMap α β a₁ ≤ algebraMap α β a₂ ↔ a₁ ≤ a₂ := by
+  simp [Algebra.algebraMap_eq_smul_one]
 
 end SMulPosMono
 
-theorem isOrderedModule_iff_algebraMap_mono [PosMulMono β] [MulPosMono β] :
-    IsOrderedModule α β ↔ Monotone (algebraMap α β) := by
-  simp [isOrderedModule_iff_smul_one_mono, Algebra.smul_def]
-
-section Nontrivial
-variable [Nontrivial β]
-
-@[simp]
-lemma algebraMap_le_algebraMap [SMulPosMono α β] [SMulPosReflectLE α β] {a₁ a₂ : α} :
-    algebraMap α β a₁ ≤ algebraMap α β a₂ ↔ a₁ ≤ a₂ := by
-  simp [Algebra.algebraMap_eq_smul_one]
-
 section SMulPosStrictMono
-variable (β) [SMulPosStrictMono α β]
+variable [SMulPosStrictMono α β] {a a₁ a₂ : α}
+variable (β)
 
-@[gcongr, mono]
-lemma algebraMap_strictMono : StrictMono (algebraMap α β) := by
-  simpa [Algebra.smul_def] using smul_one_strictMono (α := α) β
+@[gcongr, mono] lemma algebraMap_strictMono : StrictMono (algebraMap α β) :=
+  fun a₁ a₂ ha ↦ by
+    simpa only [Algebra.algebraMap_eq_smul_one] using smul_lt_smul_of_pos_right ha zero_lt_one
 
-lemma algebraMap_pos {a : α} (ha : 0 < a) : 0 < algebraMap α β a := by
+lemma algebraMap_pos (ha : 0 < a) : 0 < algebraMap α β a := by
   simpa using algebraMap_strictMono β ha
 
-variable {β} in
-@[simp]
-lemma algebraMap_lt_algebraMap [SMulPosReflectLT α β] {a₁ a₂ : α} :
-    algebraMap α β a₁ < algebraMap α β a₂ ↔ a₁ < a₂ := by
+variable {β}
+variable [SMulPosReflectLT α β]
+
+@[simp] lemma algebraMap_lt_algebraMap : algebraMap α β a₁ < algebraMap α β a₂ ↔ a₁ < a₂ := by
   simp [Algebra.algebraMap_eq_smul_one]
 
 end SMulPosStrictMono
-end Nontrivial
-end ZeroLEOneClass
+end StrictOrderedSemiring
 
 namespace Mathlib.Meta.Positivity
-open Lean Qq
+open Lean Meta Qq Function
 
 /-- Extension for `algebraMap`. -/
 @[positivity algebraMap _ _ _]
-meta def evalAlgebraMap : PositivityExt where eval {u β} _zβ pβ? e :=
-  match pβ? with | none => pure .none | some _ => do
+meta def evalAlgebraMap : PositivityExt where eval {u β} _zβ _pβ e := do
   let ~q(@algebraMap $α _ $instα $instβ $instαβ $a) := e | throwError "not `algebraMap`"
-  let some pα ← try? <| synthInstanceQ q(PartialOrder $α) | pure .none
-  match ← core q(inferInstance) (some pα) a with
+  let pα ← synthInstanceQ q(PartialOrder $α)
+  match ← core q(inferInstance) pα a with
   | .positive pa =>
     let _instαSemiring ← synthInstanceQ q(Semiring $α)
+    let _instαPartialOrder ← synthInstanceQ q(PartialOrder $α)
     try
       let _instβSemiring ← synthInstanceQ q(Semiring $β)
       let _instβPartialOrder ← synthInstanceQ q(PartialOrder $β)
@@ -118,6 +110,7 @@ meta def evalAlgebraMap : PositivityExt where eval {u β} _zβ pβ? e :=
       return .nonnegative q(algebraMap_nonneg $β <| le_of_lt $pa)
   | .nonnegative pa =>
     let _instαSemiring ← synthInstanceQ q(CommSemiring $α)
+    let _instαPartialOrder ← synthInstanceQ q(PartialOrder $α)
     let _instβSemiring ← synthInstanceQ q(Semiring $β)
     let _instβPartialOrder ← synthInstanceQ q(PartialOrder $β)
     let _instβIsOrderedRing ← synthInstanceQ q(IsOrderedRing $β)
@@ -126,15 +119,15 @@ meta def evalAlgebraMap : PositivityExt where eval {u β} _zβ pβ? e :=
     return .nonnegative q(algebraMap_nonneg $β $pa)
   | _ => pure .none
 
-example [IsOrderedRing β] [SMulPosMono α β]
+example [Semiring β] [PartialOrder β] [IsOrderedRing β] [Algebra α β] [SMulPosMono α β]
     {a : α} (ha : 0 ≤ a) :
     0 ≤ algebraMap α β a := by positivity
 
-example [IsOrderedRing β] [SMulPosMono α β]
+example [Semiring β] [PartialOrder β] [IsOrderedRing β] [Algebra α β] [SMulPosMono α β]
     {a : α} (ha : 0 < a) :
     0 ≤ algebraMap α β a := by positivity
 
-example [IsStrictOrderedRing β] [SMulPosStrictMono α β]
+example [Semiring β] [PartialOrder β] [IsStrictOrderedRing β] [Algebra α β] [SMulPosStrictMono α β]
     {a : α} (ha : 0 < a) :
     0 < algebraMap α β a := by positivity
 

@@ -1,8 +1,4 @@
-module
-
-public import Mathlib.Util.TermReduce
-
-@[expose] public section
+import Mathlib.Util.TermReduce
 -- On command line, tests format functions with => rather than ↦ without this.
 set_option linter.style.setOption false
 set_option pp.unicode.fun true

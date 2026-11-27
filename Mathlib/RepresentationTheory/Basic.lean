@@ -6,6 +6,7 @@ Authors: Antoine Labelle
 module
 
 public import Mathlib.LinearAlgebra.Contraction
+public import Mathlib.Algebra.Group.Equiv.TypeTags
 
 /-!
 # Monoid representations
@@ -36,12 +37,13 @@ module can be accessed via `ρ.asModule`. Conversely, given a `k[G]`-module `M`,
 
 @[expose] public section
 
-open MonoidAlgebra
+open MonoidAlgebra (lift of)
 open LinearMap Module
+open scoped MonoidAlgebra
 
 section
 
-variable (k G V : Type*) [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+variable (k G V : Type*) [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
 
 /-- A representation of `G` on the `k`-module `V` is a homomorphism `G →* (V →ₗ[k] V)`.
 -/
@@ -54,7 +56,7 @@ namespace Representation
 
 section trivial
 
-variable (k G V : Type*) [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+variable (k G V : Type*) [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
 
 /-- The trivial representation of `G` on a `k`-module V.
 -/
@@ -75,6 +77,7 @@ class IsTrivial (ρ : Representation k G V) : Prop where
 
 instance : IsTrivial (trivial k G V) where
 
+@[simp]
 theorem isTrivial_def (ρ : Representation k G V) [IsTrivial ρ] (g : G) :
     ρ g = LinearMap.id := IsTrivial.out g
 
@@ -85,22 +88,18 @@ end trivial
 
 section Group
 
-variable {k G V : Type*} [Semiring k] [Group G] [AddCommMonoid V] [Module k V]
+variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
   (ρ : Representation k G V)
 
 @[simp]
 theorem inv_self_apply (g : G) (x : V) :
     ρ g⁻¹ (ρ g x) = x := by
-  simp [← mul_apply_eq_comp, ← map_mul]
+  simp [← Module.End.mul_apply, ← map_mul]
 
 @[simp]
 theorem self_inv_apply (g : G) (x : V) :
     ρ g (ρ g⁻¹ x) = x := by
-  simp [← mul_apply_eq_comp, ← map_mul]
-
-lemma inv_apply_eq_iff {g : G} {x y : V} :
-    ρ g⁻¹ x = y ↔ x = ρ g y := by
-  constructor <;> rintro rfl <;> simp
+  simp [← Module.End.mul_apply, ← map_mul]
 
 lemma apply_bijective (g : G) :
     Function.Bijective (ρ g) :=
@@ -130,38 +129,31 @@ theorem asAlgebraHom_single_one (g : G) : asAlgebraHom ρ (MonoidAlgebra.single 
 theorem asAlgebraHom_of (g : G) : asAlgebraHom ρ (of k G g) = ρ g := by
   simp only [MonoidAlgebra.of_apply, asAlgebraHom_single, one_smul]
 
-section
-
-variable {k G V : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
 /-- If `ρ : Representation k G V`, then `ρ.asModule` is a type synonym for `V`,
 which we equip with an instance `Module k[G] ρ.asModule`.
 
 You should use `asModuleEquiv : ρ.asModule ≃+ V` to translate terms.
 -/
 @[nolint unusedArguments]
-def asModule (_ : Representation k G V) := V
+def asModule (_ : Representation k G V) :=
+  V
 deriving AddCommMonoid, Module k
 
-instance (ρ : Representation k G V) : Inhabited ρ.asModule where
+instance : Inhabited ρ.asModule where
   default := 0
+
+/-- A `k`-linear representation of `G` on `V` can be thought of as a module over `k[G]`.
+-/
+noncomputable instance : Module k[G] ρ.asModule :=
+  Module.compHom V (asAlgebraHom ρ).toRingHom
 
 /-- The additive equivalence from the `Module k[G]` to the original vector space
 of the representative.
 
 This is just the identity, but it is helpful for typechecking and keeping track of instances.
 -/
-def asModuleEquiv (ρ : Representation k G V) : ρ.asModule ≃ₗ[k] V :=
+def asModuleEquiv : ρ.asModule ≃ₗ[k] V :=
   LinearEquiv.refl _ _
-
-instance [Module.Finite k V] (ρ : Representation k G V) : Module.Finite k ρ.asModule :=
-  .equiv ρ.asModuleEquiv.symm
-
-end
-
-/-- A `k`-linear representation of `G` on `V` can be thought of as a module over `k[G]`.
--/
-noncomputable instance : Module k[G] ρ.asModule :=
-  Module.compHom V (asAlgebraHom ρ).toRingHom
 
 @[simp]
 theorem asModuleEquiv_map_smul (r : k[G]) (x : ρ.asModule) :
@@ -178,6 +170,9 @@ theorem asModuleEquiv_symm_map_rho (g : G) (x : V) :
     ρ.asModuleEquiv.symm (ρ g x) = MonoidAlgebra.of k G g • ρ.asModuleEquiv.symm x := by
   rw [LinearEquiv.symm_apply_eq]
   simp
+
+instance (ρ : Representation k G V) [Module.Finite k V] : Module.Finite k ρ.asModule :=
+  inferInstanceAs (Module.Finite k V)
 
 /-- Build a `Representation k G M` from a `[Module k[G] M]`.
 
@@ -259,7 +254,6 @@ lemma single_smul (t : k) (g : G) (v : ρ.asModule) :
   rw [← LinearMap.smul_apply, ← asAlgebraHom_single, ← asModuleEquiv_map_smul]
   rfl
 
-set_option backward.isDefEq.respectTransparency false in
 instance : IsScalarTower k k[G] ρ.asModule where
   smul_assoc t x v := by
     revert t
@@ -275,7 +269,7 @@ end MonoidAlgebra
 
 section Norm
 
-variable {k G V : Type*} [Semiring k] [Group G] [Fintype G] [AddCommMonoid V] [Module k V]
+variable {k G V : Type*} [CommSemiring k] [Group G] [Fintype G] [AddCommMonoid V] [Module k V]
 variable (ρ : Representation k G V)
 
 /-- Given a representation `(V, ρ)` of a finite group `G`, `norm ρ` is the linear map `V →ₗ[k] V`
@@ -304,7 +298,7 @@ end Norm
 
 section Subrepresentation
 
-variable {k G V : Type*} [Semiring k] [Monoid G] [AddCommMonoid V] [Module k V]
+variable {k G V : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid V] [Module k V]
   (ρ : Representation k G V)
 
 /-- Given a `k`-linear `G`-representation `(V, ρ)`, this is the representation defined by
@@ -320,7 +314,7 @@ end Subrepresentation
 
 section Quotient
 
-variable {k G V : Type*} [Ring k] [Monoid G] [AddCommGroup V] [Module k V]
+variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V)
 
 /-- Given a `k`-linear `G`-representation `(V, ρ)` and a `G`-invariant `k`-submodule `W ≤ V`, this
@@ -336,14 +330,15 @@ end Quotient
 
 section OfQuotient
 
-variable {k G V : Type*} [Semiring k] [Group G] [AddCommMonoid V] [Module k V]
+variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
 variable (ρ : Representation k G V) (S : Subgroup G)
 
 lemma apply_eq_of_coe_eq [IsTrivial (ρ.comp S.subtype)] (g h : G) (hgh : (g : G ⧸ S) = h) :
     ρ g = ρ h := by
   ext x
-  refine (apply_bijective ρ g⁻¹).injective.eq_iff.1 ?_
-  simpa using (isTrivial_apply (ρ.comp S.subtype) ⟨g⁻¹ * h, QuotientGroup.eq.1 hgh⟩ x).symm
+  apply (ρ.apply_bijective g⁻¹).1
+  simpa [← Module.End.mul_apply, ← map_mul, -isTrivial_def] using
+    (congr($(isTrivial_def (ρ.comp S.subtype) ⟨g⁻¹ * h, QuotientGroup.eq.1 hgh⟩) x)).symm
 
 variable [S.Normal]
 
@@ -354,8 +349,8 @@ def ofQuotient [IsTrivial (ρ.comp S.subtype)] :
   (QuotientGroup.con S).lift ρ <| by
     rintro x y ⟨⟨z, hz⟩, rfl⟩
     ext w
-    simp only [Subgroup.mk_smul, MulOpposite.smul_eq_mul_unop]
-    congrm $(ρ.apply_eq_of_coe_eq S _ _ (by simpa)) w
+    change ρ (_ * z.unop) _ = _
+    exact congr($(apply_eq_of_coe_eq ρ S _ _ (by simp_all)) w)
 
 @[simp]
 lemma ofQuotient_coe_apply [IsTrivial (ρ.comp S.subtype)] (g : G) (x : V) :
@@ -366,10 +361,11 @@ end OfQuotient
 
 section AddCommGroup
 
-variable {k G V : Type*} [Ring k] [Monoid G] [AddCommGroup V] [Module k V]
+variable {k G V : Type*} [CommRing k] [Monoid G] [I : AddCommGroup V] [Module k V]
 variable (ρ : Representation k G V)
 
-instance : AddCommGroup ρ.asModule := inferInstanceAs <| AddCommGroup V
+instance : AddCommGroup ρ.asModule :=
+  I
 
 /- Given a representation `(V, ρ)` of a monoid `G`, this says
 `(ρ(g) - Id)(x + ρ(g)(x) + ... + ρ(gⁿ)(x)) = ρ(gⁿ⁺¹)(x) - x` for all `n : ℕ, g : G` and `x : V`. -/
@@ -389,14 +385,17 @@ end AddCommGroup
 
 section MulAction
 
-variable (k : Type*) [Semiring k] (G : Type*) [Monoid G] (H : Type*) [MulAction G H]
+variable (k : Type*) [CommSemiring k] (G : Type*) [Monoid G] (H : Type*) [MulAction G H]
 
 /-- A `G`-action on `H` induces a representation `G →* End(k[H])` in the natural way. -/
-noncomputable def ofMulAction : Representation k G k[H] where
-  toFun g := (coeffLinearEquiv k).symm.toLinearMap ∘ₗ Finsupp.lmapDomain k k (g • ·) ∘ₗ
-    (coeffLinearEquiv k).toLinearMap
-  map_one' := by ext; simp
-  map_mul' x y := by ext; simp [mul_smul]
+noncomputable def ofMulAction : Representation k G (H →₀ k) where
+  toFun g := Finsupp.lmapDomain k k (g • ·)
+  map_one' := by
+    ext x y
+    simp
+  map_mul' x y := by
+    ext z w
+    simp [mul_smul]
 
 /-- The natural `k`-linear `G`-representation on `k[G]` induced by left multiplication in `G`. -/
 noncomputable abbrev leftRegular := ofMulAction k G G
@@ -406,18 +405,18 @@ noncomputable abbrev diagonal (n : ℕ) := ofMulAction k G (Fin n → G)
 
 variable {k G H}
 
-theorem ofMulAction_def (g : G) :
-    ofMulAction k G H g = (coeffLinearEquiv k).symm.toLinearMap ∘ₗ Finsupp.lmapDomain k k (g • ·) ∘ₗ
-      (coeffLinearEquiv k).toLinearMap := rfl
+theorem ofMulAction_def (g : G) : ofMulAction k G H g = Finsupp.lmapDomain k k (g • ·) :=
+  rfl
 
 @[simp]
 theorem ofMulAction_single (g : G) (x : H) (r : k) :
-    ofMulAction k G H g (single x r) = single (g • x) r := by simp [ofMulAction_def]
+    ofMulAction k G H g (Finsupp.single x r) = Finsupp.single (g • x) r :=
+  Finsupp.mapDomain_single
 
 end MulAction
 section DistribMulAction
 
-variable (k G A : Type*) [Semiring k] [Monoid G] [AddCommMonoid A] [Module k A]
+variable (k G A : Type*) [CommSemiring k] [Monoid G] [AddCommMonoid A] [Module k A]
   [DistribMulAction G A] [SMulCommClass G k A]
 
 /-- Turns a `k`-module `A` with a compatible `DistribMulAction` of a monoid `G` into a
@@ -448,13 +447,13 @@ variable (M G : Type*) [Monoid M] [CommGroup G] [MulDistribMulAction M G]
 `ℤ`-linear `M`-representation on `Additive G`. -/
 def ofMulDistribMulAction : Representation ℤ M (Additive G) :=
   (addMonoidEndRingEquivInt (Additive G) : AddMonoid.End (Additive G) →* _).comp
-    ((MulEquiv.monoidEnd G : _ →* _).comp (MulDistribMulAction.toMonoidEnd M G))
+    ((monoidEndToAdditive G : _ →* _).comp (MulDistribMulAction.toMonoidEnd M G))
 
 @[simp] theorem ofMulDistribMulAction_apply_apply (g : M) (a : Additive G) :
     ofMulDistribMulAction M G g a = Additive.ofMul (g • a.toMul) := rfl
 
 @[simp]
-theorem norm_ofMulDistribMulAction_eq {G M : Type*} [Group G] [Fintype G]
+theorem norm_ofMulDistribMulAction_eq {G M : Type} [Group G] [Fintype G]
     [CommGroup M] [MulDistribMulAction G M] (x : Additive M) :
     Additive.toMul ((ofMulDistribMulAction G M).norm x) =
       ∏ g : G, g • Additive.toMul x := by
@@ -463,48 +462,43 @@ theorem norm_ofMulDistribMulAction_eq {G M : Type*} [Group G] [Fintype G]
 end MulDistribMulAction
 section Group
 
-section
+variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
+variable (ρ : Representation k G V)
 
-variable {k G : Type*} [Semiring k] [Group G]
 @[simp]
-theorem coeff_ofMulAction {H : Type*} [MulAction G H] (g : G) (f : k[H]) (h : H) :
-    (ofMulAction k G H g f).coeff h = f.coeff (g⁻¹ • h) := by
+theorem ofMulAction_apply {H : Type*} [MulAction G H] (g : G) (f : H →₀ k) (h : H) :
+    ofMulAction k G H g f h = f (g⁻¹ • h) := by
   conv_lhs => rw [← smul_inv_smul g h]
-  set h' := g⁻¹ • h
+  let h' := g⁻¹ • h
+  change ofMulAction k G H g f (g • h') = f h'
   have hg : Function.Injective (g • · : H → H) := by
     intro h₁ h₂
     simp
-  simp [ofMulAction_def, hg]
-
-@[deprecated (since := "2026-06-18")] alias ofMulAction_apply := coeff_ofMulAction
+  simp only [ofMulAction_def, Finsupp.lmapDomain_apply, Finsupp.mapDomain_apply, hg]
 
 -- Noncomputable since `MonoidAlgebra.instMul` is now noncomputable
-noncomputable instance : HMul k[G] (ofMulAction k G G).asModule k[G] where
-  hMul x y := x * (ofMulAction k G G).asModuleEquiv y
+noncomputable instance :
+    HMul k[G] (ofMulAction k G G).asModule k[G] :=
+  inferInstanceAs <| HMul k[G] k[G] k[G]
 
-end
-
-variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
-  (ρ : Representation k G V)
-
-@[simp]
-lemma asAlgebraHom_ofMulAction_smul_eq_mul (x y : k[G]) :
-    (ofMulAction k G G).asAlgebraHom x y = x * y := by
-  induction x using induction_on with
-  | of g => ext; simp [MonoidAlgebra.coeff_single_mul_apply]
-  | add x y hx hy => simp [hx, hy, add_mul]
-  | smul r x hx => simp [← hx]
-
-@[deprecated (since := "2026-06-18")]
-alias ofMulAction_self_smul_eq_mul := asAlgebraHom_ofMulAction_smul_eq_mul
+theorem ofMulAction_self_smul_eq_mul (x : k[G]) (y : (ofMulAction k G G).asModule) :
+    x • y = (x * y : k[G]) := by
+  induction x using MonoidAlgebra.induction_on with
+  | hM g =>
+    change asAlgebraHom (ofMulAction k G G) _ _ = _
+    ext
+    -- Porting note: single_mul_apply not firing in simp without parentheses, probably due to the
+    -- defeq abuse in `change` above.
+    simp [(MonoidAlgebra.single_mul_apply)]
+  | hadd x y hx hy => simp only [hx, hy, add_mul, add_smul]
+  | hsmul r x hx => simp [← hx]
 
 /-- If we equip `k[G]` with the `k`-linear `G`-representation induced by the left regular action of
 `G` on itself, the resulting object is isomorphic as a `k[G]`-module to `k[G]` with its natural
 `k[G]`-module structure. -/
 @[simps]
-noncomputable def ofMulActionSelfAsModuleEquiv : (ofMulAction k G G).asModule ≃ₗ[k[G]] k[G] where
-  toAddEquiv := (asModuleEquiv _).toAddEquiv
-  map_smul' := by simp
+noncomputable def ofMulActionSelfAsModuleEquiv : (ofMulAction k G G).asModule ≃ₗ[k[G]] k[G] :=
+  { (asModuleEquiv _).toAddEquiv with map_smul' := ofMulAction_self_smul_eq_mul }
 
 /-- When `G` is a group, a `k`-linear representation of `G` on `V` can be thought of as
 a group homomorphism from `G` into the invertible `k`-linear endomorphisms of `V`.
@@ -524,52 +518,50 @@ open Finsupp
 lemma leftRegular_norm_apply :
     (leftRegular k G).norm =
       (LinearMap.lsmul k _).flip ((leftRegular k G).norm (single 1 1)) ∘ₗ
-      linearCombination _ (fun _ => 1) ∘ₗ (coeffLinearEquiv _).toLinearMap := by
+      linearCombination _ (fun _ => 1) := by
   ext i : 2
   simpa [Representation.norm] using Finset.sum_bijective _
-    (Group.mulRight_bijective i) (by simp) (by simp)
+    (Group.mulRight_bijective i) (by simp_all) (by simp_all)
 
-lemma leftRegular_norm_eq_zero_iff (x : k[G]) :
-    (leftRegular k G).norm x = 0 ↔ x.coeff.linearCombination k (fun _ => (1 : k)) = 0 := by
+lemma leftRegular_norm_eq_zero_iff (x : G →₀ k) :
+    (leftRegular k G).norm x = 0 ↔ x.linearCombination k (fun _ => (1 : k)) = 0 := by
   rw [leftRegular_norm_apply]
   constructor
-  · rw [MonoidAlgebra.ext_iff, Finsupp.ext_iff]
-    intro h
-    simpa [norm, Representation.norm] using h 1
+  · intro h
+    simpa [norm, Representation.norm] using Finsupp.ext_iff.1 h 1
   · intro h
     ext
     simp_all
 
 lemma ker_leftRegular_norm_eq :
-    LinearMap.ker (leftRegular k G).norm = LinearMap.ker
-      (linearCombination k (fun _ => (1 : k)) ∘ₗ (coeffLinearEquiv _).toLinearMap) := by
+    LinearMap.ker (leftRegular k G).norm =
+      LinearMap.ker (linearCombination k (fun _ => (1 : k))) := by
   ext
   exact leftRegular_norm_eq_zero_iff _
 
 end Finite
 section Cyclic
 
-lemma coeff_of_leftRegular_of_generator (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g)
-    (x : k[G]) (hx : leftRegular k G g x = x) (γ : G) :
-    x.coeff γ = x.coeff g := by
-  rw [MonoidAlgebra.ext_iff, Finsupp.ext_iff] at hx
+lemma apply_eq_of_leftRegular_eq_of_generator (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g)
+    (x : G →₀ k) (hx : leftRegular k G g x = x) (γ : G) :
+    x γ = x g := by
   rcases hg γ with ⟨i, rfl⟩
   induction i with
-  | zero => simpa using hx g
+  | zero =>
+    simpa using (Finsupp.ext_iff.1 hx g)
   | succ n h =>
-    simpa [← h, zpow_natCast, zpow_add_one, pow_mul_comm', pow_succ'] using (hx (g ^ (n + 1))).symm
+    simpa [← h, zpow_natCast, zpow_add_one, pow_mul_comm', pow_succ'] using
+      (Finsupp.ext_iff.1 hx (g ^ (n + 1))).symm
   | pred n h =>
-    simpa [zpow_sub, ← h, ← mul_inv_rev, ← pow_mul_comm'] using hx (g ^ (-n : ℤ))
-
-@[deprecated (since := "2026-06-18")]
-alias apply_eq_of_leftRegular_eq_of_generator := coeff_of_leftRegular_of_generator
+    simpa [zpow_sub, ← h, ← mul_inv_rev, ← pow_mul_comm']
+      using Finsupp.ext_iff.1 hx (g ^ (-n : ℤ))
 
 end Cyclic
 end Group
 
 section DirectSum
 
-variable {k G : Type*} [Semiring k] [Monoid G]
+variable {k G : Type*} [CommSemiring k] [Monoid G]
 variable {ι : Type*} {V : ι → Type*}
 variable [(i : ι) → AddCommMonoid (V i)] [(i : ι) → Module k (V i)]
 variable (ρ : (i : ι) → Representation k G (V i))
@@ -589,7 +581,7 @@ end DirectSum
 
 section Prod
 
-variable {k G V W : Type*} [Semiring k] [Monoid G]
+variable {k G V W : Type*} [CommSemiring k] [Monoid G]
 variable [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
 variable (ρV : Representation k G V) (ρW : Representation k G W)
 
@@ -630,7 +622,7 @@ theorem smul_tprod_one_asModule (r : k[G]) (x : V) (y : W) :
     r • (show (ρV.tprod 1).asModule from x ⊗ₜ y) = (r • show ρV.asModule from x) ⊗ₜ y := by
   change asAlgebraHom (ρV ⊗ 1) _ _ = asAlgebraHom ρV _ _ ⊗ₜ _
   simp only [asAlgebraHom_def, MonoidAlgebra.lift_apply, tprod_apply, MonoidHom.one_apply,
-    LinearMap.finsupp_sum_apply, LinearMap.smul_apply, TensorProduct.map_tmul, one_apply_eq_self]
+    LinearMap.finsupp_sum_apply, LinearMap.smul_apply, TensorProduct.map_tmul, Module.End.one_apply]
   simp only [Finsupp.sum, TensorProduct.sum_tmul]
   rfl
 
@@ -638,7 +630,7 @@ theorem smul_one_tprod_asModule (r : k[G]) (x : V) (y : W) :
     r • (show (1 ⊗ ρW).asModule from x ⊗ₜ y) = x ⊗ₜ (r • show ρW.asModule from y) := by
   change asAlgebraHom (1 ⊗ ρW) _ _ = _ ⊗ₜ asAlgebraHom ρW _ _
   simp only [asAlgebraHom_def, MonoidAlgebra.lift_apply, tprod_apply, MonoidHom.one_apply,
-    LinearMap.finsupp_sum_apply, LinearMap.smul_apply, TensorProduct.map_tmul, one_apply_eq_self]
+    LinearMap.finsupp_sum_apply, LinearMap.smul_apply, TensorProduct.map_tmul, Module.End.one_apply]
   simp only [Finsupp.sum, TensorProduct.tmul_sum, TensorProduct.tmul_smul]
 
 end TensorProduct
@@ -671,7 +663,9 @@ def dual : Representation k G (Module.Dual k V) where
   toFun g :=
     { toFun := fun f => f ∘ₗ ρV g⁻¹
       map_add' := fun f₁ f₂ => by simp only [add_comp]
-      map_smul' r f := by ext; simp }
+      map_smul' := fun r f => by
+        ext
+        simp only [coe_comp, Function.comp_apply, smul_apply, RingHom.id_apply] }
   map_one' := by ext; simp
   map_mul' g h := by ext; simp
 
@@ -694,8 +688,9 @@ end LinearHom
 
 section
 
-variable {k G : Type*} [CommSemiring k] [Monoid G] {α A : Type*}
+variable {k G : Type*} [CommSemiring k] [Monoid G] {α A B : Type*}
   [AddCommMonoid A] [Module k A] (ρ : Representation k G A)
+  [AddCommMonoid B] [Module k B] (τ : Representation k G B)
 
 open Finsupp
 
@@ -703,7 +698,7 @@ open Finsupp
 @[simps -isSimp]
 noncomputable def finsupp (α : Type*) :
     Representation k G (α →₀ A) where
-  toFun g := lsum k fun i => (Finsupp.lsingle i).comp (ρ g)
+  toFun g := lsum k fun i => (lsingle i).comp (ρ g)
   map_one' := lhom_ext (fun _ _ => by simp)
   map_mul' _ _ := lhom_ext (fun _ _ => by simp)
 
@@ -714,38 +709,33 @@ lemma finsupp_single (g : G) (x : α) (a : A) :
 
 /-- The representation on `α →₀ k[G]` defined pointwise by the left regular representation. -/
 noncomputable abbrev free (k G : Type*) [CommSemiring k] [Monoid G] (α : Type*) :
-    Representation k G (α →₀ k[G]) :=
+    Representation k G (α →₀ G →₀ k) :=
   finsupp (leftRegular k G) α
 
 noncomputable instance (k G : Type*) [CommRing k] [Monoid G] (α : Type*) :
     AddCommGroup (free k G α).asModule :=
-  inferInstanceAs <| AddCommGroup (α →₀ k[G])
+  Finsupp.instAddCommGroup
 
 lemma free_single_single (g h : G) (i : α) (r : k) :
-    free k G α g (single i (single h r)) = .single i (single (g * h) r) := by
+    free k G α g (single i (single h r)) = single i (single (g * h) r) := by
   simp
 
 variable (k G) (α : Type*)
 
 /-- The free `k[G]`-module on a type `α` is isomorphic to the representation `free k G α`. -/
-noncomputable def finsuppLEquivFreeAsModule : (α →₀ k[G]) ≃ₗ[k[G]] (free k G α).asModule where
-  toAddEquiv := (asModuleEquiv _).symm.toAddEquiv
-  map_smul' x y := by
-    simp only [AddHom.toFun_eq_coe, coe_toAddHom, LinearEquiv.coe_toLinearMap, RingHom.id_apply,
-      (free k G α).asModuleEquiv.symm_apply_eq, asModuleEquiv_map_smul,
-      LinearEquiv.apply_symm_apply]
-    induction x using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add => simp [*, add_smul]
-    | single g a =>
-    induction y using Finsupp.induction_linear with
-    | zero => simp
-    | add => simp [*]
-    | single h y =>
-    induction y using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add => simp [*]
-    | single i b => simp
+noncomputable def finsuppLEquivFreeAsModule : (α →₀ k[G]) ≃ₗ[k[G]] (free k G α).asModule :=
+  { AddEquiv.refl _ with
+    map_smul' _ x := by
+      simp only [AddEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, EquivLike.coe_coe,
+        AddEquiv.refl_apply, RingHom.id_apply]
+      induction x using Finsupp.induction with
+      | zero => simp only [smul_zero]
+      | single_add _ _ _ _ _ h =>
+        rw [smul_add, h]
+        change _ + asAlgebraHom _ _ _ = asAlgebraHom _ _ _
+        simp only [map_add, smul_single, smul_eq_mul, MonoidAlgebra.mul_def,
+          asAlgebraHom_def, MonoidAlgebra.lift_apply]
+        simp [free, MonoidAlgebra, asModule, ofMulAction_def, mapDomain, smul_sum, single_sum] }
 
 /-- `α` gives a `k[G]`-basis of the representation `free k G α`. -/
 noncomputable def freeAsModuleBasis : Basis α k[G] (free k G α).asModule where

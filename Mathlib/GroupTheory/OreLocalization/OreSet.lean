@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Submonoid.Defs
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
+
 # (Left) Ore sets
 
 This defines left Ore sets on arbitrary monoids.
@@ -18,6 +16,7 @@ This defines left Ore sets on arbitrary monoids.
 ## References
 
 * https://ncatlab.org/nlab/show/Ore+set
+
 -/
 
 @[expose] public section
@@ -68,9 +67,7 @@ variable {R : Type*} [Monoid R] {S : Submonoid R} [OreSet S]
 
 /-- Common factors on the right can be turned into common factors on the left, a weak form of
 cancellability. -/
-@[to_additive AddOreLocalization.ore_right_cancel
-/-- Common summands on the right can be turned into common summands on the left, a weak form of
-cancellability. -/]
+@[to_additive AddOreLocalization.ore_right_cancel]
 theorem ore_right_cancel (r₁ r₂ : R) (s : S) (h : r₁ * s = r₂ * s) : ∃ s' : S, s' * r₁ = s' * r₂ :=
   OreSet.ore_right_cancel r₁ r₂ s h
 
@@ -99,7 +96,7 @@ def oreCondition (r : R) (s : S) : Σ' r' : R, Σ' s' : S, s' * r = r' * s :=
   ⟨oreNum r s, oreDenom r s, ore_eq r s⟩
 
 /-- The trivial submonoid is an Ore set. -/
-@[to_additive AddOreLocalization.addOreSetBot /-- The trivial submonoid is an Ore set. -/]
+@[to_additive AddOreLocalization.addOreSetBot]
 instance oreSetBot : OreSet (⊥ : Submonoid R) where
   ore_right_cancel _ _ s h :=
     ⟨s, by
@@ -117,8 +114,7 @@ instance oreSetBot : OreSet (⊥ : Submonoid R) where
     simp [hs]
 
 /-- Every submonoid of a commutative monoid is an Ore set. -/
-@[to_additive AddOreLocalization.addOreSetComm
-/-- Every submonoid of an additive commutative monoid is an Ore set. -/]
+@[to_additive AddOreLocalization.addOreSetComm]
 instance (priority := 100) oreSetComm {R} [CommMonoid R] (S : Submonoid R) : OreSet S where
   ore_right_cancel m n s h := ⟨s, by rw [mul_comm (s : R) n, mul_comm (s : R) m, h]⟩
   oreNum r _ := r

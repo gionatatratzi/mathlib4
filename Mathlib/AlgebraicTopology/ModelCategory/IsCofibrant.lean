@@ -6,9 +6,7 @@ Authors: Joël Riou
 module
 
 public import Mathlib.AlgebraicTopology.ModelCategory.Instances
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 
 /-!
 # Fibrant and cofibrant objects in a model category
@@ -17,9 +15,10 @@ Once a category `C` has been endowed with a `CategoryWithCofibrations C`
 instance, it is possible to define the property `IsCofibrant X` for
 any `X : C` as an abbreviation for `Cofibration (initial.to X : ⊥_ C ⟶ X)`.
 (Fibrant objects are defined similarly.)
+
 -/
 
-public section
+@[expose] public section
 
 open CategoryTheory Limits
 
@@ -53,7 +52,8 @@ lemma isCofibrant_of_cofibration [(cofibrations C).IsStableUnderComposition]
 
 section
 
-variable (X Y : C) [(cofibrations C).IsStableUnderCobaseChange] [HasBinaryCoproduct X Y]
+variable (X Y : C) [(cofibrations C).IsStableUnderCobaseChange] [HasInitial C]
+  [HasBinaryCoproduct X Y]
 
 instance [hY : IsCofibrant Y] :
     Cofibration (coprod.inl : X ⟶ X ⨿ Y) := by
@@ -63,7 +63,8 @@ instance [hY : IsCofibrant Y] :
     ((IsPushout.of_isColimit_binaryCofan_of_isInitial
     (colimit.isColimit (pair X Y)) initialIsInitial).flip) hY
 
-instance [hX : IsCofibrant X] : Cofibration (coprod.inr : Y ⟶ X ⨿ Y) := by
+instance [HasInitial C] [HasBinaryCoproduct X Y] [hX : IsCofibrant X] :
+    Cofibration (coprod.inr : Y ⟶ X ⨿ Y) := by
   rw [isCofibrant_iff] at hX
   rw [cofibration_iff] at hX ⊢
   exact MorphismProperty.of_isPushout
@@ -101,7 +102,7 @@ lemma isFibrant_of_fibration [(fibrations C).IsStableUnderComposition]
 
 section
 
-variable (X Y : C) [(fibrations C).IsStableUnderBaseChange]
+variable (X Y : C) [(fibrations C).IsStableUnderBaseChange] [HasTerminal C]
   [HasBinaryProduct X Y]
 
 instance [hY : IsFibrant Y] :
@@ -112,7 +113,8 @@ instance [hY : IsFibrant Y] :
     (IsPullback.of_isLimit_binaryFan_of_isTerminal
       (limit.isLimit (pair X Y)) terminalIsTerminal).flip hY
 
-instance [hX : IsFibrant X] : Fibration (prod.snd : X ⨯ Y ⟶ Y) := by
+instance [HasTerminal C] [HasBinaryProduct X Y] [hX : IsFibrant X] :
+    Fibration (prod.snd : X ⨯ Y ⟶ Y) := by
   rw [isFibrant_iff] at hX
   rw [fibration_iff] at hX ⊢
   exact MorphismProperty.of_isPullback

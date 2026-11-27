@@ -1,8 +1,6 @@
-module
-
-public meta import Mathlib.Control.Random
-public import Batteries.Lean.LawfulMonad
-public import Mathlib.Tactic.NormNum
+import Mathlib.Control.Random
+import Mathlib.Tactic.NormNum
+import Batteries.Lean.LawfulMonad
 
 open Random
 

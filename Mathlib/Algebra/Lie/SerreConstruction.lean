@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Free
 public import Mathlib.Algebra.Lie.Quotient
-public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
+public import Mathlib.Data.Matrix.Cartan
 
 /-!
 # Serre construction of Lie algebras from Cartan matrices
@@ -47,9 +47,9 @@ However the difference is illusory since the construction stays inside the Lie s
 
 ## References
 
-* [N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*][bourbaki1968]
-* [N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 7--9*][bourbaki1975b] chapter VIII, §4.3
-* [J.P. Serre, *Complex Semisimple Lie Algebras*][serre1965] chapter VI, appendix
+* [N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*](bourbaki1968)
+* [N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 7--9*](bourbaki1975b) chapter VIII, §4.3
+* [J.P. Serre, *Complex Semisimple Lie Algebras*](serre1965) chapter VI, appendix
 
 ## Tags
 
@@ -149,13 +149,13 @@ deriving LieRing, Inhabited, LieAlgebra R
 namespace LieAlgebra
 
 /-- The exceptional split Lie algebra of type e₆. -/
-abbrev e₆ := Matrix.ToLieAlgebra R (CartanMatrix.E 6)
+abbrev e₆ := Matrix.ToLieAlgebra R CartanMatrix.E₆
 
 /-- The exceptional split Lie algebra of type e₇. -/
-abbrev e₇ := Matrix.ToLieAlgebra R (CartanMatrix.E 7)
+abbrev e₇ := Matrix.ToLieAlgebra R CartanMatrix.E₇
 
 /-- The exceptional split Lie algebra of type e₈. -/
-abbrev e₈ := Matrix.ToLieAlgebra R (CartanMatrix.E 8)
+abbrev e₈ := Matrix.ToLieAlgebra R CartanMatrix.E₈
 
 /-- The exceptional split Lie algebra of type f₄. -/
 abbrev f₄ := Matrix.ToLieAlgebra R CartanMatrix.F₄

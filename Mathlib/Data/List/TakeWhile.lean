@@ -6,14 +6,10 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 module
 
 public import Mathlib.Order.Basic
+public import Mathlib.Data.Nat.Basic
+public import Mathlib.Tactic.Set
 
-import Mathlib.Data.Nat.Basic
-import Mathlib.Tactic.Set
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
-/-! # `List.takeWhile` and `List.dropWhile` -/
+/-! ### List.takeWhile and List.dropWhile -/
 
 public section
 
@@ -118,7 +114,7 @@ lemma find?_eq_head?_dropWhile_not :
 
 lemma find?_not_eq_head?_dropWhile :
     l.find? (fun x ↦ !(p x)) = (l.dropWhile p).head? := by
-  convert! l.find?_eq_head?_dropWhile_not ?_
+  convert l.find?_eq_head?_dropWhile_not ?_
   simp
 
 variable {p} {l}
@@ -129,7 +125,7 @@ lemma find?_eq_head_dropWhile_not (h : ∃ x ∈ l, p x) :
 
 lemma find?_not_eq_head_dropWhile (h : ∃ x ∈ l, ¬p x) :
     l.find? (fun x ↦ !(p x)) = some ((l.dropWhile p).head (by simpa using h)) := by
-  convert! l.find?_eq_head_dropWhile_not ?_
+  convert l.find?_eq_head_dropWhile_not ?_
   · simp
   · simpa using h
 

@@ -5,7 +5,6 @@ Authors: Yury Kudryashov
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
 
 /-!
@@ -17,16 +16,14 @@ In this file we prove that $\lim_{x\to\infty}\frac{P(x)}{e^x}=0$ for any polynom
 
 Add more similar lemmas: limit at `-∞`, versions with $e^{cx}$ etc.
 
-## Tags
+## Keywords
 
 polynomial, limit, exponential
 -/
 
 public section
 
-open Filter Real
-
-open scoped Topology
+open Filter Topology Real
 
 namespace Polynomial
 

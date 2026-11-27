@@ -15,7 +15,7 @@ We place these here because, for reasons related to the import hierarchy, they c
 earlier files.
 -/
 
-public section
+@[expose] public section
 
 variable {α A : Type*}
 noncomputable section
@@ -50,7 +50,7 @@ end ContinuousMap
 
 namespace ZeroAtInftyContinuousMap
 
-open scoped ZeroAtInfty
+open ZeroAtInfty
 
 instance [TopologicalSpace α] [NonUnitalCStarAlgebra A] : NonUnitalCStarAlgebra C₀(α, A) where
 

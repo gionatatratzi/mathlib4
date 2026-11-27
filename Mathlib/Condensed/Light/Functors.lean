@@ -5,13 +5,9 @@ Authors: Dagur Asgeirsson
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.CartesianMonoidal
-public import Mathlib.CategoryTheory.Sites.PreservesLimits
+public import Mathlib.Condensed.Light.CartesianClosed
 public import Mathlib.Condensed.Light.TopCatAdjunction
 public import Mathlib.Topology.Category.LightProfinite.Cartesian
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Functors from categories of topological spaces to light condensed sets
@@ -23,6 +19,7 @@ sets.
 
 * `lightProfiniteToLightCondSet : LightProfinite.{u} ⥤ LightCondSet.{u}`
   is the yoneda sheaf functor.
+
 -/
 
 @[expose] public section
@@ -50,17 +47,16 @@ instance : lightProfiniteToLightCondSet.Full :=
 instance : lightProfiniteToLightCondSet.Faithful :=
   inferInstanceAs ((coherentTopology LightProfinite).yoneda).Faithful
 
-set_option backward.isDefEq.respectTransparency.types false in
 /--
 The functor from `LightProfinite` to `LightCondSet` factors through `TopCat`.
 -/
 @[simps!]
 noncomputable def lightProfiniteToLightCondSetIsoTopCatToLightCondSet :
     lightProfiniteToLightCondSet.{u} ≅ LightProfinite.toTopCat.{u} ⋙ topCatToLightCondSet.{u} :=
-  dsimp% NatIso.ofComponents fun X ↦ FullyFaithful.preimageIso (fullyFaithfulSheafToPresheaf _ _) <|
+  NatIso.ofComponents fun X ↦ FullyFaithful.preimageIso (fullyFaithfulSheafToPresheaf _ _) <|
     NatIso.ofComponents fun S ↦ {
-      hom := ↾fun f ↦ { toFun := f.hom }
-      inv := ↾fun f ↦ InducedCategory.homMk (TopCat.ofHom f) }
+      hom f := { toFun := f.hom }
+      inv f := InducedCategory.homMk (TopCat.ofHom f) }
 
 /--
 The functor from `LightProfinite` to `LightCondSet` preserves countable limits.
@@ -83,8 +79,8 @@ instance : PreservesFiniteLimits lightProfiniteToLightCondSet.{u} where
 The functor from `LightProfinite` to `LightCondSet` is monoidal with respect to the cartesian
 monoidal structure.
 -/
-noncomputable instance : lightProfiniteToLightCondSet.{u}.Monoidal :=
-  (Functor.Monoidal.nonempty_monoidal_iff_preservesFiniteProducts _).mpr inferInstance |>.some
-
-instance : PreservesFiniteCoproducts lightProfiniteToLightCondSet.{u} :=
-  inferInstanceAs <| PreservesFiniteCoproducts (coherentTopology _).yoneda
+noncomputable instance : lightProfiniteToLightCondSet.Monoidal := by
+  have : Nonempty lightProfiniteToLightCondSet.Monoidal := by
+    rw [Functor.Monoidal.nonempty_monoidal_iff_preservesFiniteProducts]
+    infer_instance
+  exact this.some

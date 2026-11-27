@@ -14,9 +14,11 @@ Once these basic instances are setup, the instances of more complex typeclasses 
 the corresponding `Prod` instances.
 -/
 
-public section
+@[expose] public section
 
 namespace ULift
+
+open Batteries
 
 universe v u
 

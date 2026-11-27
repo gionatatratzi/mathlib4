@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Data.Set.Finite.Lattice
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Partitions based on membership of a sequence of sets
 
@@ -32,6 +29,7 @@ The partition `memPartition f (n + 1)` is finer than `memPartition f n`.
 * `disjoint_memPartition`: the sets in `memPartition f n` are disjoint
 * `sUnion_memPartition`: the union of the sets in `memPartition f n` is `univ`
 * `finite_memPartition`: `memPartition f n` is finite
+
 -/
 
 @[expose] public section
@@ -73,7 +71,7 @@ lemma disjoint_memPartition (f : ℕ → Set α) (n : ℕ) {u v : Set α}
       exact fun huv' ↦ huv (huv' ▸ rfl)
     · exact Disjoint.mono_left inter_subset_right Set.disjoint_sdiff_right
     · exact Disjoint.mono_right inter_subset_right Set.disjoint_sdiff_left
-    · refine Disjoint.mono sdiff_subset sdiff_subset (ih hu' hv' ?_)
+    · refine Disjoint.mono diff_subset diff_subset (ih hu' hv' ?_)
       exact fun huv' ↦ huv (huv' ▸ rfl)
 
 @[simp]
@@ -98,7 +96,7 @@ lemma finite_memPartition (f : ℕ → Set α) (n : ℕ) : Set.Finite (memPartit
     rw [memPartition_succ]
     have : Finite (memPartition f n) := Set.finite_coe_iff.mp ih
     rw [← Set.finite_coe_iff]
-    simp_rw [ofPred_exists, ← exists_prop, ofPred_exists, ofPred_or]
+    simp_rw [setOf_exists, ← exists_prop, setOf_exists, setOf_or]
     refine Finite.Set.finite_biUnion (memPartition f n) _ (fun u _ ↦ ?_)
     rw [Set.finite_coe_iff]
     simp
@@ -110,11 +108,9 @@ noncomputable
 instance instFintype_memPartition (f : ℕ → Set α) (n : ℕ) : Fintype (memPartition f n) :=
   (finite_memPartition f n).fintype
 
-open scoped Classical in
+open Classical in
 /-- The set in `memPartition f n` to which `a : α` belongs. -/
--- Note: `Set` has no computational content, but Lean still attempts to compile it.
--- See https://github.com/leanprover/lean4/issues/14084.
-noncomputable def memPartitionSet (f : ℕ → Set α) : ℕ → α → Set α
+def memPartitionSet (f : ℕ → Set α) : ℕ → α → Set α
   | 0 => fun _ ↦ univ
   | n + 1 => fun a ↦ if a ∈ f n then memPartitionSet f n a ∩ f n else memPartitionSet f n a \ f n
 

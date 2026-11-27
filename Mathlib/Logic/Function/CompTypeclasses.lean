@@ -5,7 +5,8 @@ Authors: Antoine Chambert-Loir
 -/
 module
 
-import Mathlib.Init
+public import Mathlib.Tactic.TypeStar
+public import Mathlib.Tactic.Lemma
 
 /-!
 # Propositional typeclasses on several maps
@@ -19,9 +20,10 @@ by Frédéric Dupuis and Heather Macbeth for linear maps.
 
 TODO :
 * align with RingHomCompTriple
+
 -/
 
-public section
+@[expose] public section
 
 section CompTriple
 

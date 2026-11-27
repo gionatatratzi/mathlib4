@@ -5,8 +5,9 @@ Authors: Kim Morrison
 -/
 module
 
-public meta import Mathlib.Tactic.ToDual
+public import Aesop
 public import Mathlib.CategoryTheory.Category.Basic
+public meta import Mathlib.Tactic.ToDual
 
 /-!
 The `check_compositions` tactic,
@@ -42,26 +43,18 @@ def checkComposition (e : Expr) : MetaM Unit := do
     | Quiver.Hom _ _ X' Y' =>
       withReducibleAndInstances do
         if !(← isDefEq X' X) then
-          let (X', X) ← addPPExplicitToExposeDiff X' X
-          logInfo m!"In composition{indentD e}\n\
-            the source of{indentD f}\nis{indentD X'}\nbut should be{indentD X}"
+          logInfo m!"In composition\n  {e}\nthe source of\n  {f}\nis\n  {X'}\nbut should be\n  {X}"
         if !(← isDefEq Y' Y) then
-          let (Y', Y) ← addPPExplicitToExposeDiff Y' Y
-          logInfo m!"In composition{indentD e}\n\
-            the target of{indentD f}\nis{indentD Y'}\nbut should be{indentD Y}"
-    | _ => throwError "In composition{indentD e}\nthe type of{indentD f}\nis not a morphism."
+          logInfo m!"In composition\n  {e}\nthe target of\n  {f}\nis\n  {Y'}\nbut should be\n  {Y}"
+    | _ => throwError "In composition\n  {e}\nthe type of\n  {f}\nis not a morphism."
     match_expr ← inferType g with
     | Quiver.Hom _ _ Y' Z' =>
       withReducibleAndInstances do
         if !(← isDefEq Y' Y) then
-          let (Y', Y) ← addPPExplicitToExposeDiff Y' Y
-          logInfo m!"In composition{indentD e}\n\
-            the source of{indentD g}\nis{indentD Y'}\nbut should be{indentD Y}"
+          logInfo m!"In composition\n  {e}\nthe source of\n  {g}\nis\n  {Y'}\nbut should be\n  {Y}"
         if !(← isDefEq Z' Z) then
-          let (Z', Z) ← addPPExplicitToExposeDiff Z' Z
-          logInfo m!"In composition{indentD e}\n\
-            the target of{indentD g}\nis{indentD Z'}\nbut should be{indentD Z}"
-    | _ => throwError "In composition{indentD e}\nthe type of{indentD g}\nis not a morphism."
+          logInfo m!"In composition\n  {e}\nthe target of\n  {g}\nis\n  {Z'}\nbut should be\n  {Z}"
+    | _ => throwError "In composition\n  {e}\nthe type of\n  {g}\nis not a morphism."
   | _ => throwError "{e} is not a composition."
 
 /-- Check the typing of categorical compositions in an expression. -/

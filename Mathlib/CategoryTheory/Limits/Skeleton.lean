@@ -6,9 +6,7 @@ Authors: Fernando Chu
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Limits
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Skeletal
 
 /-!
 # (Co)limits of the skeleton of a category
@@ -23,7 +21,7 @@ If this is something we really want, we should consider changing the category in
 `ThinSkeleton C`.
 -/
 
-public section
+@[expose] public section
 
 noncomputable section
 
@@ -34,6 +32,7 @@ namespace CategoryTheory.Limits
 universe v₁ u₁ v₂ u₂ v₃ u₃ w w'
 
 variable {J : Type u₁} [Category.{v₁} J] {C : Type u₂} [Category.{v₂} C]
+  {D : Type u₃} [Category.{v₃} D]
 
 instance hasLimitsOfShape_skeleton [HasLimitsOfShape J C] : HasLimitsOfShape J (Skeleton C) :=
   hasLimitsOfShape_of_hasLimitsOfShape_createsLimitsOfShape (fromSkeleton C)

@@ -1,6 +1,4 @@
-module
-
-public meta import Mathlib.Tactic.Trace
+import Mathlib.Tactic.Trace
 
 set_option linter.unusedTactic false
 

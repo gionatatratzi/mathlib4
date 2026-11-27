@@ -5,8 +5,8 @@ Authors: Joël Riou
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Presheaf
 public import Mathlib.Algebra.Category.ModuleCat.Differentials.Basic
-public import Mathlib.Algebra.Category.ModuleCat.Presheaf.OfCommRing
 
 /-!
 # The presheaf of differentials of a presheaf of modules
@@ -34,6 +34,7 @@ derivations for `S ⟶ F.op ⋙ R` identify to derivations
 for `S' ⟶ R` where `S'` is the pullback by `F` of the presheaf of
 commutative rings `S` (the data is the same: it suffices
 to show that the two vanishing conditions `d_app` are equivalent).
+
 -/
 
 @[expose] public section
@@ -44,10 +45,10 @@ open CategoryTheory
 
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 
-namespace PresheafOfModulesOfCommRing
+namespace PresheafOfModules
 
 variable {S : Cᵒᵖ ⥤ CommRingCat.{u}} {F : C ⥤ D} {S' R : Dᵒᵖ ⥤ CommRingCat.{u}}
-  (M N : PresheafOfModulesOfCommRing.{v} R)
+  (M N : PresheafOfModules.{v} (R ⋙ forget₂ _ _))
   (φ : S ⟶ F.op ⋙ R) (φ' : S' ⟶ R)
 
 /-- Given a morphism of presheaves of commutative rings `φ : S ⟶ F.op ⋙ R`,
@@ -81,10 +82,10 @@ variable (d : M.Derivation φ)
 @[simps! d_apply]
 def postcomp (f : M ⟶ N) : N.Derivation φ where
   d := (f.app _).hom.toAddMonoidHom.comp d.d
-  d_map {X Y} g x := by simpa using PresheafOfModules.naturality_apply f g (d.d x)
+  d_map {X Y} g x := by simpa using naturality_apply f g (d.d x)
   d_app {X} a := by
     dsimp
-    rw [d_app]
+    erw [d_app]
     rw [map_zero]
 
 /-- The universal property that a derivation `d : M.Derivation φ` must
@@ -92,18 +93,18 @@ satisfy so that the presheaf of modules `M` can be considered as the presheaf of
 (relative) differentials of a presheaf of commutative rings `φ : S ⟶ F.op ⋙ R`. -/
 structure Universal where
   /-- An absolute derivation of `M'` descends as a morphism `M ⟶ M'`. -/
-  desc {M' : PresheafOfModulesOfCommRing.{v} R}
+  desc {M' : PresheafOfModules (R ⋙ forget₂ CommRingCat RingCat)}
     (d' : M'.Derivation φ) : M ⟶ M'
-  fac {M' : PresheafOfModulesOfCommRing.{v} R}
+  fac {M' : PresheafOfModules (R ⋙ forget₂ CommRingCat RingCat)}
     (d' : M'.Derivation φ) : d.postcomp (desc d') = d' := by cat_disch
-  postcomp_injective {M' : PresheafOfModulesOfCommRing.{v} R}
+  postcomp_injective {M' : PresheafOfModules (R ⋙ forget₂ CommRingCat RingCat)}
     (φ φ' : M ⟶ M') (h : d.postcomp φ = d.postcomp φ') : φ = φ' := by cat_disch
 
 attribute [simp] Universal.fac
 
 instance : Subsingleton d.Universal where
   allEq h₁ h₂ := by
-    suffices ∀ {M' : PresheafOfModulesOfCommRing.{v} R}
+    suffices ∀ {M' : PresheafOfModules (R ⋙ forget₂ CommRingCat RingCat)}
       (d' : M'.Derivation φ), h₁.desc d' = h₂.desc d' by
         cases h₁
         cases h₂
@@ -119,7 +120,7 @@ end Derivation
 /-- The property that there exists a universal derivation for
 a morphism of presheaves of commutative rings `S ⟶ F.op ⋙ R`. -/
 class HasDifferentials : Prop where
-  exists_universal_derivation : ∃ (M : PresheafOfModulesOfCommRing.{u} R)
+  exists_universal_derivation : ∃ (M : PresheafOfModules.{u} (R ⋙ forget₂ _ _))
       (d : M.Derivation φ), Nonempty d.Universal
 
 /-- Given a morphism of presheaves of commutative rings `φ : S ⟶ R`,
@@ -163,11 +164,11 @@ lemma mk_app (X : Dᵒᵖ) : (mk d d_map).app X = d X := rfl
 
 /-- Constructor for `Derivation.Universal` in the case `F` is the identity functor. -/
 def Universal.mk {d : M.Derivation' φ'}
-    (desc : ∀ {M' : PresheafOfModulesOfCommRing.{v} R}
+    (desc : ∀ {M' : PresheafOfModules (R ⋙ forget₂ _ _)}
       (_ : M'.Derivation' φ'), M ⟶ M')
-    (fac : ∀ {M' : PresheafOfModulesOfCommRing.{v} R}
+    (fac : ∀ {M' : PresheafOfModules (R ⋙ forget₂ _ _)}
       (d' : M'.Derivation' φ'), d.postcomp (desc d') = d')
-    (postcomp_injective : ∀ {M' : PresheafOfModulesOfCommRing.{v} R}
+    (postcomp_injective : ∀ {M' : PresheafOfModules (R ⋙ forget₂ _ _)}
       (α β : M ⟶ M'), d.postcomp α = d.postcomp β → α = β) : d.Universal where
   desc := desc
   fac := fac
@@ -179,19 +180,17 @@ end Derivation'
 
 namespace DifferentialsConstruction
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- The presheaf of relative differentials of a morphism of presheaves of
 commutative rings. -/
 @[simps -isSimp]
 noncomputable def relativeDifferentials' :
-    PresheafOfModulesOfCommRing.{u} R :=
-  mk (fun X ↦ CommRingCat.KaehlerDifferential (φ'.app X))
-    -- Have to hint `g' := R.map f` below, or it gets unfolded weirdly.
-    (fun f ↦ CommRingCat.KaehlerDifferential.map (g' := R.map f) (φ'.naturality f))
-    -- Without `dsimp`, `ext` doesn't pick up the right lemmas.
-    (fun _ ↦ by dsimp; ext; simp)
-    (fun _ _ ↦ by dsimp; ext; simp)
+    PresheafOfModules.{u} (R ⋙ forget₂ _ _) where
+  obj X := CommRingCat.KaehlerDifferential (φ'.app X)
+  -- Have to hint `g' := R.map f` below, or it gets unfolded weirdly.
+  map f := CommRingCat.KaehlerDifferential.map (g' := R.map f) (φ'.naturality f)
+  -- Without `dsimp`, `ext` doesn't pick up the right lemmas.
+  map_id _ := by dsimp; ext; simp
+  map_comp _ _ := by dsimp; ext; simp
 
 attribute [simp] relativeDifferentials'_obj
 
@@ -209,18 +208,16 @@ noncomputable def derivation' : (relativeDifferentials' φ').Derivation' φ' :=
   Derivation'.mk (fun X ↦ CommRingCat.KaehlerDifferential.D (φ'.app X))
     (fun _ _ f x ↦ (relativeDifferentials'_map_d φ' f x).symm)
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- The derivation `Derivation' φ'` is universal. -/
 noncomputable def isUniversal' : (derivation' φ').Universal :=
   Derivation'.Universal.mk
     (fun {M'} d' ↦
-      homMk (fun X ↦ (d'.app X).desc)
-        (fun f ↦ CommRingCat.KaehlerDifferential.ext (fun b ↦ by
+      { app := fun X ↦ (d'.app X).desc
+        naturality := fun {X Y} f ↦ CommRingCat.KaehlerDifferential.ext (fun b ↦ by
           dsimp
           rw [ModuleCat.Derivation.desc_d, Derivation'.app_apply]
           erw [relativeDifferentials'_map_d φ' f]
-          simp)))
+          simp) })
     (fun {M'} d' ↦ by
       ext X b
       apply ModuleCat.Derivation.desc_d)
@@ -232,4 +229,4 @@ instance : HasDifferentials (F := 𝟭 D) φ' := ⟨_, _, ⟨isUniversal' φ'⟩
 
 end DifferentialsConstruction
 
-end PresheafOfModulesOfCommRing
+end PresheafOfModules

@@ -5,13 +5,14 @@ Authors: Jeremy Avigad, Robert Y. Lewis, Johannes Hölzl, Mario Carneiro, Sébas
 -/
 module
 
+public import Mathlib.Data.ENNReal.Real
+public import Mathlib.Tactic.Bound.Attribute
 public import Mathlib.Topology.Bornology.Basic
 public import Mathlib.Topology.EMetricSpace.Defs
-
-import Mathlib.Tactic.Basify.Attr
+public import Mathlib.Topology.UniformSpace.Basic
 
 /-!
-# Pseudo-metric spaces
+## Pseudo-metric spaces
 
 This file defines pseudo-metric spaces: these differ from metric spaces by not imposing the
 condition `dist x y = 0 → x = y`.
@@ -24,35 +25,21 @@ continuity and uniform continuity.
 * `Dist α`: Endows a space `α` with a function `dist a b`.
 * `PseudoMetricSpace α`: A space endowed with a distance function, which can
   be zero even if the two elements are non-equal.
-* `PseudoMetricSpace.ofDistTopology`: Construct a pseudometric space from a compatible topology
-  and distance.
 * `Metric.ball x ε`: The set of all points `y` with `dist y x < ε`.
-* `Metric.closedBall x ε`: The set of all points `y` with `dist y x ≤ ε`.
-* `Metric.sphere x ε`: The set of all points `y` with `dist y x = ε`.
-* `nnDist a b`: `dist` as a function to the non-negative reals.
 * `Metric.Bounded s`: Whether a subset of a `PseudoMetricSpace` is bounded.
-* `PseudoMetricSpace.replaceUniformity`, `PseudoMetricSpace.replaceTopology`,
-  `PseudoMetricSpace.replaceBornology`: Tools to construct a pseudometric space on a type with a
-  pre-existing uniformity, topology, or bornology in such a way that the definitional equalities
-  for these structures are preserved; these are essential to avoid type class synthesis issues.
-* `Real.pseudoMetricSpace`: The pseudometric space structure on `ℝ` with
-  `dist x y = |x - y|`.
 * `MetricSpace α`: A `PseudoMetricSpace` with the guarantee `dist x y = 0 → x = y`.
 
-## Main results
+Additional useful definitions:
 
-* `PseudoMetricSpace.ext`: extensionality for pseudometric space structures.
-* `dist_triangle`, `dist_nonneg`, `nnDist_triangle`: core distance inequalities.
-* `Metric.mk_uniformity_basis`, `Metric.mk_uniformity_basis_le`: tools for constructing bases for
-  the uniformity, with `Metric.nhds_basis_ball` and `Metric.nhds_basis_closedBall` as basic
-  neighborhood-basis corollaries.
-* `Metric.tendsto_nhds_nhds`, `Metric.continuous_iff`: epsilon-delta characterizations of
-  convergence and continuity.
-* `Metric.mem_closure_iff`, `Metric.dense_iff`: characterizations of closure and dense sets.
+* `nndist a b`: `dist` as a function to the non-negative reals.
+* `Metric.closedBall x ε`: The set of all points `y` with `dist y x ≤ ε`.
+* `Metric.sphere x ε`: The set of all points `y` with `dist y x = ε`.
+
+TODO (anyone): Add "Main results" section.
 
 ## Tags
 
-pseudometric space, dist
+pseudo_metric, dist
 -/
 
 @[expose] public section
@@ -70,7 +57,6 @@ theorem UniformSpace.ofDist_aux (ε : ℝ) (hε : 0 < ε) : ∃ δ > (0 : ℝ), 
   ⟨ε / 2, half_pos hε, fun _x hx _y hy => add_halves ε ▸ add_lt_add hx hy⟩
 
 /-- Construct a uniform structure from a distance function and metric space axioms -/
-@[instance_reducible]
 def UniformSpace.ofDist (dist : α → α → ℝ) (dist_self : ∀ x : α, dist x x = 0)
     (dist_comm : ∀ x y : α, dist x y = dist y x)
     (dist_triangle : ∀ x y z : α, dist x z ≤ dist x y + dist y z) : UniformSpace α :=
@@ -97,7 +83,7 @@ abbrev Bornology.ofDist {α : Type*} (dist : α → α → ℝ) (dist_comm : ∀
     fun z => ⟨dist z z, forall_eq.2 <| forall_eq.2 le_rfl⟩
 
 /-- The distance function (given an ambient metric space on `α`), which returns
-a real number `dist x y` given `x y : α`. This type class does not enforce non-negativity. -/
+  a nonnegative real number `dist x y` given `x y : α`. -/
 @[ext]
 class Dist (α : Type*) where
   /-- Distance between two points -/
@@ -136,13 +122,12 @@ ensures that we do not get a diamond when doing
 `[PseudoMetricSpace α] [PseudoMetricSpace β] : TopologicalSpace (α × β)`:
 The product metric and product topology agree, but not definitionally so.
 See Note [forgetful inheritance]. -/
-@[wikidata Q1397059]
 class PseudoMetricSpace (α : Type u) : Type u extends Dist α where
   dist_self : ∀ x : α, dist x x = 0
   dist_comm : ∀ x y : α, dist x y = dist y x
   dist_triangle : ∀ x y z : α, dist x z ≤ dist x y + dist y z
   /-- Extended distance between two points -/
-  edist : α → α → ℝ≥0∞ := fun x y => ENNReal.ofNNReal (.mk (dist x y) (dist_nonneg' _ ‹_› ‹_› ‹_›))
+  edist : α → α → ℝ≥0∞ := fun x y => ENNReal.ofNNReal ⟨dist x y, dist_nonneg' _ ‹_› ‹_› ‹_›⟩
   edist_dist : ∀ x y : α, edist x y = ENNReal.ofReal (dist x y) := by
     intro x y; exact ENNReal.coe_nnreal_eq _
   toUniformSpace : UniformSpace α := .ofDist dist dist_self dist_comm dist_triangle
@@ -169,8 +154,7 @@ theorem PseudoMetricSpace.ext {α : Type*} {m m' : PseudoMetricSpace α}
 
 variable [PseudoMetricSpace α]
 
-attribute [instance_reducible, instance]
-  PseudoMetricSpace.toUniformSpace PseudoMetricSpace.toBornology
+attribute [instance] PseudoMetricSpace.toUniformSpace PseudoMetricSpace.toBornology
 
 -- see Note [lower instance priority]
 instance (priority := 200) PseudoMetricSpace.toEDist : EDist α :=
@@ -179,7 +163,6 @@ instance (priority := 200) PseudoMetricSpace.toEDist : EDist α :=
 /-- Construct a pseudo-metric space structure whose underlying topological space structure
 (definitionally) agrees which a pre-existing topology which is compatible with a given distance
 function. -/
-@[instance_reducible]
 def PseudoMetricSpace.ofDistTopology {α : Type u} [TopologicalSpace α] (dist : α → α → ℝ)
     (dist_self : ∀ x : α, dist x x = 0) (dist_comm : ∀ x y : α, dist x y = dist y x)
     (dist_triangle : ∀ x y z : α, dist x z ≤ dist x y + dist y z)
@@ -253,12 +236,11 @@ theorem dist_nonneg {x y : α} : 0 ≤ dist x y :=
 
 namespace Mathlib.Meta.Positivity
 
-open Lean Qq
+open Lean Meta Qq Function
 
 /-- Extension for the `positivity` tactic: distances are nonnegative. -/
 @[positivity Dist.dist _ _]
-meta def evalDist : PositivityExt where eval {u α} _zα pα? e :=
-  match pα? with | none => pure .none | some _ => do
+meta def evalDist : PositivityExt where eval {u α} _zα _pα e := do
   match u, α, e with
   | 0, ~q(ℝ), ~q(@Dist.dist $β $inst $a $b) =>
     let _inst ← synthInstanceQ q(PseudoMetricSpace $β)
@@ -275,11 +257,8 @@ example {x y : α} : 0 ≤ dist x y := by positivity
 /-- A version of `Dist` that takes value in `ℝ≥0`. -/
 class NNDist (α : Type*) where
   /-- Nonnegative distance between two points -/
-  nnDist : α → α → ℝ≥0
+  nndist : α → α → ℝ≥0
 
-export NNDist (nnDist)
-
-@[deprecated (since := "2026-11-07")] alias NNDist.nndist := NNDist.nnDist
 export NNDist (nndist)
 
 -- see Note [lower instance priority]
@@ -287,62 +266,50 @@ export NNDist (nndist)
 instance (priority := 100) PseudoMetricSpace.toNNDist : NNDist α :=
   ⟨fun a b => ⟨dist a b, dist_nonneg⟩⟩
 
-/-- Express `dist` in terms of `nnDist` -/
-theorem dist_nnDist (x y : α) : dist x y = nnDist x y := rfl
-
-@[deprecated (since := "2026-11-07")] alias dist_nndist := dist_nnDist
-
-@[simp, norm_cast, basify_op]
-theorem coe_nnDist (x y : α) : ↑(nnDist x y) = dist x y := rfl
-
-@[deprecated (since := "2026-11-07")] alias coe_nndist := coe_nnDist
-
-/-- Express `edist` in terms of `nnDist` -/
-theorem eDist_nnDist (x y : α) : edist x y = nnDist x y := by
-  rw [edist_dist, dist_nnDist, ENNReal.ofReal_coe_nnreal]
-
-@[deprecated (since := "2026-11-07")] alias edist_nndist := eDist_nnDist
-
-/-- Express `nnDist` in terms of `edist` -/
-theorem nnDist_edist (x y : α) : nnDist x y = (edist x y).toNNReal := by
-  simp [eDist_nnDist]
-
-@[deprecated (since := "2026-11-07")] alias nndist_edist := nnDist_edist
+/-- Express `dist` in terms of `nndist` -/
+theorem dist_nndist (x y : α) : dist x y = nndist x y := rfl
 
 @[simp, norm_cast]
-theorem coe_nnreal_ennreal_nnDist (x y : α) : ↑(nnDist x y) = edist x y :=
-  (eDist_nnDist x y).symm
+theorem coe_nndist (x y : α) : ↑(nndist x y) = dist x y := rfl
 
-@[deprecated (since := "2026-11-07")] alias coe_nnreal_ennreal_nndist := coe_nnreal_ennreal_nnDist
+/-- Express `edist` in terms of `nndist` -/
+theorem edist_nndist (x y : α) : edist x y = nndist x y := by
+  rw [edist_dist, dist_nndist, ENNReal.ofReal_coe_nnreal]
+
+/-- Express `nndist` in terms of `edist` -/
+theorem nndist_edist (x y : α) : nndist x y = (edist x y).toNNReal := by
+  simp [edist_nndist]
 
 @[simp, norm_cast]
-theorem edist_lt_coe {x y : α} {c : ℝ≥0} : edist x y < c ↔ nnDist x y < c := by
-  rw [eDist_nnDist, ENNReal.coe_lt_coe]
+theorem coe_nnreal_ennreal_nndist (x y : α) : ↑(nndist x y) = edist x y :=
+  (edist_nndist x y).symm
 
 @[simp, norm_cast]
-theorem edist_le_coe {x y : α} {c : ℝ≥0} : edist x y ≤ c ↔ nnDist x y ≤ c := by
-  rw [eDist_nnDist, ENNReal.coe_le_coe]
+theorem edist_lt_coe {x y : α} {c : ℝ≥0} : edist x y < c ↔ nndist x y < c := by
+  rw [edist_nndist, ENNReal.coe_lt_coe]
+
+@[simp, norm_cast]
+theorem edist_le_coe {x y : α} {c : ℝ≥0} : edist x y ≤ c ↔ nndist x y ≤ c := by
+  rw [edist_nndist, ENNReal.coe_le_coe]
 
 /-- In a pseudometric space, the extended distance is always finite -/
 theorem edist_lt_top {α : Type*} [PseudoMetricSpace α] (x y : α) : edist x y < ⊤ :=
   (edist_dist x y).symm ▸ ENNReal.ofReal_lt_top
 
 /-- In a pseudometric space, the extended distance is always finite -/
-@[aesop (rule_sets := [finiteness]) safe apply, simp]
+@[aesop (rule_sets := [finiteness]) safe apply]
 theorem edist_ne_top (x y : α) : edist x y ≠ ⊤ :=
   (edist_lt_top x y).ne
 
-/-- `nnDist x x` vanishes -/
-@[simp] theorem nnDist_self (a : α) : nnDist a a = 0 := NNReal.coe_eq_zero.1 (dist_self a)
-
-@[deprecated (since := "2026-11-07")] alias nndist_self := nnDist_self
+/-- `nndist x x` vanishes -/
+@[simp] theorem nndist_self (a : α) : nndist a a = 0 := NNReal.coe_eq_zero.1 (dist_self a)
 
 @[simp, norm_cast]
-theorem dist_lt_coe {x y : α} {c : ℝ≥0} : dist x y < c ↔ nnDist x y < c :=
+theorem dist_lt_coe {x y : α} {c : ℝ≥0} : dist x y < c ↔ nndist x y < c :=
   Iff.rfl
 
 @[simp, norm_cast]
-theorem dist_le_coe {x y : α} {c : ℝ≥0} : dist x y ≤ c ↔ nnDist x y ≤ c :=
+theorem dist_le_coe {x y : α} {c : ℝ≥0} : dist x y ≤ c ↔ nndist x y ≤ c :=
   Iff.rfl
 
 @[simp]
@@ -354,31 +321,21 @@ theorem edist_le_ofReal {x y : α} {r : ℝ} (hr : 0 ≤ r) :
     edist x y ≤ ENNReal.ofReal r ↔ dist x y ≤ r := by
   rw [edist_dist, ENNReal.ofReal_le_ofReal_iff hr]
 
-/-- Express `nnDist` in terms of `dist` -/
-theorem nnDist_dist (x y : α) : nnDist x y = Real.toNNReal (dist x y) := by
-  rw [dist_nnDist, Real.toNNReal_coe]
+/-- Express `nndist` in terms of `dist` -/
+theorem nndist_dist (x y : α) : nndist x y = Real.toNNReal (dist x y) := by
+  rw [dist_nndist, Real.toNNReal_coe]
 
-@[deprecated (since := "2026-11-07")] alias nndist_dist := nnDist_dist
-
-theorem nnDist_comm (x y : α) : nnDist x y = nnDist y x := NNReal.eq <| dist_comm x y
-
-@[deprecated (since := "2026-11-07")] alias nndist_comm := nnDist_comm
+theorem nndist_comm (x y : α) : nndist x y = nndist y x := NNReal.eq <| dist_comm x y
 
 /-- Triangle inequality for the nonnegative distance -/
-theorem nnDist_triangle (x y z : α) : nnDist x z ≤ nnDist x y + nnDist y z :=
+theorem nndist_triangle (x y z : α) : nndist x z ≤ nndist x y + nndist y z :=
   dist_triangle _ _ _
 
-@[deprecated (since := "2026-11-07")] alias nndist_triangle := nnDist_triangle
-
-theorem nnDist_triangle_left (x y z : α) : nnDist x y ≤ nnDist z x + nnDist z y :=
+theorem nndist_triangle_left (x y z : α) : nndist x y ≤ nndist z x + nndist z y :=
   dist_triangle_left _ _ _
 
-@[deprecated (since := "2026-11-07")] alias nndist_triangle_left := nnDist_triangle_left
-
-theorem nnDist_triangle_right (x y z : α) : nnDist x y ≤ nnDist x z + nnDist y z :=
+theorem nndist_triangle_right (x y z : α) : nndist x y ≤ nndist x z + nndist y z :=
   dist_triangle_right _ _ _
-
-@[deprecated (since := "2026-11-07")] alias nndist_triangle_right := nnDist_triangle_right
 
 /-- Express `dist` in terms of `edist` -/
 theorem dist_edist (x y : α) : dist x y = (edist x y).toReal := by
@@ -390,7 +347,6 @@ namespace Metric
 variable {x y z : α} {δ ε ε₁ ε₂ : ℝ} {s : Set α}
 
 /-- `ball x ε` is the set of all points `y` with `dist y x < ε` -/
-@[wikidata Q838611]
 def ball (x : α) (ε : ℝ) : Set α :=
   { y | dist y x < ε }
 
@@ -425,13 +381,13 @@ theorem exists_lt_mem_ball_of_mem_ball (h : x ∈ ball y ε) : ∃ ε' < ε, x �
   simpa [mem_ball] using exists_between' h
 
 theorem ball_eq_ball (ε : ℝ) (x : α) :
-    SetRel.ball {p | dist p.2 p.1 < ε} x = Metric.ball x ε := by
-  ext
-  simp [dist_comm, SetRel.ball]
+    UniformSpace.ball x { p | dist p.2 p.1 < ε } = Metric.ball x ε :=
+  rfl
 
 theorem ball_eq_ball' (ε : ℝ) (x : α) :
-    SetRel.ball {p | dist p.1 p.2 < ε} x = Metric.ball x ε :=
-  rfl
+    UniformSpace.ball x { p | dist p.1 p.2 < ε } = Metric.ball x ε := by
+  ext
+  simp [dist_comm, UniformSpace.ball]
 
 @[simp]
 theorem iUnion_ball_nat (x : α) : ⋃ n : ℕ, ball x n = univ :=
@@ -448,9 +404,6 @@ def closedBall (x : α) (ε : ℝ) :=
 @[simp] theorem mem_closedBall : y ∈ closedBall x ε ↔ dist y x ≤ ε := Iff.rfl
 
 theorem mem_closedBall' : y ∈ closedBall x ε ↔ dist x y ≤ ε := by rw [dist_comm, mem_closedBall]
-
-theorem nonneg_of_mem_closedBall (hy : y ∈ closedBall x ε) : 0 ≤ ε :=
-  dist_nonneg.trans hy
 
 /-- `sphere x ε` is the set of all points `y` with `dist y x = ε` -/
 def sphere (x : α) (ε : ℝ) := { y | dist y x = ε }
@@ -536,16 +489,12 @@ theorem sphere_union_ball : sphere x ε ∪ ball x ε = closedBall x ε := by
   rw [union_comm, ball_union_sphere]
 
 @[simp]
-theorem closedBall_sdiff_sphere : closedBall x ε \ sphere x ε = ball x ε := by
-  rw [← ball_union_sphere, Set.union_sdiff_cancel_right sphere_disjoint_ball.symm.le_bot]
-
-@[deprecated (since := "2026-06-03")] alias closedBall_diff_sphere := closedBall_sdiff_sphere
+theorem closedBall_diff_sphere : closedBall x ε \ sphere x ε = ball x ε := by
+  rw [← ball_union_sphere, Set.union_diff_cancel_right sphere_disjoint_ball.symm.le_bot]
 
 @[simp]
-theorem closedBall_sdiff_ball : closedBall x ε \ ball x ε = sphere x ε := by
-  rw [← ball_union_sphere, Set.union_sdiff_cancel_left sphere_disjoint_ball.symm.le_bot]
-
-@[deprecated (since := "2026-06-03")] alias closedBall_diff_ball := closedBall_sdiff_ball
+theorem closedBall_diff_ball : closedBall x ε \ ball x ε = sphere x ε := by
+  rw [← ball_union_sphere, Set.union_diff_cancel_left sphere_disjoint_ball.symm.le_bot]
 
 theorem mem_ball_comm : x ∈ ball y ε ↔ y ∈ ball x ε := by rw [mem_ball', mem_ball]
 
@@ -578,7 +527,6 @@ theorem closedBall_subset_closedBall' (h : ε₁ + dist x y ≤ ε₂) :
     _ ≤ ε₁ + dist x y := by gcongr; exact hz
     _ ≤ ε₂ := h
 
-@[gcongr strict]
 theorem closedBall_subset_ball (h : ε₁ < ε₂) : closedBall x ε₁ ⊆ ball x ε₂ :=
   fun y (yh : dist y x ≤ ε₁) => lt_of_le_of_lt yh h
 
@@ -649,7 +597,7 @@ theorem forall_of_forall_mem_ball (p : α → Prop) (x : α)
 
 theorem isBounded_iff {s : Set α} :
     IsBounded s ↔ ∃ C : ℝ, ∀ ⦃x⦄, x ∈ s → ∀ ⦃y⦄, y ∈ s → dist x y ≤ C := by
-  rw [isBounded_def, ← Filter.mem_sets, @PseudoMetricSpace.cobounded_sets α, mem_ofPred_eq,
+  rw [isBounded_def, ← Filter.mem_sets, @PseudoMetricSpace.cobounded_sets α, mem_setOf_eq,
     compl_compl]
 
 lemma boundedSpace_iff : BoundedSpace α ↔ ∃ C, ∀ a b : α, dist a b ≤ C := by
@@ -667,21 +615,17 @@ theorem isBounded_iff_exists_ge {s : Set α} (c : ℝ) :
   ⟨fun h => ((eventually_ge_atTop c).and (isBounded_iff_eventually.1 h)).exists, fun h =>
     isBounded_iff.2 <| h.imp fun _ => And.right⟩
 
-theorem isBounded_iff_nnDist {s : Set α} :
-    IsBounded s ↔ ∃ C : ℝ≥0, ∀ ⦃x⦄, x ∈ s → ∀ ⦃y⦄, y ∈ s → nnDist x y ≤ C := by
-  simp only [isBounded_iff_exists_ge 0, NNReal.exists, ← NNReal.coe_le_coe, ← dist_nnDist,
+theorem isBounded_iff_nndist {s : Set α} :
+    IsBounded s ↔ ∃ C : ℝ≥0, ∀ ⦃x⦄, x ∈ s → ∀ ⦃y⦄, y ∈ s → nndist x y ≤ C := by
+  simp only [isBounded_iff_exists_ge 0, NNReal.exists, ← NNReal.coe_le_coe, ← dist_nndist,
     NNReal.coe_mk, exists_prop]
 
-@[deprecated (since := "2026-11-07")] alias isBounded_iff_nndist := isBounded_iff_nnDist
-
-lemma boundedSpace_iff_nnDist : BoundedSpace α ↔ ∃ C, ∀ a b : α, nnDist a b ≤ C := by
-  rw [← isBounded_univ, Metric.isBounded_iff_nnDist]
+lemma boundedSpace_iff_nndist : BoundedSpace α ↔ ∃ C, ∀ a b : α, nndist a b ≤ C := by
+  rw [← isBounded_univ, Metric.isBounded_iff_nndist]
   simp
 
-@[deprecated (since := "2026-11-07")] alias boundedSpace_iff_nndist := boundedSpace_iff_nnDist
-
 lemma boundedSpace_iff_edist : BoundedSpace α ↔ ∃ C : ℝ≥0, ∀ a b : α, edist a b ≤ C := by
-  simp [Metric.boundedSpace_iff_nnDist]
+  simp [Metric.boundedSpace_iff_nndist]
 
 theorem toUniformSpace_eq :
     ‹PseudoMetricSpace α›.toUniformSpace = .ofDist dist dist_self dist_comm dist_triangle :=
@@ -751,24 +695,13 @@ protected theorem mk_uniformity_basis_le {β : Type*} {p : β → Prop} {f : β 
     rcases exists_between ε₀ with ⟨ε', hε'⟩
     rcases hf ε' hε'.1 with ⟨i, hi, H⟩
     exact ⟨i, hi, fun x (hx : _ ≤ _) => hε <| lt_of_le_of_lt (le_trans hx H) hε'.2⟩
-  · exact fun ⟨i, hi, H⟩ => ⟨f i, hf₀ i hi, fun x (hx : _ < _) => H (mem_ofPred.2 hx.le)⟩
+  · exact fun ⟨i, hi, H⟩ => ⟨f i, hf₀ i hi, fun x (hx : _ < _) => H (mem_setOf.2 hx.le)⟩
 
 /-- Constant size closed neighborhoods of the diagonal form a basis
 of the uniformity filter. -/
 theorem uniformity_basis_dist_le :
     (𝓤 α).HasBasis ((0 : ℝ) < ·) fun ε => { p : α × α | dist p.1 p.2 ≤ ε } :=
   Metric.mk_uniformity_basis_le (fun _ => id) fun ε ε₀ => ⟨ε, ε₀, le_refl ε⟩
-
-theorem uniformity_basis_dist_le_inv_nat_succ :
-    (𝓤 α).HasBasis (fun _ => True) fun n : ℕ => { p : α × α | dist p.1 p.2 ≤ 1 / (↑n + 1) } :=
-  Metric.mk_uniformity_basis_le (fun n _ => div_pos zero_lt_one <| Nat.cast_add_one_pos n)
-    fun _ε ε0 => (exists_nat_one_div_lt ε0).imp fun _n hn => ⟨trivial, hn.le⟩
-
-theorem uniformity_basis_dist_le_inv_nat_pos :
-    (𝓤 α).HasBasis (fun n : ℕ => 0 < n) fun n : ℕ => { p : α × α | dist p.1 p.2 ≤ 1 / ↑n } :=
-  Metric.mk_uniformity_basis_le (fun n hn => div_pos zero_lt_one <| Nat.cast_pos.2 hn) fun _ε ε0 =>
-    let ⟨n, hn⟩ := exists_nat_one_div_lt ε0
-    ⟨n + 1, n.succ_pos, by simpa using hn.le⟩
 
 theorem uniformity_basis_dist_le_pow {r : ℝ} (h0 : 0 < r) (h1 : r < 1) :
     (𝓤 α).HasBasis (fun _ : ℕ => True) fun n : ℕ => { p : α × α | dist p.1 p.2 ≤ r ^ n } :=
@@ -822,8 +755,8 @@ theorem eventually_nhds_prod_iff {f : Filter ι} {x₀ : α} {p : α × ι → P
     (∀ᶠ x in 𝓝 x₀ ×ˢ f, p x) ↔ ∃ ε > (0 : ℝ), ∃ pa : ι → Prop, (∀ᶠ i in f, pa i) ∧
       ∀ ⦃x⦄, dist x x₀ < ε → ∀ ⦃i⦄, pa i → p (x, i) := by
   refine (nhds_basis_ball.prod f.basis_sets).eventually_iff.trans ?_
-  simp only [Prod.exists, forall_prod_set, id, mem_ball, and_assoc, exists_and_left,
-    Set.mem_surjective.exists, eventually_mem_set]
+  simp only [Prod.exists, forall_prod_set, id, mem_ball, and_assoc, exists_and_left]
+  rfl
 
 /-- A version of `Filter.eventually_prod_iff` where the second filter consists of neighborhoods
 in a pseudo-metric space. -/
@@ -831,10 +764,9 @@ theorem eventually_prod_nhds_iff {f : Filter ι} {x₀ : α} {p : ι × α → P
     (∀ᶠ x in f ×ˢ 𝓝 x₀, p x) ↔ ∃ pa : ι → Prop, (∀ᶠ i in f, pa i) ∧
       ∃ ε > 0, ∀ ⦃i⦄, pa i → ∀ ⦃x⦄, dist x x₀ < ε → p (i, x) := by
   rw [eventually_swap_iff, Metric.eventually_nhds_prod_iff]
-  constructor
-  all_goals
-    rintro ⟨a1, a2, a3, a4, a5⟩
-    exact ⟨a3, a4, a1, a2, fun _ b1 b2 b3 => a5 b3 b1⟩
+  constructor <;>
+    · rintro ⟨a1, a2, a3, a4, a5⟩
+      exact ⟨a3, a4, a1, a2, fun _ b1 b2 b3 => a5 b3 b1⟩
 
 theorem nhds_basis_closedBall : (𝓝 x).HasBasis (fun ε : ℝ => 0 < ε) (closedBall x) :=
   nhds_basis_uniformity uniformity_basis_dist_le
@@ -846,14 +778,6 @@ theorem nhds_basis_ball_inv_nat_succ :
 theorem nhds_basis_ball_inv_nat_pos :
     (𝓝 x).HasBasis (fun n => 0 < n) fun n : ℕ => ball x (1 / ↑n) :=
   nhds_basis_uniformity uniformity_basis_dist_inv_nat_pos
-
-theorem nhds_basis_closedBall_inv_nat_succ :
-    (𝓝 x).HasBasis (fun _ => True) fun n : ℕ => closedBall x (1 / (↑n + 1)) :=
-  nhds_basis_uniformity uniformity_basis_dist_le_inv_nat_succ
-
-theorem nhds_basis_closedBall_inv_nat_pos :
-    (𝓝 x).HasBasis (fun n => 0 < n) fun n : ℕ => closedBall x (1 / ↑n) :=
-  nhds_basis_uniformity uniformity_basis_dist_le_inv_nat_pos
 
 theorem nhds_basis_ball_pow {r : ℝ} (h0 : 0 < r) (h1 : r < 1) :
     (𝓝 x).HasBasis (fun _ => True) fun n : ℕ => ball x (r ^ n) :=
@@ -969,7 +893,7 @@ iff the distances between distinct points are uniformly bounded away from zero. 
 protected lemma uniformSpace_eq_bot :
     ‹PseudoMetricSpace α›.toUniformSpace = ⊥ ↔
       ∃ r : ℝ, 0 < r ∧ Pairwise (r ≤ dist · · : α → α → Prop) := by
-  simp only [uniformity_basis_dist.uniformSpace_eq_bot, mem_ofPred_eq, not_lt]
+  simp only [uniformity_basis_dist.uniformSpace_eq_bot, mem_setOf_eq, not_lt]
 
 end Metric
 
@@ -981,7 +905,7 @@ lemma DiscreteTopology.of_forall_le_dist {α} [PseudoMetricSpace α] {r : ℝ} (
     (hr : Pairwise (r ≤ dist · · : α → α → Prop)) : DiscreteTopology α :=
   ⟨by rw [Metric.uniformSpace_eq_bot.2 ⟨r, hpos, hr⟩, UniformSpace.toTopologicalSpace_bot]⟩
 
-/-! Instantiate a pseudometric space as a pseudoemetric space. Before we can state the instance,
+/- Instantiate a pseudometric space as a pseudoemetric space. Before we can state the instance,
 we need to show that the uniform structure coming from the edistance and the
 distance coincide. -/
 
@@ -998,7 +922,7 @@ theorem Metric.uniformity_edist_aux {α} (d : α → α → ℝ≥0) :
     exact fun _ => ENNReal.coe_lt_coe.1
 
 theorem Metric.uniformity_edist : 𝓤 α = ⨅ ε > 0, 𝓟 { p : α × α | edist p.1 p.2 < ε } := by
-  simp only [PseudoMetricSpace.uniformity_dist, dist_nnDist, eDist_nnDist,
+  simp only [PseudoMetricSpace.uniformity_dist, dist_nndist, edist_nndist,
     Metric.uniformity_edist_aux]
 
 -- see Note [lower instance priority]
@@ -1025,16 +949,25 @@ theorem Metric.eball_ofReal {x : α} {ε : ℝ} : eball x (.ofReal ε) = ball x 
   simp only [mem_eball, mem_ball, edist_dist]
   exact ENNReal.ofReal_lt_ofReal_iff_of_nonneg dist_nonneg
 
+@[deprecated (since := "2026-01-24")]
+alias Metric.emetric_ball := Metric.eball_ofReal
+
 /-- Balls defined using the distance or the edistance coincide -/
 @[simp]
 theorem Metric.eball_coe {x : α} {ε : ℝ≥0} : eball x ε = ball x ε := by
   rw [← eball_ofReal]
   simp
 
+@[deprecated (since := "2026-01-24")]
+alias Metric.emetric_ball_nnreal := Metric.eball_coe
+
 /-- Closed balls defined using the distance or the edistance coincide -/
 theorem Metric.closedEBall_ofReal {x : α} {ε : ℝ} (h : 0 ≤ ε) :
     closedEBall x (.ofReal ε) = closedBall x ε := by
   ext y; simp [edist_le_ofReal h]
+
+@[deprecated (since := "2026-01-24")]
+alias Metric.emetric_closedBall := Metric.closedEBall_ofReal
 
 /-- Closed balls defined using the distance or the edistance coincide -/
 @[simp]
@@ -1042,19 +975,18 @@ theorem Metric.closedEBall_coe {x : α} {ε : ℝ≥0} :
     closedEBall x ε = closedBall x ε := by
   rw [← closedEBall_ofReal ε.coe_nonneg, ENNReal.ofReal_coe_nnreal]
 
-/-- Metric ball of radius `r` is a subset of the extended metric ball of radius `ENNReal.ofReal r`.
-
-For `r ≥ 0`, this inclusion is an equality, see `Metric.closedEBall_ofReal`. -/
-theorem Metric.closedBall_subset_closedEBall {x : α} {r : ℝ} :
-    closedBall x r ⊆ closedEBall x (.ofReal r) := by
-  simp +contextual [subset_def, edist_dist, ENNReal.ofReal_le_ofReal]
+@[deprecated (since := "2026-01-24")]
+alias Metric.emetric_closedBall_nnreal := Metric.closedEBall_coe
 
 @[simp]
 theorem Metric.eball_top (x : α) : eball x ⊤ = univ :=
   eq_univ_of_forall fun _ => edist_lt_top _ _
 
+@[deprecated (since := "2026-01-24")]
+alias Metric.emetric_ball_top := Metric.eball_top
+
 /-- Build a new pseudometric space from an old one where the bundled uniform structure is provably
-(but typically non-definitionally) equal to some given uniform structure.
+(but typically non-definitionaly) equal to some given uniform structure.
 See Note [forgetful inheritance].
 See Note [reducible non-instances].
 -/
@@ -1076,7 +1008,7 @@ example {α} [U : UniformSpace α] (m : PseudoMetricSpace α)
   with_reducible_and_instances rfl
 
 /-- Build a new pseudometric space from an old one where the bundled topological structure is
-provably (but typically non-definitionally) equal to some given topological structure.
+provably (but typically non-definitionaly) equal to some given topological structure.
 See Note [forgetful inheritance].
 See Note [reducible non-instances].
 -/
@@ -1098,9 +1030,7 @@ abbrev PseudoEMetricSpace.toPseudoMetricSpaceOfDist {X : Type*} [e : PseudoEMetr
     (dist : X → X → ℝ) (dist_nonneg : ∀ x y, 0 ≤ dist x y)
     (h : ∀ x y, edist x y = .ofReal (dist x y)) : PseudoMetricSpace X where
   dist := dist
-  dist_self x := by
-    refine le_antisymm ?_ (dist_nonneg x x)
-    rw [← ENNReal.zero_eq_ofReal, ← h x x, edist_self]
+  dist_self x := by simpa [h, (dist_nonneg _ _).ge_iff_eq', -edist_self] using edist_self x
   dist_comm x y := by simpa [h, dist_nonneg] using edist_comm x y
   dist_triangle x y z := by
     simpa [h, dist_nonneg, add_nonneg, ← ENNReal.ofReal_add] using edist_triangle x y z
@@ -1118,17 +1048,8 @@ abbrev PseudoEMetricSpace.toPseudoMetricSpace {α : Type u} [PseudoEMetricSpace 
     (h : ∀ x y : α, edist x y ≠ ⊤) : PseudoMetricSpace α :=
   PseudoEMetricSpace.toPseudoMetricSpaceOfDist (ENNReal.toReal <| edist · ·) (by simp) (by simp [h])
 
-/-- The bounded component of an element forms a pseudometric space. -/
-abbrev boundedComponent.pseudoMetricSpace {X : Type*} [PseudoEMetricSpace X] (a : X) :
-    PseudoMetricSpace (boundedComponent a) :=
-  PseudoEMetricSpace.toPseudoMetricSpace fun p q ↦ by
-    refine ((edist_triangle p.val a q.val).trans_lt
-      (ENNReal.add_lt_top.2 ⟨?_, q.property.lt_top⟩)).ne
-    rw [edist_comm]
-    exact p.property.lt_top
-
 /-- Build a new pseudometric space from an old one where the bundled bornology structure is provably
-(but typically non-definitionally) equal to some given bornology structure.
+(but typically non-definitionaly) equal to some given bornology structure.
 See Note [forgetful inheritance].
 See Note [reducible non-instances].
 -/
@@ -1138,7 +1059,7 @@ abbrev PseudoMetricSpace.replaceBornology {α} [B : Bornology α] (m : PseudoMet
   { m with
     toBornology := B
     cobounded_sets := Set.ext <| compl_surjective.forall.2 fun s =>
-        (H s).trans <| by rw [isBounded_iff, mem_ofPred_eq, compl_compl] }
+        (H s).trans <| by rw [isBounded_iff, mem_setOf_eq, compl_compl] }
 
 theorem PseudoMetricSpace.replaceBornology_eq {α} [m : PseudoMetricSpace α] [B : Bornology α]
     (H : ∀ s, @IsBounded _ B s ↔ @IsBounded _ PseudoMetricSpace.toBornology s) :
@@ -1163,14 +1084,10 @@ instance Real.pseudoMetricSpace : PseudoMetricSpace ℝ where
 
 theorem Real.dist_eq (x y : ℝ) : dist x y = |x - y| := rfl
 
-theorem Real.nnDist_eq (x y : ℝ) : nnDist x y = Real.nnabs (x - y) := rfl
+theorem Real.nndist_eq (x y : ℝ) : nndist x y = Real.nnabs (x - y) := rfl
 
-@[deprecated (since := "2026-11-07")] alias Real.nndist_eq := Real.nnDist_eq
-
-theorem Real.nnDist_eq' (x y : ℝ) : nnDist x y = Real.nnabs (y - x) :=
-  nnDist_comm _ _
-
-@[deprecated (since := "2026-11-07")] alias Real.nndist_eq' := Real.nnDist_eq'
+theorem Real.nndist_eq' (x y : ℝ) : nndist x y = Real.nnabs (y - x) :=
+  nndist_comm _ _
 
 theorem Real.dist_0_eq_abs (x : ℝ) : dist x 0 = |x| := by simp [Real.dist_eq]
 
@@ -1201,9 +1118,6 @@ theorem Real.Ioo_eq_ball (x y : ℝ) : Ioo x y = ball ((x + y) / 2) ((y - x) / 2
 theorem Real.Icc_eq_closedBall (x y : ℝ) : Icc x y = closedBall ((x + y) / 2) ((y - x) / 2) := by
   rw [Real.closedBall_eq_Icc, ← sub_div, add_comm, ← sub_add, add_sub_cancel_left, add_self_div_two,
     ← add_div, add_assoc, add_sub_cancel, add_self_div_two]
-
-lemma Real.sphere_eq_pair (x : ℝ) {r : ℝ} (hr : 0 ≤ r) : sphere x r = {x - r, x + r} := by
-  ext; simp [dist_eq]; grind
 
 theorem Metric.uniformity_eq_comap_nhds_zero :
     𝓤 α = comap (fun p : α × α => dist p.1 p.2) (𝓝 (0 : ℝ)) := by
@@ -1252,19 +1166,7 @@ theorem tendsto_iff_dist_tendsto_zero {f : β → α} {x : Filter β} {a : α} :
 
 namespace Metric
 
-variable {x y : α} {ε : ℝ} {s : Set α}
-
-/-- If `f` is a positive radius tending to zero, then the sets of pairs with distance less than
-`f i` form a basis of the uniformity. -/
-lemma mk_uniformity_basis_of_tendsto {β : Type*} {p : β → Prop} {f : β → ℝ}
-    {l : Filter β} [l.NeBot] (hf₀ : ∀ i, p i → 0 < f i) (hf₁ : ∀ᶠ i in l, p i)
-    (hf : Tendsto f l (𝓝 0)) :
-    (𝓤 α).HasBasis p fun i ↦ {x | dist x.1 x.2 < f i} := by
-  apply Metric.mk_uniformity_basis hf₀
-  rw [nhds_basis_closedBall.tendsto_right_iff] at hf
-  refine fun ε hε ↦ hf₁.and (hf ε hε) |>.exists.imp fun i ↦ and_imp.mpr fun hp hi ↦ ?_
-  exact ⟨hp, by
-    simpa [Metric.mem_closedBall, Real.dist_eq, abs_of_nonneg (hf₀ i hp).le] using hi⟩
+variable {x y z : α} {ε ε₁ ε₂ : ℝ} {s : Set α}
 
 theorem ball_subset_interior_closedBall : ball x ε ⊆ interior (closedBall x ε) :=
   interior_maximal ball_subset_closedBall isOpen_ball
@@ -1308,22 +1210,14 @@ section
 
 variable [PseudoMetricSpace X]
 
-@[simp] theorem nnDist_ofMul (a b : X) : nnDist (ofMul a) (ofMul b) = nnDist a b := rfl
+@[simp] theorem nndist_ofMul (a b : X) : nndist (ofMul a) (ofMul b) = nndist a b := rfl
 
-@[deprecated (since := "2026-11-07")] alias nndist_ofMul := nnDist_ofMul
+@[simp] theorem nndist_ofAdd (a b : X) : nndist (ofAdd a) (ofAdd b) = nndist a b := rfl
 
-@[simp] theorem nnDist_ofAdd (a b : X) : nnDist (ofAdd a) (ofAdd b) = nnDist a b := rfl
-
-@[deprecated (since := "2026-11-07")] alias nndist_ofAdd := nnDist_ofAdd
-
-@[simp] theorem nnDist_toMul (a b : Additive X) : nnDist a.toMul b.toMul = nnDist a b := rfl
-
-@[deprecated (since := "2026-11-07")] alias nndist_toMul := nnDist_toMul
+@[simp] theorem nndist_toMul (a b : Additive X) : nndist a.toMul b.toMul = nndist a b := rfl
 
 @[simp]
-theorem nnDist_toAdd (a b : Multiplicative X) : nnDist a.toAdd b.toAdd = nnDist a b := rfl
-
-@[deprecated (since := "2026-11-07")] alias nndist_toAdd := nnDist_toAdd
+theorem nndist_toAdd (a b : Multiplicative X) : nndist a.toAdd b.toAdd = nndist a b := rfl
 
 end
 
@@ -1335,12 +1229,8 @@ section
 
 variable [PseudoMetricSpace X]
 
-@[simp] theorem nnDist_toDual (a b : X) : nnDist (toDual a) (toDual b) = nnDist a b := rfl
+@[simp] theorem nndist_toDual (a b : X) : nndist (toDual a) (toDual b) = nndist a b := rfl
 
-@[deprecated (since := "2026-11-07")] alias nndist_toDual := nnDist_toDual
-
-@[simp] theorem nnDist_ofDual (a b : Xᵒᵈ) : nnDist (ofDual a) (ofDual b) = nnDist a b := rfl
-
-@[deprecated (since := "2026-11-07")] alias nndist_ofDual := nnDist_ofDual
+@[simp] theorem nndist_ofDual (a b : Xᵒᵈ) : nndist (ofDual a) (ofDual b) = nndist a b := rfl
 
 end

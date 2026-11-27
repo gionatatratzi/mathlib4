@@ -7,9 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Subobject.Limits
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Image-to-kernel comparison maps
 
@@ -18,6 +15,7 @@ we have `image_le_kernel f g w : imageSubobject f ≤ kernelSubobject g`
 (assuming the appropriate images and kernels exist).
 
 `imageToKernel f g w` is the corresponding morphism between objects in `C`.
+
 -/
 
 @[expose] public section
@@ -124,6 +122,8 @@ theorem imageToKernel_comp_hom_inv_comp [HasEqualizers V] [HasImages V] {Z : V} 
   ext
   simp
 
+open ZeroObject
+
 /-- `imageToKernel` for `A --0--> B --g--> C`, where `g` is a mono is itself an epi
 (i.e. the sequence is exact at `B`).
 -/
@@ -137,7 +137,7 @@ instance imageToKernel_epi_of_zero_of_mono [HasKernels V] [HasZeroObject V] [Mon
 instance imageToKernel_epi_of_epi_of_zero [HasImages V] [Epi f] :
     Epi (imageToKernel f (0 : B ⟶ C) (by simp)) := by
   simp only [imageToKernel_zero_right]
-  have := epi_image_of_epi f
+  haveI := epi_image_of_epi f
   rw [← imageSubobject_arrow]
   infer_instance
 

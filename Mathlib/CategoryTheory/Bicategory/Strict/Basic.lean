@@ -5,11 +5,8 @@ Authors: Yuma Mizuno
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Basic
 public import Mathlib.CategoryTheory.EqToHom
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Bicategory.Basic
 
 /-!
 # Strict bicategories
@@ -26,7 +23,7 @@ For this reason, we use `eqToIso`, which gives isomorphisms from equalities, ins
 identities.
 -/
 
-public section
+@[expose] public section
 
 
 namespace CategoryTheory
@@ -70,13 +67,13 @@ variable {B}
 
 @[simp]
 theorem whiskerLeft_eqToHom {a b c : B} (f : a ⟶ b) {g h : b ⟶ c} (η : g = h) :
-    f ◁ eqToHom η = eqToHom congr(_ ≫ $η) := by
+    f ◁ eqToHom η = eqToHom (congr_arg₂ (· ≫ ·) rfl η) := by
   cases η
   simp only [whiskerLeft_id, eqToHom_refl]
 
 @[simp]
 theorem eqToHom_whiskerRight {a b c : B} {f g : a ⟶ b} (η : f = g) (h : b ⟶ c) :
-    eqToHom η ▷ h = eqToHom congr($η ≫ _) := by
+    eqToHom η ▷ h = eqToHom (congr_arg₂ (· ≫ ·) η rfl) := by
   cases η
   simp only [id_whiskerRight, eqToHom_refl]
 

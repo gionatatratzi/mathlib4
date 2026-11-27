@@ -5,9 +5,6 @@ Authors: Johannes Hölzl, Mario Carneiro
 -/
 module
 
-public import Mathlib.Algebra.Group.Action.FunLike
-public import Mathlib.Algebra.GroupWithZero.Action.FunLike
-public import Mathlib.Algebra.Module.FunLike
 public import Mathlib.Algebra.Order.Group.Indicator
 public import Mathlib.MeasureTheory.OuterMeasure.Basic
 
@@ -25,13 +22,14 @@ We also show that outer measures on a type `α` form a complete lattice.
 ## Tags
 
 outer measure
+
 -/
 
 @[expose] public section
 
 noncomputable section
 
-open Set Function
+open Set Function Filter
 open scoped NNReal Topology ENNReal
 
 namespace MeasureTheory
@@ -42,14 +40,14 @@ section Basic
 variable {α β : Type*} {m : OuterMeasure α}
 
 instance instZero : Zero (OuterMeasure α) :=
-  ⟨{  measureOf _ := 0
+  ⟨{  measureOf := fun _ => 0
       empty := rfl
-      mono _ := le_rfl
-      iUnion_nat _ _ := zero_le }⟩
+      mono := by intro _ _ _; exact le_refl 0
+      iUnion_nat := fun _ _ => zero_le _ }⟩
 
-instance : IsZeroApply (OuterMeasure α) where
-
-@[deprecated (since := "2026-06-23")] alias coe_zero := FunLike.coe_zero
+@[simp]
+theorem coe_zero : ⇑(0 : OuterMeasure α) = 0 :=
+  rfl
 
 instance instInhabited : Inhabited (OuterMeasure α) :=
   ⟨0⟩
@@ -63,13 +61,14 @@ instance instAdd : Add (OuterMeasure α) :=
         calc
           m₁ (⋃ i, s i) + m₂ (⋃ i, s i) ≤ (∑' i, m₁ (s i)) + ∑' i, m₂ (s i) :=
             add_le_add (measure_iUnion_le s) (measure_iUnion_le s)
-          _ = _ := tsum_add.symm }⟩
+          _ = _ := ENNReal.tsum_add.symm }⟩
 
-instance : IsAddApply (OuterMeasure α) where
+@[simp]
+theorem coe_add (m₁ m₂ : OuterMeasure α) : ⇑(m₁ + m₂) = m₁ + m₂ :=
+  rfl
 
-@[deprecated (since := "2026-06-23")] alias coe_add := FunLike.coe_add
-
-@[deprecated (since := "2026-06-23")] protected alias add_apply := add_apply
+theorem add_apply (m₁ m₂ : OuterMeasure α) (s : Set α) : (m₁ + m₂) s = m₁ s + m₂ s :=
+  rfl
 
 section SMul
 
@@ -87,38 +86,49 @@ instance instSMul : SMul R (OuterMeasure α) :=
         simp_rw [← smul_one_mul c (m _), ENNReal.tsum_mul_left]
         exact mul_right_mono (measure_iUnion_le _) }⟩
 
-instance : IsSMulApply R (OuterMeasure α) where
+@[simp]
+theorem coe_smul (c : R) (m : OuterMeasure α) : ⇑(c • m) = c • ⇑m :=
+  rfl
 
-@[deprecated (since := "2026-06-23")] alias coe_smul := FunLike.coe_smul
-
-@[deprecated (since := "2026-06-23")] protected alias smul_apply := smul_apply
+theorem smul_apply (c : R) (m : OuterMeasure α) (s : Set α) : (c • m) s = c • m s :=
+  rfl
 
 instance instSMulCommClass [SMulCommClass R R' ℝ≥0∞] : SMulCommClass R R' (OuterMeasure α) :=
-  FunLike.smulCommClass
+  ⟨fun _ _ _ => ext fun _ => smul_comm _ _ _⟩
 
 instance instIsScalarTower [SMul R R'] [IsScalarTower R R' ℝ≥0∞] :
-    IsScalarTower R R' (OuterMeasure α) := FunLike.isScalarTower
+    IsScalarTower R R' (OuterMeasure α) :=
+  ⟨fun _ _ _ => ext fun _ => smul_assoc _ _ _⟩
 
 instance instIsCentralScalar [SMul Rᵐᵒᵖ ℝ≥0∞] [IsCentralScalar R ℝ≥0∞] :
-    IsCentralScalar R (OuterMeasure α) := FunLike.isCentralScalar
+    IsCentralScalar R (OuterMeasure α) :=
+  ⟨fun _ _ => ext fun _ => op_smul_eq_smul _ _⟩
 
 end SMul
 
 instance instMulAction {R : Type*} [Monoid R] [MulAction R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] :
-    MulAction R (OuterMeasure α) := fast_instance% FunLike.mulAction
+    MulAction R (OuterMeasure α) :=
+  Injective.mulAction _ coe_fn_injective coe_smul
 
-instance addCommMonoid : AddCommMonoid (OuterMeasure α) := fast_instance% FunLike.addCommMonoid
+instance addCommMonoid : AddCommMonoid (OuterMeasure α) :=
+  Injective.addCommMonoid (show OuterMeasure α → Set α → ℝ≥0∞ from _) coe_fn_injective rfl
+    (fun _ _ => rfl) fun _ _ => rfl
 
-@[deprecated (since := "2026-06-23")] alias coeFnAddMonoidHom := FunLike.coeAddMonoidHom
-
-@[deprecated (since := "2026-06-23")] alias coeFnAddMonoidHom_apply := FunLike.coeAddMonoidHom_apply
+/-- `(⇑)` as an `AddMonoidHom`. -/
+@[simps]
+def coeFnAddMonoidHom : OuterMeasure α →+ Set α → ℝ≥0∞ where
+  toFun := (⇑)
+  map_zero' := coe_zero
+  map_add' := coe_add
 
 instance instDistribMulAction {R : Type*} [Monoid R] [DistribMulAction R ℝ≥0∞]
     [IsScalarTower R ℝ≥0∞ ℝ≥0∞] :
-    DistribMulAction R (OuterMeasure α) := fast_instance% FunLike.distribMulAction
+    DistribMulAction R (OuterMeasure α) :=
+  Injective.distribMulAction coeFnAddMonoidHom coe_fn_injective coe_smul
 
 instance instModule {R : Type*} [Semiring R] [Module R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞] :
-    Module R (OuterMeasure α) := fast_instance% FunLike.module
+    Module R (OuterMeasure α) :=
+  Injective.module R coeFnAddMonoidHom coe_fn_injective coe_smul
 
 instance instBot : Bot (OuterMeasure α) :=
   ⟨0⟩
@@ -138,7 +148,7 @@ instance instIsOrderedAddMonoid {α : Type*} : IsOrderedAddMonoid (OuterMeasure 
 
 instance orderBot : OrderBot (OuterMeasure α) :=
   { bot := 0,
-    bot_le := fun a s => by simp only [zero_apply, zero_le] }
+    bot_le := fun a s => by simp only [coe_zero, Pi.zero_apply, zero_le] }
 
 theorem univ_eq_zero_iff (m : OuterMeasure α) : m univ = 0 ↔ m = 0 :=
   ⟨fun h => bot_unique fun s => (measure_mono <| subset_univ s).trans_eq h, fun h => h.symm ▸ rfl⟩
@@ -155,7 +165,7 @@ instance instSupSet : SupSet (OuterMeasure α) :=
           calc
             m (⋃ i, f i) ≤ ∑' i : ℕ, m (f i) := measure_iUnion_le _
             _ ≤ ∑' i, ⨆ m ∈ ms, (m : OuterMeasure α) (f i) :=
-              tsum_le_tsum fun i => by apply le_iSup₂ m hm
+               ENNReal.tsum_le_tsum fun i => by apply le_iSup₂ m hm
              }⟩
 
 instance instCompleteLattice : CompleteLattice (OuterMeasure α) :=
@@ -215,7 +225,7 @@ theorem map_map {β γ} (f : α → β) (g : β → γ) (m : OuterMeasure α) :
     map g (map f m) = map (g ∘ f) m :=
   ext fun _ => rfl
 
-@[gcongr, mono]
+@[mono]
 theorem map_mono {β} (f : α → β) : Monotone (map f) := fun _ _ h _ => h _
 
 @[simp]
@@ -236,8 +246,9 @@ def dirac (a : α) : OuterMeasure α where
   empty := by simp
   mono {_ _} h := by grw [h]
   iUnion_nat s _ := calc
-    indicator (⋃ n, s n) 1 a = ⨆ n, indicator (s n) 1 a := indicator_iUnion_apply rfl _ _ _
-    _ ≤ ∑' n, indicator (s n) 1 a := iSup_le (le_tsum _)
+    indicator (⋃ n, s n) 1 a = ⨆ n, indicator (s n) 1 a :=
+      indicator_iUnion_apply (M := ℝ≥0∞) rfl _ _ _
+    _ ≤ ∑' n, indicator (s n) 1 a := iSup_le fun _ ↦ ENNReal.le_tsum _
 
 @[simp]
 theorem dirac_apply (a : α) (s : Set α) : dirac a s = indicator s (fun _ => 1) a :=
@@ -247,9 +258,9 @@ theorem dirac_apply (a : α) (s : Set α) : dirac a s = indicator s (fun _ => 1)
 def sum {ι} (f : ι → OuterMeasure α) : OuterMeasure α where
   measureOf s := ∑' i, f i s
   empty := by simp
-  mono {_ _} h := tsum_le_tsum fun _ => measure_mono h
+  mono {_ _} h := ENNReal.tsum_le_tsum fun _ => measure_mono h
   iUnion_nat s _ := by
-    rw [tsum_comm]; exact tsum_le_tsum fun i => measure_iUnion_le _
+    rw [ENNReal.tsum_comm]; exact ENNReal.tsum_le_tsum fun i => measure_iUnion_le _
 
 @[simp]
 theorem sum_apply {ι} (f : ι → OuterMeasure α) (s : Set α) : sum f s = ∑' i, f i s :=
@@ -273,7 +284,7 @@ def comap {β} (f : α → β) : OuterMeasure β →ₗ[ℝ≥0∞] OuterMeasure
 theorem comap_apply {β} (f : α → β) (m : OuterMeasure β) (s : Set α) : comap f m s = m (f '' s) :=
   rfl
 
-@[gcongr, mono]
+@[mono]
 theorem comap_mono {β} (f : α → β) : Monotone (comap f) := fun _ _ h _ => h _
 
 @[simp]
@@ -309,7 +320,7 @@ theorem restrict_iSup {ι} (s : Set α) (m : ι → OuterMeasure α) :
     restrict s (⨆ i, m i) = ⨆ i, restrict s (m i) := by simp [restrict]
 
 theorem map_comap {β} (f : α → β) (m : OuterMeasure β) : map f (comap f m) = restrict (range f) m :=
-  ext fun s => congr(m $(by simp only [image_preimage_eq_inter_range, Subtype.range_coe]))
+  ext fun s => congr_arg m <| by simp only [image_preimage_eq_inter_range, Subtype.range_coe]
 
 theorem map_comap_le {β} (f : α → β) (m : OuterMeasure β) : map f (comap f m) ≤ m := fun _ =>
   m.mono <| image_preimage_subset _ _
@@ -335,7 +346,7 @@ theorem comap_map {β} {f : α → β} (hf : Injective f) (m : OuterMeasure α) 
 @[simp]
 theorem top_apply {s : Set α} (h : s.Nonempty) : (⊤ : OuterMeasure α) s = ∞ :=
   let ⟨a, as⟩ := h
-  top_unique <| le_trans (by simp [as]) (le_iSup₂ (∞ • dirac a) trivial)
+  top_unique <| le_trans (by simp [smul_dirac_apply, as]) (le_iSup₂ (∞ • dirac a) trivial)
 
 theorem top_apply' (s : Set α) : (⊤ : OuterMeasure α) s = ⨅ _ : s = ∅, 0 :=
   s.eq_empty_or_nonempty.elim (fun h => by simp [h]) fun h => by simp [h, h.ne_empty]

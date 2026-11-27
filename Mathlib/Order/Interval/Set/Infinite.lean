@@ -6,11 +6,7 @@ Authors: Reid Barton
 module
 
 public import Mathlib.Data.Set.Finite.Basic
-
-import Mathlib.Order.Interval.Set.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Interval.Set.Basic
 
 /-!
 # Infinitude of intervals
@@ -20,7 +16,7 @@ in orders that are unbounded on the appropriate side. We also prove that an unbo
 preorder is an infinite type.
 -/
 
-public section
+@[expose] public section
 
 
 variable {α : Type*} [Preorder α]

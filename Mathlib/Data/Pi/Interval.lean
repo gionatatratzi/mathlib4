@@ -5,11 +5,8 @@ Authors: Yaël Dillies
 -/
 module
 
-public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Order.Interval.Finset.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Intervals in a pi type
@@ -18,7 +15,7 @@ This file shows that (dependent) functions to locally finite orders equipped wit
 order are locally finite and calculates the cardinality of their intervals.
 -/
 
-public section
+@[expose] public section
 
 
 open Finset Fintype

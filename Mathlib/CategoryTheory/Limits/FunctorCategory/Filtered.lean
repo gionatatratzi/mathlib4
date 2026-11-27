@@ -5,12 +5,8 @@ Authors: Markus Himmel
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import Mathlib.CategoryTheory.Limits.Filtered
-
-import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Functor categories have filtered colimits when the target category does
@@ -19,7 +15,7 @@ These declarations cannot be in `Mathlib/CategoryTheory/Limits/FunctorCategory/B
 that file shouldn't import `Mathlib/CategoryTheory/Limits/Filtered.lean`.
 -/
 
-public section
+@[expose] public section
 
 universe w' w v₁ v₂ u₁ u₂
 

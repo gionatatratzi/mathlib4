@@ -5,9 +5,9 @@ Authors: Markus Himmel
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Indization.FilteredColimits
 public import Mathlib.CategoryTheory.Limits.Indization.ParallelPair
-
-import Mathlib.CategoryTheory.Limits.Indization.FilteredColimits
+public import Mathlib.CategoryTheory.ObjectProperty.LimitsOfShape
 
 /-!
 # Equalizers of ind-objects
@@ -15,11 +15,10 @@ import Mathlib.CategoryTheory.Limits.Indization.FilteredColimits
 We show that if a category `C` has equalizers, then ind-objects are closed under equalizers.
 
 ## References
-
 * [M. Kashiwara, P. Schapira, *Categories and Sheaves*][Kashiwara2006], Section 6.1
 -/
 
-public section
+@[expose] public section
 
 universe v v' u u'
 
@@ -80,5 +79,9 @@ instance isClosedUnderLimitsOfShape_isIndObject_walkingParallelPair [HasEqualize
         (diagramIsoParallelPair _).symm)).hom
       (isIndObject_limit_comp_yoneda_comp_colim (parallelPair P.φ P.ψ)
         (fun i => isIndObject_limit_comp_yoneda _)))
+
+@[deprecated (since := "2025-09-22")]
+alias closedUnderLimitsOfShape_walkingParallelPair_isIndObject :=
+  isClosedUnderLimitsOfShape_isIndObject_walkingParallelPair
 
 end CategoryTheory.Limits

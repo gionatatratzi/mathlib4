@@ -5,12 +5,7 @@ Authors: Eric Wieser
 -/
 module
 
-public import Batteries.Util.LibraryNote
-
-import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Tactic.Basic
 
 /-!
 # Documentation for `ext` tactic

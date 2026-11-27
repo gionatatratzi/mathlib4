@@ -5,13 +5,10 @@ Authors: Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Yury Kudryashov, Ne
 -/
 module
 
-public import Mathlib.Algebra.Notation.Bracket
+public import Mathlib.Algebra.Ring.Semiconj
 public import Mathlib.Algebra.Ring.Units
-
-import Mathlib.Algebra.Ring.Semiconj
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Group.Commute.Defs
+public import Mathlib.Data.Bracket
 
 /-!
 # Semirings and rings
@@ -22,14 +19,17 @@ the difference being that the former is about `+` and `*` separately, while
 the present file is about their interaction.
 
 For the definitions of semirings and rings see `Mathlib/Algebra/Ring/Defs.lean`.
+
 -/
 
-public section
+@[expose] public section
 
 
 universe u
 
 variable {R : Type u}
+
+open Function
 
 namespace Commute
 

@@ -7,9 +7,6 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Horn
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Paths in simplicial sets
 
@@ -28,9 +25,7 @@ of length `n`.
 
 universe v u
 
-open CategoryTheory Opposite SimplexCategory
-
-open scoped Simplicial
+open CategoryTheory Opposite Simplicial SimplexCategory
 
 namespace SSet
 namespace Truncated
@@ -123,10 +118,10 @@ def map (f : Path X m) (σ : X ⟶ Y) : Path Y m where
   arrow i := σ.app (op ⦋1⦌ₙ₊₁) (f.arrow i)
   arrow_src i := by
     simp only [← f.arrow_src i]
-    exact congr($(σ.naturality (tr (δ 1)).op) _) |>.symm
+    exact congr (σ.naturality (tr (δ 1)).op) rfl |>.symm
   arrow_tgt i := by
     simp only [← f.arrow_tgt i]
-    exact congr($(σ.naturality (tr (δ 0)).op) _) |>.symm
+    exact congr (σ.naturality (tr (δ 0)).op) rfl |>.symm
 
 /- We write this lemma manually to ensure it refers to `Path.vertex`. -/
 @[simp]
@@ -155,11 +150,17 @@ def spine (m : ℕ) (h : m ≤ n + 1 := by omega) (Δ : X _⦋m⦌ₙ₊₁) : P
   vertex i := X.map (tr (SimplexCategory.const ⦋0⦌ ⦋m⦌ i)).op Δ
   arrow i := X.map (tr (mkOfSucc i)).op Δ
   arrow_src i := by
-    simp [← δ_one_mkOfSucc, tr_comp]
-    rfl
+    dsimp only [tr, trunc, SimplicialObject.Truncated.trunc, incl,
+      Functor.whiskeringLeft_obj_obj, id_eq, Functor.comp_map, Functor.op_map,
+      Quiver.Hom.unop_op]
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, ObjectProperty.ιOfLE_map,
+      ← tr_comp, ObjectProperty.homMk_hom, δ_one_mkOfSucc]
   arrow_tgt i := by
-    simp [← δ_zero_mkOfSucc, tr_comp]
-    rfl
+    dsimp only [tr, trunc, SimplicialObject.Truncated.trunc, incl,
+      Functor.whiskeringLeft_obj_obj, id_eq, Functor.comp_map, Functor.op_map,
+      Quiver.Hom.unop_op]
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, ObjectProperty.ιOfLE_map,
+      ← tr_comp, ObjectProperty.homMk_hom, δ_zero_mkOfSucc]
 
 /-- Further truncating `X` above `m` does not change the `m`-spine. -/
 lemma trunc_spine (k m : ℕ) (h : m ≤ k + 1) (hₙ : k ≤ n) :
@@ -186,7 +187,7 @@ lemma spine_map_vertex (Δ : X _⦋m⦌ₙ₊₁) (a : ℕ) (hₐ : a ≤ n + 1)
     (X.spine a hₐ (X.map φ.op Δ)).vertex i =
       (X.spine m hₘ Δ).vertex (φ.hom.toOrderHom i) := by
   dsimp only [spine_vertex]
-  rw [← Functor.map_comp_apply, ← op_comp, ← tr_comp',
+  rw [← FunctorToTypes.map_comp_apply, ← op_comp, ← tr_comp',
     SimplexCategory.const_comp]
 
 lemma spine_map_subinterval (j l : ℕ) (h : j + l ≤ m) (Δ : X _⦋m⦌ₙ₊₁) :
@@ -194,10 +195,10 @@ lemma spine_map_subinterval (j l : ℕ) (h : j + l ≤ m) (Δ : X _⦋m⦌ₙ₊
       (X.spine m hₘ Δ).interval j l h := by
   ext i
   · dsimp only [spine_vertex, Path.interval]
-    rw [← Functor.map_comp_apply, ← op_comp, ← tr_comp,
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, ← tr_comp,
       const_subinterval_eq]
   · dsimp only [spine_arrow, Path.interval]
-    rw [← Functor.map_comp_apply, ← op_comp, ← tr_comp,
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, ← tr_comp,
       mkOfSucc_subinterval_eq]
 
 end Truncated
@@ -307,13 +308,12 @@ lemma spine_δ₀ {m : ℕ} (x : X _⦋m + 1⦌) :
     X.spine m (X.δ 0 x) = (X.spine (m + 1) x).interval 1 m := by
   obtain _ | m := m
   · ext
-    simp [spine, Path.vertex, Truncated.Path.vertex,
-      Truncated.spine, Path.interval, Truncated.Path.interval,
-      Truncated.Hom.tr, ← SimplexCategory.δ_zero_eq_const]
-    rfl
+    simp [spine, Path.vertex, Truncated.Path.vertex, SimplicialObject.truncation,
+      Truncated.spine, Path.interval, Truncated.Path.interval, Truncated.inclusion,
+      Truncated.Hom.tr, ← SimplexCategory.δ_zero_eq_const, ← SimplicialObject.δ_def]
   · ext i
     dsimp
-    rw [SimplicialObject.δ_def, ← Functor.map_comp_apply, ← op_comp,
+    rw [SimplicialObject.δ_def, ← FunctorToTypes.map_comp_apply, ← op_comp,
       SimplexCategory.mkOfSucc_δ_gt (j := 0) (i := i) (by simp)]
     symm
     exact Path.arrow_interval _ _ _ _ _ _ (by rw [Fin.val_succ, add_comm])
@@ -378,7 +378,7 @@ def horn.spineId {n : ℕ} (i : Fin (n + 3))
     (h₀ : 0 < i) (hₙ : i < Fin.last (n + 2)) :
     Path (Λ[n + 2, i] : SSet.{u}) (n + 2) :=
   Λ[n + 2, i].liftPath (stdSimplex.spineId (n + 2)) (by simp) (fun j ↦ by
-    convert (horn.primitiveEdge.{u} h₀ hₙ j).property
+    convert (horn.primitiveEdge.{u} h₀ hₙ j).2
     ext a
     fin_cases a <;> rfl)
 

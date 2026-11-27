@@ -5,11 +5,10 @@ Authors: Yury Kudryashov
 -/
 module
 
-public import Mathlib.Topology.Compactification.OnePoint.Basic
+public import Mathlib.Topology.Instances.Irrational
 public import Mathlib.Topology.Instances.Rat
-
-import Mathlib.Topology.Instances.Irrational
-import Mathlib.Topology.Metrizable.Uniformity
+public import Mathlib.Topology.Compactification.OnePoint.Basic
+public import Mathlib.Topology.Metrizable.Uniformity
 
 /-!
 # Additional lemmas about the topology on rational numbers
@@ -30,14 +29,12 @@ compactification.
 - `ℚ∞` is used as a local notation for `OnePoint ℚ`
 -/
 
-public section
+@[expose] public section
 
 
-open Set Filter TopologicalSpace
+open Set Metric Filter TopologicalSpace
 
-open OnePoint
-
-open scoped Topology
+open Topology OnePoint
 
 local notation "ℚ∞" => OnePoint ℚ
 
@@ -81,7 +78,7 @@ theorem not_secondCountableTopology_opc : ¬SecondCountableTopology ℚ∞ := by
 instance : TotallyDisconnectedSpace ℚ := by
   clear p s
   refine ⟨fun s hsu hs x hx y hy => ?_⟩; clear hsu
-  by_contra H : x ≠ y
+  by_contra! H : x ≠ y
   wlog hlt : x < y
   · apply this s hs y hy x hx H.symm <| H.lt_or_gt.resolve_left hlt
   rcases exists_irrational_btwn (Rat.cast_lt.2 hlt) with ⟨z, hz, hxz, hzy⟩

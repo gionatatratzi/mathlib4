@@ -13,11 +13,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 # Geometrically Reduced Schemes
 
 ## Main results
-
 - `AlgebraicGeometry.GeometricallyReduced`:
   We say that morphism `f : X ⟶ Y` is geometrically reduced if for all `Spec K ⟶ Y` with `K`
   a field, `X ×[Y] Spec K` is reduced.
-  We also provide the fact that this is stable under base change (by `infer_instance`)
+  We also provide the fact that this is stable under base change (by infer_instance)
 - `GeometricallyReduced.iff_geometricallyReduced_fiber`:
   A scheme is geometrically reduced over `S` iff the fibers of all
   `s : S` are geometrically reduced.
@@ -25,14 +24,13 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
   If `X` is geometrically reduced and flat over a reduced and locally noetherian scheme,
   then `X` is also reduced.
   In particular, the base change of a geometrically reduced and flat scheme to an
-  reduced and locally noetherian scheme is reduced (by `infer_instance`).
+  reduced and locally noetherian scheme is reduced (by infer_instance).
 
 ## TODO
-
 Get rid of the noetherian assumption.
 -/
 
-public section
+@[expose] public section
 
 open CategoryTheory MorphismProperty Limits
 
@@ -41,7 +39,7 @@ namespace AlgebraicGeometry
 variable {X Y Z S : Scheme} (f : X ⟶ S) (g : Y ⟶ S)
 
 /-- We say that morphism `f : X ⟶ Y` is geometrically reduced if for all `Spec K ⟶ Y` with `K`
-a field, `X ×[Y] Spec K` is reduced. -/
+a field, `X ×[Y] Spec K` is irrreducible. -/
 @[mk_iff]
 class GeometricallyReduced (f : X ⟶ Y) : Prop where
   geometrically_isReduced : geometrically IsReduced f
@@ -53,18 +51,15 @@ lemma GeometricallyReduced.eq_geometrically :
 instance : IsStableUnderBaseChange @GeometricallyReduced :=
   GeometricallyReduced.eq_geometrically ▸ inferInstance
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance [GeometricallyReduced g] : GeometricallyReduced (pullback.fst f g) :=
   MorphismProperty.pullback_fst f g inferInstance
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance [GeometricallyReduced f] : GeometricallyReduced (pullback.snd f g) :=
   MorphismProperty.pullback_snd f g inferInstance
 
 instance (V : S.Opens) [GeometricallyReduced f] : GeometricallyReduced (f ∣_ V) :=
   MorphismProperty.of_isPullback (isPullback_morphismRestrict ..).flip ‹_›
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance (s : S) [GeometricallyReduced f] :
     GeometricallyReduced (f.fiberToSpecResidueField s) :=
   MorphismProperty.pullback_snd _ _ inferInstance
@@ -72,7 +67,6 @@ instance (s : S) [GeometricallyReduced f] :
 instance (s : S) [GeometricallyReduced f] : IsReduced (f.fiber s) :=
   GeometricallyReduced.geometrically_isReduced _ _ _ (.of_hasPullback _ _)
 
-set_option backward.isDefEq.respectTransparency false in
 lemma GeometricallyReduced.isReduced_of_flat_of_finite_irreducibleComponents
     (f : X ⟶ Y) [GeometricallyReduced f] [Flat f]
     [IsReduced Y] [Finite (irreducibleComponents Y)] : IsReduced X := by
@@ -93,7 +87,7 @@ lemma GeometricallyReduced.isReduced_of_flat_of_finite_irreducibleComponents
     let z : Z := Sigma.ι (fun Z ↦ Spec (pt Z)) ⟨_, irreducibleComponent_mem_irreducibleComponents y⟩
       (IsLocalRing.closedPoint _)
     have hz : g z ⤳ y := by
-      simp only [g, z, Z, ← Scheme.Hom.comp_apply, Sigma.ι_comp_desc, pt,
+      simp only [g, z, Z, ← Scheme.Hom.comp_apply, Sigma.ι_desc, pt,
         Scheme.fromSpecStalk_closedPoint]
       exact (IsIrreducible.isGenericPoint_genericPoint _
         isClosed_irreducibleComponent).specializes mem_irreducibleComponent
@@ -107,7 +101,6 @@ lemma GeometricallyReduced.isReduced_of_flat_of_finite_irreducibleComponents
   apply +allowSynthFailures @IsReduced.of_openCover (𝒰 := sigmaOpenCover _)
   exact fun i ↦ GeometricallyReduced.geometrically_isReduced _ _ _ (.of_hasPullback _ _)
 
-set_option backward.isDefEq.respectTransparency false in
 lemma GeometricallyReduced.isReduced_of_flat_of_isLocallyNoetherian
     (f : X ⟶ Y) [GeometricallyReduced f] [Flat f]
     [IsReduced Y] [IsLocallyNoetherian Y] : IsReduced X := by

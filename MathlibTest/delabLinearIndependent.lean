@@ -1,6 +1,4 @@
-module
-
-public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
 set_option linter.style.setOption false
 set_option pp.unicode.fun true

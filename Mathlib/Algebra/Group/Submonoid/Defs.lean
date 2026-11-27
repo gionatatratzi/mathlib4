@@ -6,11 +6,10 @@ Amelia Livingston, Yury Kudryashov
 -/
 module
 
+public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.Subsemigroup.Defs
+public import Mathlib.Tactic.FastInstance
 public import Mathlib.Data.Set.Insert
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Submonoids: definition
@@ -46,7 +45,6 @@ This file is designed to have very few dependencies. In particular, it should no
 numbers. `Submonoid` is implemented by extending `Subsemigroup` requiring `one_mem'`.
 
 ## Tags
-
 submonoid, submonoids
 -/
 
@@ -76,14 +74,7 @@ export ZeroMemClass (zero_mem)
 
 attribute [to_additive] OneMemClass
 
-attribute [simp, aesop safe (rule_sets := [SetLike]), membership .] one_mem zero_mem
-
-/-- The underlying set of a term of a `OneMemClass` is nonempty. -/
-@[to_additive (attr := simp)
-/-- The underlying set of a term of a `ZeroMemClass` is nonempty. -/]
-theorem OneMemClass.coe_nonempty {S M : Type*} [One M] [SetLike S M] [OneMemClass S M] (s : S) :
-    (s : Set M).Nonempty :=
-  ⟨1, one_mem s⟩
+attribute [simp, aesop safe (rule_sets := [SetLike])] one_mem zero_mem
 
 section
 
@@ -123,7 +114,7 @@ class AddSubmonoidClass (S : Type*) (M : outParam Type*) [AddZeroClass M] [SetLi
 
 attribute [to_additive] Submonoid SubmonoidClass
 
-@[to_additive (attr := aesop 90% (rule_sets := [SetLike]), membership .)]
+@[to_additive (attr := aesop 90% (rule_sets := [SetLike]))]
 theorem pow_mem {M A} [Monoid M] [SetLike A M] [SubmonoidClass A M] {S : A} {x : M}
     (hx : x ∈ S) : ∀ n : ℕ, x ^ n ∈ S
   | 0 => by
@@ -146,9 +137,9 @@ lemma toSubsemigroup_inj {s t : Submonoid M} : s.toSubsemigroup = t.toSubsemigro
 @[to_additive]
 instance : SetLike (Submonoid M) M where
   coe s := s.carrier
-  coe_injective := SetLike.coe_injective.comp toSubsemigroup_injective
+  coe_injective' := SetLike.coe_injective.comp toSubsemigroup_injective
 
-@[to_additive] instance : PartialOrder (Submonoid M) := .ofSetLike (Submonoid M)
+@[to_additive] instance : PartialOrder (Submonoid M) := .ofSetLike (Submonoid M) M
 
 initialize_simps_projections Submonoid (carrier → coe, as_prefix coe)
 initialize_simps_projections AddSubmonoid (carrier → coe, as_prefix coe)
@@ -291,7 +282,8 @@ theorem subsingleton_iff : Subsingleton (Submonoid M) ↔ Subsingleton M :=
       have : ∀ i : M, i = 1 := fun i =>
         mem_bot.mp <| Subsingleton.elim (⊤ : Submonoid M) ⊥ ▸ mem_top i
       (this x).trans (this y).symm⟩,
-    fun _ ↦ ⟨fun x y ↦ Submonoid.ext fun i ↦ by simp [← Subsingleton.elim 1 i]⟩⟩
+    fun _ =>
+    ⟨fun x y => Submonoid.ext fun i => Subsingleton.elim 1 i ▸ by simp⟩⟩
 
 @[to_additive (attr := simp)]
 theorem nontrivial_iff : Nontrivial (Submonoid M) ↔ Nontrivial M :=
@@ -319,7 +311,7 @@ open Submonoid
 @[to_additive /-- The additive submonoid of elements `x : M` such that `f x = g x` -/]
 def eqLocusM (f g : M →* N) : Submonoid M where
   carrier := { x | f x = g x }
-  one_mem' := by rw [Set.mem_ofPred_eq, f.map_one, g.map_one]
+  one_mem' := by rw [Set.mem_setOf_eq, f.map_one, g.map_one]
   mul_mem' (hx : _ = _) (hy : _ = _) := by simp [*]
 
 @[to_additive (attr := simp)]
@@ -350,10 +342,6 @@ instance one : One S' :=
 theorem coe_one : ((1 : S') : M₁) = 1 :=
   rfl
 
-@[to_additive]
-instance {M : Type*} [MulOneClass M] : Unique (⊥ : Submonoid M) :=
-  ⟨⟨1⟩, fun g ↦ Subtype.ext g.property⟩
-
 variable {S'}
 
 @[to_additive (attr := simp, norm_cast)]
@@ -370,12 +358,18 @@ end OneMemClass
 
 variable {A : Type*} [MulOneClass M] [SetLike A M] [hA : SubmonoidClass A M] (S' : A)
 
+/-- An `AddSubmonoid` of an `AddMonoid` inherits a scalar multiplication. -/
+instance AddSubmonoidClass.nSMul {M} [AddMonoid M] {A : Type*} [SetLike A M]
+    [AddSubmonoidClass A M] (S : A) : SMul ℕ S :=
+  ⟨fun n a => ⟨n • a.1, nsmul_mem a.2 n⟩⟩
+
 namespace SubmonoidClass
 
 /-- A submonoid of a monoid inherits a power operator. -/
-@[to_additive /-- An `AddSubmonoid` of an `AddMonoid` inherits a scalar multiplication. -/]
-instance instPow {M} [Monoid M] {A : Type*} [SetLike A M] [SubmonoidClass A M] (S : A) : Pow S ℕ :=
-  ⟨fun a n => ⟨a.val ^ n, pow_mem a.property n⟩⟩
+instance nPow {M} [Monoid M] {A : Type*} [SetLike A M] [SubmonoidClass A M] (S : A) : Pow S ℕ :=
+  ⟨fun a n => ⟨a.1 ^ n, pow_mem a.2 n⟩⟩
+
+attribute [to_additive existing nSMul] nPow
 
 @[to_additive (attr := simp, norm_cast)]
 theorem coe_pow {M} [Monoid M] {A : Type*} [SetLike A M] [SubmonoidClass A M] {S : A} (x : S)
@@ -391,24 +385,24 @@ theorem mk_pow {M} [Monoid M] {A : Type*} [SetLike A M] [SubmonoidClass A M] {S 
 /-- A submonoid of a unital magma inherits a unital magma structure. -/
 @[to_additive
   /-- An `AddSubmonoid` of a unital additive magma inherits a unital additive magma structure. -/]
-instance toMulOneClass {M : Type*} [MulOneClass M] {A : Type*} [SetLike A M]
+instance (priority := 75) toMulOneClass {M : Type*} [MulOneClass M] {A : Type*} [SetLike A M]
     [SubmonoidClass A M] (S : A) : MulOneClass S := fast_instance%
   Subtype.coe_injective.mulOneClass Subtype.val rfl (fun _ _ => rfl)
 
 instance (S : A) [IsDedekindFiniteMonoid M] : IsDedekindFiniteMonoid S where
-  mul_eq_one_symm eq := Subtype.ext (mul_eq_one_symm <| congr_arg (·.val) eq)
+  mul_eq_one_symm eq := Subtype.ext (mul_eq_one_symm <| congr_arg (·.1) eq)
 
 -- Prefer subclasses of `Monoid` over subclasses of `SubmonoidClass`.
 /-- A submonoid of a monoid inherits a monoid structure. -/
 @[to_additive /-- An `AddSubmonoid` of an `AddMonoid` inherits an `AddMonoid` structure. -/]
-instance toMonoid {M : Type*} [Monoid M] {A : Type*} [SetLike A M]
+instance (priority := 75) toMonoid {M : Type*} [Monoid M] {A : Type*} [SetLike A M]
     [SubmonoidClass A M] (S : A) : Monoid S := fast_instance%
   Subtype.coe_injective.monoid Subtype.val rfl (fun _ _ => rfl) (fun _ _ => rfl)
 
 -- Prefer subclasses of `Monoid` over subclasses of `SubmonoidClass`.
 /-- A submonoid of a `CommMonoid` is a `CommMonoid`. -/
 @[to_additive /-- An `AddSubmonoid` of an `AddCommMonoid` is an `AddCommMonoid`. -/]
-instance toCommMonoid {M} [CommMonoid M] {A : Type*} [SetLike A M]
+instance (priority := 75) toCommMonoid {M} [CommMonoid M] {A : Type*} [SetLike A M]
     [SubmonoidClass A M] (S : A) : CommMonoid S := fast_instance%
   Subtype.coe_injective.commMonoid Subtype.val rfl (fun _ _ => rfl) fun _ _ => rfl
 
@@ -440,7 +434,7 @@ variable {M : Type*} [MulOneClass M] (S : Submonoid M)
 /-- A submonoid of a monoid inherits a multiplication. -/
 @[to_additive /-- An `AddSubmonoid` of an `AddMonoid` inherits an addition. -/]
 instance mul : Mul S :=
-  ⟨fun a b => ⟨a.val * b.val, S.mul_mem a.property b.property⟩⟩
+  ⟨fun a b => ⟨a.1 * b.1, S.mul_mem a.2 b.2⟩⟩
 
 /-- A submonoid of a monoid inherits a 1. -/
 @[to_additive /-- An `AddSubmonoid` of an `AddMonoid` inherits a zero. -/]
@@ -451,7 +445,7 @@ instance one : One S :=
 theorem coe_mul (x y : S) : (↑(x * y) : M) = ↑x * ↑y :=
   rfl
 
-@[to_additive]
+@[to_additive (attr := simp, norm_cast)]
 theorem coe_one : ((1 : S) : M) = 1 :=
   rfl
 
@@ -464,7 +458,7 @@ theorem mk_mul_mk (x y : M) (hx : x ∈ S) (hy : y ∈ S) :
   rfl
 
 @[to_additive]
-theorem mul_def (x y : S) : x * y = ⟨x * y, S.mul_mem x.property y.property⟩ :=
+theorem mul_def (x y : S) : x * y = ⟨x * y, S.mul_mem x.2 y.2⟩ :=
   rfl
 
 @[to_additive]
@@ -474,8 +468,9 @@ theorem one_def : (1 : S) = ⟨1, S.one_mem⟩ :=
 /-- A submonoid of a unital magma inherits a unital magma structure. -/
 @[to_additive
   /-- An `AddSubmonoid` of a unital additive magma inherits a unital additive magma structure. -/]
-instance toMulOneClass {M : Type*} [MulOneClass M] (S : Submonoid M) : MulOneClass S :=
-  SubmonoidClass.toMulOneClass S
+instance toMulOneClass {M : Type*} [MulOneClass M] (S : Submonoid M) :
+    MulOneClass S := fast_instance%
+  Subtype.coe_injective.mulOneClass Subtype.val rfl fun _ _ => rfl
 
 @[to_additive]
 protected theorem pow_mem {M : Type*} [Monoid M] (S : Submonoid M) {x : M} (hx : x ∈ S) (n : ℕ) :
@@ -484,13 +479,13 @@ protected theorem pow_mem {M : Type*} [Monoid M] (S : Submonoid M) {x : M} (hx :
 
 /-- A submonoid of a monoid inherits a monoid structure. -/
 @[to_additive /-- An `AddSubmonoid` of an `AddMonoid` inherits an `AddMonoid` structure. -/]
-instance toMonoid {M : Type*} [Monoid M] (S : Submonoid M) : Monoid S :=
-  SubmonoidClass.toMonoid S
+instance toMonoid {M : Type*} [Monoid M] (S : Submonoid M) : Monoid S := fast_instance%
+  Subtype.coe_injective.monoid Subtype.val rfl (fun _ _ => rfl) fun _ _ => rfl
 
 /-- A submonoid of a `CommMonoid` is a `CommMonoid`. -/
 @[to_additive /-- An `AddSubmonoid` of an `AddCommMonoid` is an `AddCommMonoid`. -/]
-instance toCommMonoid {M} [CommMonoid M] (S : Submonoid M) : CommMonoid S :=
-  SubmonoidClass.toCommMonoid S
+instance toCommMonoid {M} [CommMonoid M] (S : Submonoid M) : CommMonoid S := fast_instance%
+  Subtype.coe_injective.commMonoid Subtype.val rfl (fun _ _ => rfl) fun _ _ => rfl
 
 /-- The natural monoid hom from a submonoid of monoid `M` to `M`. -/
 @[to_additive /-- The natural monoid hom from an `AddSubmonoid` of `AddMonoid` `M` to `M`. -/]

@@ -5,7 +5,7 @@ Authors: Floris van Doorn, Yury Kudryashov
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Arithmetic
+public import Mathlib.MeasureTheory.Measure.Map
 
 /-!
 # Definitions about invariant measures
@@ -24,7 +24,7 @@ In this file we define typeclasses for measures invariant under (scalar) multipl
 For basic facts about the first two typeclasses, see `Mathlib/MeasureTheory/Group/Action`.
 For facts about left/right-invariant measures, see `Mathlib/MeasureTheory/Group/Measure`.
 
-## Implementation notes
+## Implementation Notes
 
 The `smul`/`vadd` typeclasses and the left/right multiplication typeclasses
 were defined by different people with different tastes,
@@ -39,7 +39,7 @@ The definitions that use `MeasureTheory.Measure.map`
 imply that the left (resp., right) multiplication is `AEMeasurable`.
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists Module.Basis
 
@@ -91,23 +91,19 @@ class IsMulRightInvariant [Mul G] (μ : Measure G) : Prop where
 variable {μ : Measure G}
 
 @[to_additive]
-instance IsMulLeftInvariant.smulInvariantMeasure [Mul G] [IsMulLeftInvariant μ]
-    [MeasurableConstSMul G G] :
+instance IsMulLeftInvariant.smulInvariantMeasure [Mul G] [IsMulLeftInvariant μ] :
     SMulInvariantMeasure G G μ :=
-  ⟨fun _x _s hs => measure_preimage_of_map_eq_self (map_mul_left_eq_self _)
-    (measurable_const_smul (_x)).aemeasurable hs.nullMeasurableSet⟩
+  ⟨fun _x _s hs => measure_preimage_of_map_eq_self (map_mul_left_eq_self _) hs.nullMeasurableSet⟩
 
 @[to_additive]
-instance [Monoid G] [MeasurableConstSMul G G] (s : Submonoid G) [IsMulLeftInvariant μ] :
+instance [Monoid G] (s : Submonoid G) [IsMulLeftInvariant μ] :
     SMulInvariantMeasure {x // x ∈ s} G μ :=
-  ⟨fun ⟨x, _⟩ _ h ↦ IsMulLeftInvariant.smulInvariantMeasure.measure_preimage_smul x h⟩
+  ⟨fun ⟨x, _⟩ _ h ↦ IsMulLeftInvariant.smulInvariantMeasure.1 x h⟩
 
 @[to_additive]
-instance IsMulRightInvariant.toSMulInvariantMeasure_op [Mul G] [MeasurableConstSMul Gᵐᵒᵖ G]
-    [μ.IsMulRightInvariant] :
+instance IsMulRightInvariant.toSMulInvariantMeasure_op [Mul G] [μ.IsMulRightInvariant] :
     SMulInvariantMeasure Gᵐᵒᵖ G μ :=
-  ⟨fun _x _s hs => measure_preimage_of_map_eq_self (map_mul_right_eq_self _)
-    (measurable_const_smul _x).aemeasurable hs.nullMeasurableSet⟩
+  ⟨fun _x _s hs => measure_preimage_of_map_eq_self (map_mul_right_eq_self _) hs.nullMeasurableSet⟩
 
 end Measure
 

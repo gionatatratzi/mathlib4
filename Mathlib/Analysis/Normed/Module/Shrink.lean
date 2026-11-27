@@ -5,32 +5,28 @@ Authors: Michael Rothgang
 -/
 module
 
-public import Mathlib.Algebra.Group.Shrink
 public import Mathlib.Analysis.Normed.Module.TransferInstance
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Transfer normed algebraic structures from `α` to `Shrink α`
 -/
 
-public section
+@[expose] public section
 
 noncomputable section
 
 namespace Shrink
 
 universe v
-variable {𝕜 α : Type*} [Small.{v} α] [NormedField 𝕜]
+variable {R 𝕜 α : Type*} [Small.{v} α] [Semiring R] [NormedField 𝕜]
 
 instance [SeminormedAddCommGroup α] : SeminormedAddCommGroup (Shrink.{v} α) :=
-  fast_instance% (equivShrink α).symm.seminormedAddCommGroup
+  (equivShrink α).symm.seminormedAddCommGroup
 
 instance [NormedAddCommGroup α] : NormedAddCommGroup (Shrink.{v} α) :=
-  fast_instance% (equivShrink α).symm.normedAddCommGroup
+  (equivShrink α).symm.normedAddCommGroup
 
 instance [SeminormedAddCommGroup α] [NormedSpace 𝕜 α] : NormedSpace 𝕜 (Shrink.{v} α) :=
-  fast_instance% (Shrink.addEquiv (α := α)).normedSpace 𝕜
+  (equivShrink α).symm.normedSpace 𝕜
 
 end Shrink

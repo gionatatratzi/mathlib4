@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Homological.Resolution
+public import Mathlib.Tactic.CategoryTheory.Slice
+public import Mathlib.CategoryTheory.Abelian.LeftDerived
 
 /-!
 # The group homology of a `k`-linear `G`-representation
@@ -65,13 +67,14 @@ for commutative rings.
 ## TODO
 
 * Upgrading `groupHomologyIsoTor` to an isomorphism of derived functors.
+
 -/
 
 @[expose] public section
 
 noncomputable section
 
-universe u v w
+universe u
 
 open CategoryTheory CategoryTheory.Limits
 
@@ -97,12 +100,12 @@ def Tor (n : ℕ) : Rep k G ⥤ Rep k G ⥤ ModuleCat k where
   obj X := Functor.leftDerived ((coinvariantsTensor k G).obj X) n
   map f := NatTrans.leftDerived ((coinvariantsTensor k G).map f) n
 
-variable {k G} (A : Rep.{w} k G)
+variable {k G} (A : Rep k G)
 
 /-- `Tor` can be computed using a projective resolution. -/
 abbrev torIso (A : Rep k G) {B : Rep k G} (P : ProjectiveResolution B) (n : ℕ) :
     ((Rep.Tor k G n).obj A).obj B ≅ (P.complex.coinvariantsTensorObj A).homology n :=
-  P.isoLeftDerivedObj ((coinvariantsTensor k G).obj A) n
+  P.isoLeftDerivedObj _ n
 
 /-- The higher `Tor` groups for `X` and `Y` are zero if `Y` is projective. -/
 lemma isZero_Tor_succ_of_projective (X Y : Rep k G) [Projective Y] (n : ℕ) :
@@ -116,7 +119,7 @@ namespace groupHomology
 
 open Rep Finsupp
 
-variable {k G : Type u} [CommRing k] [Group G] (A : Rep.{u} k G) (n : ℕ)
+variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G) (n : ℕ)
 
 namespace inhomogeneousChains
 
@@ -136,13 +139,13 @@ theorem d_single (n : ℕ) (g : Fin (n + 1) → G) (a : A) :
 
 open ModuleCat.MonoidalCategory
 
-theorem d_eq :
+theorem d_eq [DecidableEq G] :
     d A n = (coinvariantsTensorFreeLEquiv A (Fin (n + 1) → G)).toModuleIso.inv ≫
       ((barComplex k G).coinvariantsTensorObj A).d (n + 1) n ≫
       (coinvariantsTensorFreeLEquiv A (Fin n → G)).toModuleIso.hom := by
   ext : 3
-  simp [d_single (k := k), TensorProduct.tmul_add, TensorProduct.tmul_sum,
-    barComplex.d_single (k := k)]
+  simp [d_single (k := k), tensorObj_carrier, whiskerLeft_def, TensorProduct.tmul_add,
+    TensorProduct.tmul_sum, barComplex.d_single (k := k)]
 
 end inhomogeneousChains
 
@@ -151,10 +154,10 @@ $$\dots \to \bigoplus_{G^1} A \to \bigoplus_{G^0} A \to 0$$
 which calculates the group homology of `A`. -/
 noncomputable abbrev inhomogeneousChains :
     ChainComplex (ModuleCat k) ℕ :=
-  ChainComplex.of (fun n => ↧((Fin n → G) →₀ A))
+  ChainComplex.of (fun n => ModuleCat.of k ((Fin n → G) →₀ A))
     (fun n => inhomogeneousChains.d A n) fun n => by
     classical
-    rw [inhomogeneousChains.d_eq, inhomogeneousChains.d_eq]
+    simp only [inhomogeneousChains.d_eq]
     slice_lhs 3 4 => rw [Iso.hom_inv_id]
     slice_lhs 2 4 => rw [Category.id_comp, ((barComplex k G).coinvariantsTensorObj A).d_comp_d]
     simp
@@ -173,11 +176,11 @@ theorem inhomogeneousChains.d_def (n : ℕ) :
 
 theorem inhomogeneousChains.d_comp_d :
     d A (n + 1) ≫ d A n = 0 := by
-  simpa [ChainComplex.of.d] using ((inhomogeneousChains A).d_comp_d (n + 2) (n + 1) n)
+  simpa [ChainComplex.of] using ((inhomogeneousChains A).d_comp_d (n + 2) (n + 1) n)
 
 /-- Given a `k`-linear `G`-representation `A`, the complex of inhomogeneous chains is isomorphic
 to `(A ⊗[k] P)_G`, where `P` is the bar resolution of `k` as a trivial `G`-representation. -/
-def inhomogeneousChainsIso :
+def inhomogeneousChainsIso [DecidableEq G] :
     inhomogeneousChains A ≅ (barComplex k G).coinvariantsTensorObj A := by
   refine HomologicalComplex.Hom.isoOfComponents ?_ ?_
   · intro i
@@ -206,8 +209,8 @@ abbrev iCycles (n : ℕ) : cycles A n ⟶ (inhomogeneousChains A).X n :=
 variable {A} in
 theorem iCycles_mk {m n : ℕ} (h : (ComplexShape.down ℕ).next m = n) (f : (Fin m → G) →₀ A)
     (hf : (inhomogeneousChains A).d m n f = 0) :
-    iCycles A m (cyclesMk m n h f hf) = f :=
-  (inhomogeneousChains A).i_cyclesMk f n h hf
+    iCycles A m (cyclesMk m n h f hf) = f := by
+  exact (inhomogeneousChains A).i_cyclesMk f n h hf
 
 /-- This is the map from `i`-chains to `j`-cycles induced by the differential in the complex of
 inhomogeneous chains. -/
@@ -222,7 +225,6 @@ variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G)
 
 /-- The group homology of a `k`-linear `G`-representation `A`, as the homology of its complex
 of inhomogeneous chains. -/
-@[implicit_reducible]
 def groupHomology (n : ℕ) : ModuleCat k :=
   (inhomogeneousChains A).homology n
 
@@ -242,7 +244,7 @@ theorem groupHomology_induction_on {n : ℕ}
 
 /-- The `n`th group homology of a `k`-linear `G`-representation `A` is isomorphic to
 `Torₙ(A, k)` (taken in `Rep k G`), where `k` is a trivial `k`-linear `G`-representation. -/
-def groupHomologyIsoTor (n : ℕ) :
+def groupHomologyIsoTor [DecidableEq G] (n : ℕ) :
     groupHomology A n ≅ ((Tor k G n).obj A).obj (Rep.trivial k G k) :=
   isoOfQuasiIsoAt (HomotopyEquiv.ofIso (inhomogeneousChainsIso A)).hom n ≪≫
     (torIso A (barResolution k G) n).symm
@@ -250,7 +252,7 @@ def groupHomologyIsoTor (n : ℕ) :
 /-- The `n`th group homology of a `k`-linear `G`-representation `A` is isomorphic to
 `Hₙ((A ⊗ P)_G)`, where `P` is any projective resolution of `k` as a trivial `k`-linear
 `G`-representation. -/
-def groupHomologyIso (A : Rep k G) (n : ℕ)
+def groupHomologyIso [DecidableEq G] (A : Rep k G) (n : ℕ)
     (P : ProjectiveResolution (Rep.trivial k G k)) :
     groupHomology A n ≅ (P.complex.coinvariantsTensorObj A).homology n :=
   groupHomologyIsoTor A n ≪≫ torIso A P n

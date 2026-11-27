@@ -5,10 +5,8 @@ Authors: Johan Commelin, Jujian Zhang
 -/
 module
 
+public import Mathlib.RingTheory.TwoSidedIdeal.Basic
 public import Mathlib.RingTheory.TwoSidedIdeal.Lattice
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Kernel of a ring homomorphism as a two-sided ideal
@@ -20,6 +18,8 @@ We put this in a separate file so that we could import it in
 -/
 
 @[expose] public section
+
+assert_not_exists Finset
 
 namespace TwoSidedIdeal
 
@@ -33,8 +33,7 @@ variable (f : F)
 The kernel of a ring homomorphism, as a two-sided ideal.
 -/
 def ker : TwoSidedIdeal R :=
-  .ofRingCon
-  -- TODO: use `RingCon.ker`
+  .mk
   { r := fun x y ↦ f x = f y
     iseqv := by constructor <;> aesop
     mul' := by intro; simp_all

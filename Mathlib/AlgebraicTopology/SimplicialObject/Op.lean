@@ -8,15 +8,13 @@ module
 public import Mathlib.AlgebraicTopology.SimplexCategory.Rev
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The covariant involution of the category of simplicial objects
 
 In this file, we define the covariant involution `SimplicialObject.opFunctor`
 of the category of simplicial objects that is induced by the
 covariant involution `SimplexCategory.rev : SimplexCategory ⥤ SimplexCategory`.
+
 -/
 
 @[expose] public section
@@ -31,10 +29,7 @@ variable {C : Type*} [Category.{v} C]
 
 /-- The covariant involution of the category of simplicial objects
 that is induced by the involution
-`SimplexCategory.rev : SimplexCategory ⥤ SimplexCategory`.
-This functor is purposely not made `implicit_reducible` so as to avoid
-confusion between `(opFunctor.obj X) _⦋n⦌` and `X _⦋n⦌`: use the
-isomorphism `opObjIso`. -/
+`SimplexCategory.rev : SimplexCategory ⥤ SimplexCategory`. -/
 def opFunctor : SimplicialObject C ⥤ SimplicialObject C :=
   (Functor.whiskeringLeft _ _ _).obj SimplexCategory.rev.op
 
@@ -56,21 +51,19 @@ lemma opFunctor_obj_map (X : SimplicialObject C) {n m : SimplexCategoryᵒᵖ} (
 @[simp]
 lemma opFunctor_obj_δ (X : SimplicialObject C) {n : ℕ} (i : Fin (n + 2)) :
     (opFunctor.obj X).δ i = opObjIso.hom ≫ X.δ i.rev ≫ opObjIso.inv := by
-  simp [opObjIso, SimplicialObject.δ]
+  simp [SimplicialObject.δ]
 
 @[simp]
 lemma opFunctor_obj_σ (X : SimplicialObject C) {n : ℕ} (i : Fin (n + 1)) :
     (opFunctor.obj X).σ i = opObjIso.hom ≫ X.σ i.rev ≫ opObjIso.inv := by
-  simp [opObjIso, SimplicialObject.σ]
+  simp [SimplicialObject.σ]
 
 /-- The functor `opFunctor : SimplicialObject C ⥤ SimplicialObject C`
 is a covariant involution. -/
 def opFunctorCompOpFunctorIso : opFunctor (C := C) ⋙ opFunctor ≅ 𝟭 _ :=
   (Functor.whiskeringLeftObjCompIso _ _).symm ≪≫
     (Functor.whiskeringLeft _ _ _).mapIso
-    ((Functor.opComp _ _).symm ≪≫
-      (Functor.opHom _ _).mapIso (SimplexCategory.revCompRevIso).symm.op ≪≫
-      Functor.opId _) ≪≫
+    ((Functor.opHom _ _).mapIso (SimplexCategory.revCompRevIso).symm.op) ≪≫
     Functor.whiskeringLeftObjIdIso
 
 @[simp]

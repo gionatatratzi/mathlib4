@@ -5,9 +5,12 @@ Authors: Yaël Dillies
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Action.Pointwise.Set
 public import Mathlib.Algebra.Module.LinearMap.Prod
 public import Mathlib.Algebra.Order.Module.Synonym
 public import Mathlib.Analysis.Convex.Segment
+public import Mathlib.Tactic.GCongr
+public import Mathlib.Tactic.Module
 
 /-!
 # Star-convex sets
@@ -36,11 +39,13 @@ Concretely, the empty set is star-convex at every point.
 
 ## TODO
 
+Balanced sets are star-convex.
+
 The closure of a star-convex set is star-convex.
 
-A nonempty open star-convex set in `ℝ^n` is diffeomorphic to the entire space.
+Star-convex sets are contractible.
 
-Replace with `Convexity.IsStarConvexSet`.
+A nonempty open star-convex set in `ℝ^n` is diffeomorphic to the entire space.
 -/
 
 @[expose] public section
@@ -133,7 +138,7 @@ theorem starConvex_iUnion₂ {ι : Sort*} {κ : ι → Sort*} {s : (i : ι) → 
 theorem starConvex_sUnion {S : Set (Set E)} (hS : ∀ s ∈ S, StarConvex 𝕜 x s) :
     StarConvex 𝕜 x (⋃₀ S) := by
   rw [sUnion_eq_iUnion]
-  exact starConvex_iUnion fun s => hS _ s.property
+  exact starConvex_iUnion fun s => hS _ s.2
 
 theorem StarConvex.prod {y : F} {s : Set E} {t : Set F} (hs : StarConvex 𝕜 x s)
     (ht : StarConvex 𝕜 y t) : StarConvex 𝕜 (x, y) (s ×ˢ t) := fun _ hy _ _ ha hb hab =>
@@ -364,7 +369,7 @@ variable [AddCommGroup E] [PartialOrder E] [IsOrderedAddMonoid E] [Module 𝕜 E
 lemma starConvex_compl_Iic (h : x < y) : StarConvex 𝕜 y (Iic x)ᶜ := by
   refine (starConvex_iff_forall_pos <| by simp [h.not_ge]).mpr fun z hz a b ha hb hab ↦ ?_
   rw [mem_compl_iff, mem_Iic] at hz ⊢
-  contrapose hz
+  contrapose! hz
   refine (lt_of_smul_lt_smul_of_nonneg_left ?_ hb.le).le
   calc
     b • z ≤ (a + b) • x - a • y := by rwa [le_sub_iff_add_le', hab, one_smul]

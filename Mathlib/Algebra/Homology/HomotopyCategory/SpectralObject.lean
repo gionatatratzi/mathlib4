@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.Homology.HomotopyCategory.Triangulated
 public import Mathlib.CategoryTheory.Triangulated.SpectralObject
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The spectral object with values in the homotopy category
 
@@ -20,6 +17,7 @@ category of `ℤ`-indexed cochain complexes `C` that is indexed
 by the category `CochainComplex C ℤ`.
 (It follows that to any functor `ι ⥤ CochainComplex C ℤ` (e.g. a filtered
 complex), there is an associated spectral object indexed by `ι`.)
+
 -/
 
 @[expose] public section
@@ -33,7 +31,7 @@ variable (C : Type*) [Category* C] [Preadditive C]
 
 /-- The functor `ComposableArrows (CochainComplex C ℤ) 1 ⥤ CochainComplex C ℤ` which
 sends a morphism of cochain complexes to its mapping cone. -/
-@[simps, implicit_reducible]
+@[simps]
 noncomputable def composableArrowsFunctor :
     ComposableArrows (CochainComplex C ℤ) 1 ⥤ CochainComplex C ℤ where
   obj f := CochainComplex.mappingCone (f.map' 0 1)

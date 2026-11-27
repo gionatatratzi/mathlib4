@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Order.Filter.CountablyGenerated
 public import Mathlib.Order.Filter.Prod
-
-import Mathlib.Order.Filter.Ultrafilter.Defs
-
+public import Mathlib.Order.Filter.Ultrafilter.Defs
 /-!
 # Subsingleton filters
 

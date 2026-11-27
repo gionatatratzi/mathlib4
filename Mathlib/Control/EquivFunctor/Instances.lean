@@ -5,10 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
+public import Mathlib.Control.EquivFunctor
 public import Mathlib.Data.Fintype.OfMap
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # `EquivFunctor` instances
@@ -16,7 +14,7 @@ set_option doc.verso.suggestions false
 We derive some `EquivFunctor` instances, to enable `equiv_rw` to rewrite under these functions.
 -/
 
-public section
+@[expose] public section
 
 
 open Equiv
@@ -31,12 +29,22 @@ instance EquivFunctorPerm : EquivFunctor Perm where
   map_refl' α := by ext; simp
   map_trans' _ _ := by ext; simp
 
+-- TODO: find a good way to fix the linter
+-- squeezing the simp makes the second subgoal fail
+set_option linter.flexible false in
 -- There is a classical instance of `LawfulFunctor Finset` available,
 -- but we provide this computable alternative separately.
 instance EquivFunctorFinset : EquivFunctor Finset where
   map e s := s.map e.toEmbedding
   map_refl' α := by ext; simp
-  map_trans' k h := by ext; simp [-trans_toEmbedding]
+  map_trans' k h := by
+    ext _ a
+    simp
+    constructor <;> intro h'
+    · let ⟨a, ha₁, ha₂⟩ := h'
+      rw [← ha₂]; simpa
+    · exists (Equiv.symm k) ((Equiv.symm h) a)
+      simp [h']
 
 instance EquivFunctorFintype : EquivFunctor Fintype where
   map e _ := Fintype.ofBijective e e.bijective

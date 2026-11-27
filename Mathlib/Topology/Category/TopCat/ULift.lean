@@ -7,17 +7,14 @@ module
 
 public import Mathlib.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.Topology.Homeomorph.Lemmas
-
-import Mathlib.CategoryTheory.Limits.Preserves.Ulift
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Preserves.Ulift
 
 /-!
 # Lifting topological spaces to a higher universe
 
 In this file, we construct the functor `uliftFunctor.{v, u} : TopCat.{u} ⥤ TopCat.{max u v}`
 which sends a topological space `X : Type u` to a homeomorphic space in `Type (max u v)`.
+
 -/
 
 @[expose] public section
@@ -34,8 +31,8 @@ namespace TopCat
 /-- The functor which sends a topological space in `Type u` to a homeomorphic
 space in `Type (max u v)`. -/
 def uliftFunctor : TopCat.{u} ⥤ TopCat.{max u v} where
-  obj X := ↧(ULift.{v} X)
-  map {X Y} f := ofHom ⟨ULift.map f, by fun_prop⟩
+  obj X := TopCat.of (ULift.{v} X)
+  map {X Y} f := ofHom ⟨ULift.map f, by continuity⟩
 
 /-- Given `X : TopCat.{u}`, this is the homeomorphism `X ≃ₜ uliftFunctor.{v}.obj X`. -/
 def uliftFunctorObjHomeo (X : TopCat.{u}) : X ≃ₜ uliftFunctor.{v}.obj X :=
@@ -59,10 +56,9 @@ with the one defined on categories of types. -/
 def uliftFunctorCompForgetIso : uliftFunctor.{v, u} ⋙ forget TopCat.{max u v} ≅
     forget TopCat.{u} ⋙ CategoryTheory.uliftFunctor.{v, u} := Iso.refl _
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The `ULift` functor on categories of topological spaces is fully faithful. -/
 def uliftFunctorFullyFaithful : uliftFunctor.{v, u}.FullyFaithful where
-  preimage f := ofHom ⟨ULift.down ∘ f ∘ ULift.up, by fun_prop⟩
+  preimage f := ofHom ⟨ULift.down ∘ f ∘ ULift.up, by continuity⟩
 
 instance : uliftFunctor.{v, u}.Full :=
   uliftFunctorFullyFaithful.full
@@ -72,7 +68,6 @@ instance : uliftFunctor.{v, u}.Faithful :=
 
 open Limits
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance : PreservesLimitsOfSize.{w', w} uliftFunctor.{v, u} := by
   refine ⟨⟨fun {K} ↦ ⟨fun {c} hc ↦ ?_⟩⟩⟩
   rw [nonempty_isLimit_iff_eq_induced]
@@ -90,7 +85,6 @@ instance : PreservesLimitsOfSize.{w', w} uliftFunctor.{v, u} := by
       exact ⟨i, ULift.down ⁻¹' t, Homeomorph.ulift.continuous_toFun.isOpen_preimage _ ht, rfl⟩
   · exact isLimitOfPreserves (forget TopCat ⋙ CategoryTheory.uliftFunctor) hc
 
-set_option backward.isDefEq.respectTransparency false in
 instance : PreservesColimitsOfSize.{w', w} uliftFunctor.{v, u} := by
   refine ⟨⟨fun {K} ↦ ⟨fun {c} hc ↦ ?_⟩⟩⟩
   rw [nonempty_isColimit_iff_eq_coinduced]

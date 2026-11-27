@@ -5,6 +5,7 @@ Authors: Bhavik Mehta
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 
 /-!
@@ -80,13 +81,8 @@ class CreatesLimitsOfShape (J : Type w) [Category.{w'} J] (F : C ⥤ D) where
   CreatesLimit : ∀ {K : J ⥤ C}, CreatesLimit K F := by infer_instance
 
 -- This should be used with explicit universe variables.
-set_option linter.checkUnivs false in
 /-- `F` creates limits if it creates limits of shape `J` for any `J`. -/
--- After https://github.com/leanprover/lean4/pull/12286 and
--- https://github.com/leanprover/lean4/pull/12423, the shape universes in
--- `CreatesLimitsOfSize` and `CreatesColimitsOfSize` would default to universe output parameters.
--- See Note [universe output parameters and typeclass caching].
-@[univ_out_params, pp_with_univ]
+@[nolint checkUnivs, pp_with_univ]
 class CreatesLimitsOfSize (F : C ⥤ D) where
   CreatesLimitsOfShape : ∀ {J : Type w} [Category.{w'} J], CreatesLimitsOfShape J F := by
     infer_instance
@@ -114,9 +110,8 @@ class CreatesColimitsOfShape (J : Type w) [Category.{w'} J] (F : C ⥤ D) where
   CreatesColimit : ∀ {K : J ⥤ C}, CreatesColimit K F := by infer_instance
 
 -- This should be used with explicit universe variables.
-set_option linter.checkUnivs false in
 /-- `F` creates colimits if it creates colimits of shape `J` for any small `J`. -/
-@[univ_out_params, pp_with_univ]
+@[nolint checkUnivs, pp_with_univ]
 class CreatesColimitsOfSize (F : C ⥤ D) where
   CreatesColimitsOfShape : ∀ {J : Type w} [Category.{w'} J], CreatesColimitsOfShape J F := by
     infer_instance
@@ -126,8 +121,7 @@ abbrev CreatesColimits (F : C ⥤ D) :=
   CreatesColimitsOfSize.{v₂, v₂} F
 
 -- see Note [lower instance priority]
-attribute [instance_reducible, instance 100]
-  CreatesLimitsOfShape.CreatesLimit CreatesLimitsOfSize.CreatesLimitsOfShape
+attribute [instance 100] CreatesLimitsOfShape.CreatesLimit CreatesLimitsOfSize.CreatesLimitsOfShape
   CreatesColimitsOfShape.CreatesColimit CreatesColimitsOfSize.CreatesColimitsOfShape
 
 -- see Note [lower instance priority]
@@ -153,8 +147,8 @@ lemma liftedLimitMapsToOriginal_hom_π
     {K : J ⥤ C} {F : C ⥤ D} [CreatesLimit K F] {c : Cone (K ⋙ F)} (t : IsLimit c) (j : J) :
       (liftedLimitMapsToOriginal t).hom.hom ≫ c.π.app j = F.map ((liftLimit t).π.app j) := by
   rw [← liftedLimitMapsToOriginal_inv_map_π (t := t)]
-  simp only [← Category.assoc, ← Cone.category_comp_hom,
-    Iso.hom_inv_id, Cone.category_id_hom, Category.id_comp]
+  simp only [Functor.mapCone_pt, Functor.comp_obj, ← Category.assoc, ← Cone.category_comp_hom,
+    Iso.hom_inv_id, Cone.category_id_hom, Category.id_comp, Functor.const_obj_obj]
 
 /-- The lifted cone is a limit. -/
 def liftedLimitIsLimit {K : J ⥤ C} {F : C ⥤ D} [CreatesLimit K F] {c : Cone (K ⋙ F)}
@@ -253,7 +247,6 @@ structure LiftsToColimit (K : J ⥤ C) (F : C ⥤ D) (c : Cocone (K ⋙ F)) (t :
 then `F` creates limits.
 In particular here we don't need to assume that F reflects limits.
 -/
-@[instance_reducible]
 def createsLimitOfReflectsIso {K : J ⥤ C} {F : C ⥤ D} [F.ReflectsIsomorphisms]
     (h : ∀ c t, LiftsToLimit K F c t) : CreatesLimit K F where
   lifts c t := (h c t).toLiftableCone
@@ -264,18 +257,17 @@ def createsLimitOfReflectsIso {K : J ⥤ C} {F : C ⥤ D} [F.ReflectsIsomorphism
           (h (F.mapCone d) hd).toLiftableCone.validLift
         let hd' : IsLimit d' := (h (F.mapCone d) hd).makesLimit
         let f : d ⟶ d' := hd'.liftConeMorphism d
-        have : (Cone.functoriality K F).map f = i.inv :=
+        have : (Cones.functoriality K F).map f = i.inv :=
           (hd.ofIsoLimit i.symm).uniq_cone_morphism
-        haveI : IsIso ((Cone.functoriality K F).map f) := by
+        haveI : IsIso ((Cones.functoriality K F).map f) := by
           rw [this]
           infer_instance
-        haveI : IsIso f := isIso_of_reflects_iso f (Cone.functoriality K F)
+        haveI : IsIso f := isIso_of_reflects_iso f (Cones.functoriality K F)
         exact IsLimit.ofIsoLimit hd' (asIso f).symm⟩ }
 
 /-- If `F` reflects isomorphisms and we can lift a single limit cone to a limit cone, then `F`
 creates limits. Note that unlike `createsLimitOfReflectsIso`, to apply this result it is
 necessary to know that `K ⋙ F` actually has a limit. -/
-@[instance_reducible]
 def createsLimitOfReflectsIso' {K : J ⥤ C} {F : C ⥤ D} [F.ReflectsIsomorphisms]
     {c : Cone (K ⋙ F)} (hc : IsLimit c) (h : LiftsToLimit K F c hc) : CreatesLimit K F :=
   createsLimitOfReflectsIso fun _ t =>
@@ -285,7 +277,6 @@ def createsLimitOfReflectsIso' {K : J ⥤ C} {F : C ⥤ D} [F.ReflectsIsomorphis
 
 /-- If `F` reflects isomorphisms, and we already know that the limit exists in the source and `F`
 preserves it, then `F` creates that limit. -/
-@[instance_reducible]
 def createsLimitOfReflectsIsomorphismsOfPreserves {K : J ⥤ C} {F : C ⥤ D} [F.ReflectsIsomorphisms]
     [HasLimit K] [PreservesLimit K F] : CreatesLimit K F :=
   createsLimitOfReflectsIso' (isLimitOfPreserves F (limit.isLimit _))
@@ -298,7 +289,6 @@ def createsLimitOfReflectsIsomorphismsOfPreserves {K : J ⥤ C} {F : C ⥤ D} [F
 When `F` is fully faithful, to show that `F` creates the limit for `K` it suffices to exhibit a lift
 of a limit cone for `K ⋙ F`.
 -/
-@[instance_reducible]
 def createsLimitOfFullyFaithfulOfLift' {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Faithful]
     {l : Cone (K ⋙ F)} (hl : IsLimit l) (c : Cone K) (i : F.mapCone c ≅ l) :
     CreatesLimit K F :=
@@ -310,7 +300,6 @@ def createsLimitOfFullyFaithfulOfLift' {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.F
 /-- When `F` is fully faithful, and `HasLimit (K ⋙ F)`, to show that `F` creates the limit for `K`
 it suffices to exhibit a lift of the chosen limit cone for `K ⋙ F`.
 -/
-@[instance_reducible]
 def createsLimitOfFullyFaithfulOfLift {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Faithful]
     [HasLimit (K ⋙ F)] (c : Cone K) (i : F.mapCone c ≅ limit.cone (K ⋙ F)) :
     CreatesLimit K F :=
@@ -323,7 +312,6 @@ def createsLimitOfFullyFaithfulOfLift {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Fa
 When `F` is fully faithful, to show that `F` creates the limit for `K` it suffices to show that a
 limit point is in the essential image of `F`.
 -/
-@[instance_reducible]
 def createsLimitOfFullyFaithfulOfIso' {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Faithful]
     {l : Cone (K ⋙ F)} (hl : IsLimit l) (X : C) (i : F.obj X ≅ l.pt) : CreatesLimit K F :=
   createsLimitOfFullyFaithfulOfLift' hl
@@ -333,7 +321,7 @@ def createsLimitOfFullyFaithfulOfIso' {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Fa
           naturality := fun Y Z f =>
             F.map_injective <| by
               simpa using (l.w f).symm } }
-    (Cone.ext i fun j => by simp only [Functor.map_preimage, Functor.mapCone_π_app])
+    (Cones.ext i fun j => by simp only [Functor.map_preimage, Functor.mapCone_π_app])
 
 -- Notice however that even if the isomorphism is `Iso.refl _`,
 -- this construction will insert additional identity morphisms in the cone maps,
@@ -341,13 +329,11 @@ def createsLimitOfFullyFaithfulOfIso' {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Fa
 /-- When `F` is fully faithful, and `HasLimit (K ⋙ F)`, to show that `F` creates the limit for `K`
 it suffices to show that the chosen limit point is in the essential image of `F`.
 -/
-@[instance_reducible]
 def createsLimitOfFullyFaithfulOfIso {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Faithful]
     [HasLimit (K ⋙ F)] (X : C) (i : F.obj X ≅ limit (K ⋙ F)) : CreatesLimit K F :=
   createsLimitOfFullyFaithfulOfIso' (limit.isLimit _) X i
 
 /-- A fully faithful functor that preserves a limit that exists also creates the limit. -/
-@[instance_reducible]
 def createsLimitOfFullyFaithfulOfPreserves {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Faithful]
     [HasLimit K] [PreservesLimit K F] : CreatesLimit K F :=
   createsLimitOfFullyFaithfulOfLift' (isLimitOfPreserves _ (limit.isLimit K)) _ (Iso.refl _)
@@ -358,7 +344,7 @@ instance (priority := 100) preservesLimit_of_createsLimit_and_hasLimit (K : J �
     [CreatesLimit K F] [HasLimit (K ⋙ F)] : PreservesLimit K F where
   preserves t := ⟨IsLimit.ofIsoLimit (limit.isLimit _)
     ((liftedLimitMapsToOriginal (limit.isLimit _)).symm ≪≫
-      (Cone.functoriality K F).mapIso ((liftedLimitIsLimit (limit.isLimit _)).uniqueUpToIso t))⟩
+      (Cones.functoriality K F).mapIso ((liftedLimitIsLimit (limit.isLimit _)).uniqueUpToIso t))⟩
 
 -- see Note [lower instance priority]
 /-- `F` preserves the limit of shape `J` if it creates these limits and `D` has them. -/
@@ -375,7 +361,6 @@ instance (priority := 100) preservesLimits_of_createsLimits_and_hasLimits (F : C
 then `F` creates colimits.
 In particular here we don't need to assume that F reflects colimits.
 -/
-@[instance_reducible]
 def createsColimitOfReflectsIso {K : J ⥤ C} {F : C ⥤ D} [F.ReflectsIsomorphisms]
     (h : ∀ c t, LiftsToColimit K F c t) : CreatesColimit K F where
   lifts c t := (h c t).toLiftableCocone
@@ -386,18 +371,17 @@ def createsColimitOfReflectsIso {K : J ⥤ C} {F : C ⥤ D} [F.ReflectsIsomorphi
           (h (F.mapCocone d) hd).toLiftableCocone.validLift
         let hd' : IsColimit d' := (h (F.mapCocone d) hd).makesColimit
         let f : d' ⟶ d := hd'.descCoconeMorphism d
-        have : (Cocone.functoriality K F).map f = i.hom :=
+        have : (Cocones.functoriality K F).map f = i.hom :=
           (hd.ofIsoColimit i.symm).uniq_cocone_morphism
-        haveI : IsIso ((Cocone.functoriality K F).map f) := by
+        haveI : IsIso ((Cocones.functoriality K F).map f) := by
           rw [this]
           infer_instance
-        haveI := isIso_of_reflects_iso f (Cocone.functoriality K F)
+        haveI := isIso_of_reflects_iso f (Cocones.functoriality K F)
         exact IsColimit.ofIsoColimit hd' (asIso f)⟩ }
 
 /-- If `F` reflects isomorphisms and we can lift a single colimit cocone to a colimit cocone, then
 `F` creates limits. Note that unlike `createsColimitOfReflectsIso`, to apply this result it is
 necessary to know that `K ⋙ F` actually has a colimit. -/
-@[instance_reducible]
 def createsColimitOfReflectsIso' {K : J ⥤ C} {F : C ⥤ D} [F.ReflectsIsomorphisms]
     {c : Cocone (K ⋙ F)} (hc : IsColimit c) (h : LiftsToColimit K F c hc) : CreatesColimit K F :=
   createsColimitOfReflectsIso fun _ t =>
@@ -407,7 +391,6 @@ def createsColimitOfReflectsIso' {K : J ⥤ C} {F : C ⥤ D} [F.ReflectsIsomorph
 
 /-- If `F` reflects isomorphisms, and we already know that the colimit exists in the source and `F`
 preserves it, then `F` creates that colimit. -/
-@[instance_reducible]
 def createsColimitOfReflectsIsomorphismsOfPreserves {K : J ⥤ C} {F : C ⥤ D}
     [F.ReflectsIsomorphisms] [HasColimit K] [PreservesColimit K F] : CreatesColimit K F :=
   createsColimitOfReflectsIso' (isColimitOfPreserves F (colimit.isColimit _))
@@ -420,7 +403,6 @@ def createsColimitOfReflectsIsomorphismsOfPreserves {K : J ⥤ C} {F : C ⥤ D}
 When `F` is fully faithful, to show that `F` creates the colimit for `K` it suffices to exhibit a
 lift of a colimit cocone for `K ⋙ F`.
 -/
-@[instance_reducible]
 def createsColimitOfFullyFaithfulOfLift' {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Faithful]
     {l : Cocone (K ⋙ F)} (hl : IsColimit l) (c : Cocone K) (i : F.mapCocone c ≅ l) :
     CreatesColimit K F :=
@@ -433,7 +415,6 @@ def createsColimitOfFullyFaithfulOfLift' {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F
 When `F` is fully faithful, and `HasColimit (K ⋙ F)`, to show that `F` creates the colimit for `K`
 it suffices to exhibit a lift of the chosen colimit cocone for `K ⋙ F`.
 -/
-@[instance_reducible]
 def createsColimitOfFullyFaithfulOfLift {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Faithful]
     [HasColimit (K ⋙ F)] (c : Cocone K) (i : F.mapCocone c ≅ colimit.cocone (K ⋙ F)) :
     CreatesColimit K F :=
@@ -446,7 +427,6 @@ def createsColimitOfFullyFaithfulOfLift {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.
 When `F` is fully faithful, to show that `F` creates the colimit for `K` it suffices to show that
 a colimit point is in the essential image of `F`.
 -/
-@[instance_reducible]
 def createsColimitOfFullyFaithfulOfIso' {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Faithful]
     {l : Cocone (K ⋙ F)} (hl : IsColimit l) (X : C) (i : F.obj X ≅ l.pt) : CreatesColimit K F :=
   createsColimitOfFullyFaithfulOfLift' hl
@@ -456,7 +436,7 @@ def createsColimitOfFullyFaithfulOfIso' {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.
           naturality := fun Y Z f =>
             F.map_injective <| by
               simpa [← cancel_mono i.hom] using l.w f } }
-    (Cocone.ext i fun j => by simp)
+    (Cocones.ext i fun j => by simp)
 
 -- Notice however that even if the isomorphism is `Iso.refl _`,
 -- this construction will insert additional identity morphisms in the cocone maps,
@@ -465,7 +445,6 @@ def createsColimitOfFullyFaithfulOfIso' {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.
 When `F` is fully faithful, and `HasColimit (K ⋙ F)`, to show that `F` creates the colimit for `K`
 it suffices to show that the chosen colimit point is in the essential image of `F`.
 -/
-@[instance_reducible]
 def createsColimitOfFullyFaithfulOfIso {K : J ⥤ C} {F : C ⥤ D} [F.Full] [F.Faithful]
     [HasColimit (K ⋙ F)] (X : C) (i : F.obj X ≅ colimit (K ⋙ F)) : CreatesColimit K F :=
   createsColimitOfFullyFaithfulOfIso' (colimit.isColimit _) X i
@@ -477,7 +456,7 @@ instance (priority := 100) preservesColimit_of_createsColimit_and_hasColimit (K 
   preserves t :=
     ⟨IsColimit.ofIsoColimit (colimit.isColimit _)
       ((liftedColimitMapsToOriginal (colimit.isColimit _)).symm ≪≫
-        (Cocone.functoriality K F).mapIso
+        (Cocones.functoriality K F).mapIso
           ((liftedColimitIsColimit (colimit.isColimit _)).uniqueUpToIso t))⟩
 
 -- see Note [lower instance priority]
@@ -493,23 +472,21 @@ instance (priority := 100) preservesColimits_of_createsColimits_and_hasColimits 
     PreservesColimitsOfSize.{w, w'} F where
 
 /-- Transfer creation of limits along a natural isomorphism in the diagram. -/
-@[instance_reducible]
 def createsLimitOfIsoDiagram {K₁ K₂ : J ⥤ C} (F : C ⥤ D) (h : K₁ ≅ K₂) [CreatesLimit K₁ F] :
     CreatesLimit K₂ F :=
   { reflectsLimit_of_iso_diagram F h with
     lifts := fun c t =>
       let t' := (IsLimit.postcomposeInvEquiv (isoWhiskerRight h F :) c).symm t
-      { liftedCone := (Cone.postcompose h.hom).obj (liftLimit t')
+      { liftedCone := (Cones.postcompose h.hom).obj (liftLimit t')
         validLift :=
           Functor.mapConePostcompose F ≪≫
-            (Cone.postcompose (isoWhiskerRight h F).hom).mapIso (liftedLimitMapsToOriginal t') ≪≫
-              Cone.ext (Iso.refl _) fun j => by
+            (Cones.postcompose (isoWhiskerRight h F).hom).mapIso (liftedLimitMapsToOriginal t') ≪≫
+              Cones.ext (Iso.refl _) fun j => by
                 dsimp
                 rw [Category.assoc, ← F.map_comp]
                 simp } }
 
 /-- If `F` creates the limit of `K` and `F ≅ G`, then `G` creates the limit of `K`. -/
-@[instance_reducible]
 def createsLimitOfNatIso {F G : C ⥤ D} (h : F ≅ G) [CreatesLimit K F] : CreatesLimit K G where
   lifts c t :=
     { liftedCone := liftLimit ((IsLimit.postcomposeInvEquiv (isoWhiskerLeft K h :) c).symm t)
@@ -520,50 +497,44 @@ def createsLimitOfNatIso {F G : C ⥤ D} (h : F ≅ G) [CreatesLimit K F] : Crea
   toReflectsLimit := reflectsLimit_of_natIso _ h
 
 /-- If `F` creates limits of shape `J` and `F ≅ G`, then `G` creates limits of shape `J`. -/
-@[instance_reducible]
 def createsLimitsOfShapeOfNatIso {F G : C ⥤ D} (h : F ≅ G) [CreatesLimitsOfShape J F] :
     CreatesLimitsOfShape J G where CreatesLimit := createsLimitOfNatIso h
 
 /-- If `F` creates limits and `F ≅ G`, then `G` creates limits. -/
-@[instance_reducible]
 def createsLimitsOfNatIso {F G : C ⥤ D} (h : F ≅ G) [CreatesLimitsOfSize.{w, w'} F] :
     CreatesLimitsOfSize.{w, w'} G where
   CreatesLimitsOfShape := createsLimitsOfShapeOfNatIso h
 
-set_option backward.defeqAttrib.useBackward true in
 /-- If `F` creates limits of shape `J` and `J ≌ J'`, then `F` creates limits of shape `J'`. -/
-@[instance_reducible]
 def createsLimitsOfShapeOfEquiv {J' : Type w₁} [Category.{w'₁} J'] (e : J ≌ J') (F : C ⥤ D)
     [CreatesLimitsOfShape J F] : CreatesLimitsOfShape J' F where
   CreatesLimit {K} :=
     { lifts c hc := by
-        refine ⟨(Cone.whiskeringEquivalence e).inverse.obj
+        refine ⟨(Cones.whiskeringEquivalence e).inverse.obj
           (liftLimit (hc.whiskerEquivalence e)), ?_⟩
-        letI inner := (Cone.whiskeringEquivalence (F := K ⋙ F) e).inverse.mapIso
+        letI inner := (Cones.whiskeringEquivalence (F := K ⋙ F) e).inverse.mapIso
           (liftedLimitMapsToOriginal (K := e.functor ⋙ K) (hc.whiskerEquivalence e))
-        refine ?_ ≪≫ inner ≪≫ ((Cone.whiskeringEquivalence e).unitIso.app c).symm
-        exact Cone.ext (Iso.refl _)
+        refine ?_ ≪≫ inner ≪≫ ((Cones.whiskeringEquivalence e).unitIso.app c).symm
+        exact Cones.ext (Iso.refl _)
       toReflectsLimit := have := reflectsLimitsOfShape_of_equiv e F; inferInstance }
 
 /-- Transfer creation of colimits along a natural isomorphism in the diagram. -/
-@[instance_reducible]
 def createsColimitOfIsoDiagram {K₁ K₂ : J ⥤ C} (F : C ⥤ D) (h : K₁ ≅ K₂) [CreatesColimit K₁ F] :
     CreatesColimit K₂ F :=
   { reflectsColimit_of_iso_diagram F h with
     lifts := fun c t =>
       let t' := (IsColimit.precomposeHomEquiv (isoWhiskerRight h F :) c).symm t
-      { liftedCocone := (Cocone.precompose h.inv).obj (liftColimit t')
+      { liftedCocone := (Cocones.precompose h.inv).obj (liftColimit t')
         validLift :=
           Functor.mapCoconePrecompose F ≪≫
-            (Cocone.precompose (isoWhiskerRight h F).inv).mapIso
+            (Cocones.precompose (isoWhiskerRight h F).inv).mapIso
                 (liftedColimitMapsToOriginal t') ≪≫
-              Cocone.ext (Iso.refl _) fun j => by
+              Cocones.ext (Iso.refl _) fun j => by
                 dsimp
                 rw [← F.map_comp_assoc]
                 simp } }
 
 /-- If `F` creates the colimit of `K` and `F ≅ G`, then `G` creates the colimit of `K`. -/
-@[instance_reducible]
 def createsColimitOfNatIso {F G : C ⥤ D} (h : F ≅ G) [CreatesColimit K F] : CreatesColimit K G where
   lifts c t :=
     { liftedCocone := liftColimit ((IsColimit.precomposeHomEquiv (isoWhiskerLeft K h :) c).symm t)
@@ -574,29 +545,25 @@ def createsColimitOfNatIso {F G : C ⥤ D} (h : F ≅ G) [CreatesColimit K F] : 
   toReflectsColimit := reflectsColimit_of_natIso _ h
 
 /-- If `F` creates colimits of shape `J` and `F ≅ G`, then `G` creates colimits of shape `J`. -/
-@[instance_reducible]
 def createsColimitsOfShapeOfNatIso {F G : C ⥤ D} (h : F ≅ G) [CreatesColimitsOfShape J F] :
     CreatesColimitsOfShape J G where CreatesColimit := createsColimitOfNatIso h
 
 /-- If `F` creates colimits and `F ≅ G`, then `G` creates colimits. -/
-@[instance_reducible]
 def createsColimitsOfNatIso {F G : C ⥤ D} (h : F ≅ G) [CreatesColimitsOfSize.{w, w'} F] :
     CreatesColimitsOfSize.{w, w'} G where
   CreatesColimitsOfShape := createsColimitsOfShapeOfNatIso h
 
-set_option backward.defeqAttrib.useBackward true in
 /-- If `F` creates colimits of shape `J` and `J ≌ J'`, then `F` creates colimits of shape `J'`. -/
-@[instance_reducible]
 def createsColimitsOfShapeOfEquiv {J' : Type w₁} [Category.{w'₁} J'] (e : J ≌ J') (F : C ⥤ D)
     [CreatesColimitsOfShape J F] : CreatesColimitsOfShape J' F where
   CreatesColimit {K} :=
     { lifts c hc := by
-        refine ⟨(Cocone.whiskeringEquivalence e).inverse.obj
+        refine ⟨(Cocones.whiskeringEquivalence e).inverse.obj
           (liftColimit (hc.whiskerEquivalence e)), ?_⟩
-        letI inner := (Cocone.whiskeringEquivalence (F := K ⋙ F) e).inverse.mapIso
+        letI inner := (Cocones.whiskeringEquivalence (F := K ⋙ F) e).inverse.mapIso
           (liftedColimitMapsToOriginal (K := e.functor ⋙ K) (hc.whiskerEquivalence e))
-        refine ?_ ≪≫ inner ≪≫ ((Cocone.whiskeringEquivalence e).unitIso.app c).symm
-        exact Cocone.ext (Iso.refl _)
+        refine ?_ ≪≫ inner ≪≫ ((Cocones.whiskeringEquivalence e).unitIso.app c).symm
+        exact Cocones.ext (Iso.refl _)
       toReflectsColimit := have := reflectsColimitsOfShape_of_equiv e F; inferInstance }
 
 -- For the inhabited linter later.
@@ -620,7 +587,7 @@ def idLiftsCone (c : Cone (K ⋙ 𝟭 C)) : LiftableCone K (𝟭 C) c where
   liftedCone :=
     { pt := c.pt
       π := c.π ≫ K.rightUnitor.hom }
-  validLift := Cone.ext (Iso.refl _)
+  validLift := Cones.ext (Iso.refl _)
 
 /-- The identity functor creates all limits. -/
 instance idCreatesLimits : CreatesLimitsOfSize.{w, w'} (𝟭 C) where
@@ -632,7 +599,7 @@ def idLiftsCocone (c : Cocone (K ⋙ 𝟭 C)) : LiftableCocone K (𝟭 C) c wher
   liftedCocone :=
     { pt := c.pt
       ι := K.rightUnitor.inv ≫ c.ι }
-  validLift := Cocone.ext (Iso.refl _)
+  validLift := Cocones.ext (Iso.refl _)
 
 /-- The identity functor creates all colimits. -/
 instance idCreatesColimits : CreatesColimitsOfSize.{w, w'} (𝟭 C) where
@@ -667,7 +634,7 @@ instance compCreatesLimit [CreatesLimit K F] [CreatesLimit (K ⋙ F) G] :
     let t' : IsLimit c' := t
     exact
       { liftedCone := liftLimit (liftedLimitIsLimit t')
-        validLift := (Cone.functoriality (K ⋙ F) G).mapIso
+        validLift := (Cones.functoriality (K ⋙ F) G).mapIso
             (liftedLimitMapsToOriginal (liftedLimitIsLimit t')) ≪≫
           liftedLimitMapsToOriginal t' }
 
@@ -681,7 +648,7 @@ instance preservesLimit_comp_of_createsLimit [CreatesLimit K F] [PreservesLimit 
     PreservesLimit (K ⋙ F) G where
   preserves hc := ⟨IsLimit.ofIsoLimit (isLimitOfPreserves (F ⋙ G) (liftedLimitIsLimit hc))
     ((Functor.mapConeMapCone (liftLimit hc)).symm ≪≫
-      (Cone.functoriality _ _).mapIso (liftedLimitMapsToOriginal hc))⟩
+      (Cones.functoriality _ _).mapIso (liftedLimitMapsToOriginal hc))⟩
 
 instance compCreatesColimit [CreatesColimit K F] [CreatesColimit (K ⋙ F) G] :
     CreatesColimit K (F ⋙ G) where
@@ -690,7 +657,7 @@ instance compCreatesColimit [CreatesColimit K F] [CreatesColimit (K ⋙ F) G] :
     let t' : IsColimit c' := t
     { liftedCocone := liftColimit (liftedColimitIsColimit t')
       validLift :=
-        (Cocone.functoriality (K ⋙ F) G).mapIso
+        (Cocones.functoriality (K ⋙ F) G).mapIso
             (liftedColimitMapsToOriginal (liftedColimitIsColimit t')) ≪≫
           liftedColimitMapsToOriginal t' }
 
@@ -704,7 +671,7 @@ instance preservesColimit_comp_of_createsColimit [CreatesColimit K F] [Preserves
     PreservesColimit (K ⋙ F) G where
   preserves hc := ⟨IsColimit.ofIsoColimit (isColimitOfPreserves (F ⋙ G) (liftedColimitIsColimit hc))
     ((Functor.mapCoconeMapCocone (liftColimit hc)).symm ≪≫
-      (Cocone.functoriality _ _).mapIso (liftedColimitMapsToOriginal hc))⟩
+      (Cocones.functoriality _ _).mapIso (liftedColimitMapsToOriginal hc))⟩
 
 end Comp
 

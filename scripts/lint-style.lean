@@ -11,8 +11,6 @@ import Mathlib.Tactic.Linter.TextBased
 import ImportGraph.Imports.FromSource
 import Cli.Basic
 
-open ImportGraph
-
 /-!
 # Text-based style linters
 
@@ -56,7 +54,7 @@ instance : ToExpr LinterSets := inferInstanceAs <| ToExpr (NameMap _)
 
 /-- Return the linter sets defined at this point of elaborating the current file. -/
 elab "linter_sets%" : term => do
-  return toExpr <| (linterSetsExt.getState (← getEnv)).merged
+  return toExpr <| linterSetsExt.getState (← getEnv)
 
 end LinterSetsElab
 
@@ -107,13 +105,12 @@ def missingInitImports (opts : LinterOptions) : IO Nat := do
 
   -- Find any file in the Mathlib directory which does not contain any Mathlib import.
   -- We simply parse `Mathlib.lean`, as CI ensures this file is up to date.
-  let mathlibHeader ← ("Mathlib.lean" : System.FilePath).parseImports'
-  let allModuleNames := eraseExplicitImports (mathlibHeader.filterInit.imports.map (·.module))
+  let allModuleNames := eraseExplicitImports (← findImportsFromSource "Mathlib.lean")
   let mut modulesWithoutMathlibImports := #[]
   let mut importsHeaderLinter := #[]
   for module in allModuleNames do
     let path := System.mkFilePath (module.components.map fun n ↦ n.toString)|>.addExtension "lean"
-    let imports := (← path.parseImports').filterInit.imports.map (·.module)
+    let imports ← findImportsFromSource path
     let hasNoMathlibImport := imports.all fun name ↦ name.getRoot != `Mathlib
     if hasNoMathlibImport then
       modulesWithoutMathlibImports := modulesWithoutMathlibImports.push module
@@ -136,15 +133,7 @@ def missingInitImports (opts : LinterOptions) : IO Nat := do
 
   -- Now, it only remains to check that every module (except for the Header linter itself)
   -- imports some file in Mathlib.
-  -- Deprecated module files are exempt: they are just import-redirect stubs and may have
-  -- no Mathlib imports (the `deprecated_module` command is a core builtin).
-  let mut nonDeprecated := #[]
-  for module in modulesWithoutMathlibImports do
-    let path := System.mkFilePath (module.components.map fun n ↦ n.toString)|>.addExtension "lean"
-    let content ← IO.FS.readFile path
-    unless content.splitOn "\n" |>.any (·.trimAsciiStart.startsWith "deprecated_module") do
-      nonDeprecated := nonDeprecated.push module
-  let missing := nonDeprecated.erase `Mathlib.Tactic.Linter.Header
+  let missing := modulesWithoutMathlibImports.erase `Mathlib.Tactic.Linter.Header
     -- This file is imported by `Mathlib/Tactic/Linter/Header.lean`.
     |>.erase `Mathlib.Tactic.Linter.DirectoryDependency
   if missing.size > 0 then
@@ -178,9 +167,9 @@ def undocumentedScripts (opts : LinterOptions) : IO Nat := do
   -- Check if the README text contains each file enclosed in backticks.
   let readme : String ← IO.FS.readFile ("scripts" / "README.md")
   -- These are data files for linter exceptions: don't complain about these *for now*.
-  let dataFiles := #["nolints-style.txt"]
+  let dataFiles := #["noshake.json", "nolints-style.txt"]
   let undocumented := allScripts.filter fun script ↦
-    !readme.contains s!"`{script}`" && !dataFiles.contains script
+    !readme.containsSubstr s!"`{script}`" && !dataFiles.contains script
   if undocumented.size > 0 then
     IO.println s!"error: found {undocumented.size} undocumented script(s): \
       please describe the script(s) in 'scripts/README.md'\n  \
@@ -251,9 +240,9 @@ def lintStyleCli (args : Cli.Parsed) : IO UInt32 := do
   Lean.initSearchPath (← Lean.findSysroot)
   let searchPath ← Lean.getSrcSearchPath
   let allModuleNames ← originModules.flatMapM fun mod => do
-    let some file ← searchPath.findWithExt "lean" mod
-      | throw <| IO.userError s!"could not find module with name {mod}"
-    let imports := (← file.parseImports').filterInit.imports.map (·.module)
+    let imports ← match ← searchPath.findWithExt "lean" mod with
+    | some file => findImportsFromSource file
+    | none => throw <| IO.userError s!"could not find module with name {mod}"
     pure <| imports.filter (·.components.head! ∈ pkgs)
 
   -- Read the `nolints` file, with manual exceptions for the linter.

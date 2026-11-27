@@ -5,6 +5,7 @@ Authors: Yury Kudryashov, Heather Macbeth
 -/
 module
 
+public import Mathlib.Topology.Homeomorph.Defs
 public import Mathlib.Topology.Order.LeftRightNhds
 
 /-!
@@ -21,12 +22,12 @@ We also prove that an `OrderIso` is continuous.
 continuous, monotone
 -/
 
-public section
+@[expose] public section
 
 
 open Set Filter
 
-open scoped Topology
+open Topology
 
 section LinearOrder
 
@@ -292,7 +293,7 @@ instance : HomeomorphClass (α ≃o β) α β where
 
 /-- An order isomorphism between two linear order `OrderTopology` spaces is a homeomorphism. -/
 abbrev toHomeomorph (e : α ≃o β) : α ≃ₜ β :=
-  Homeomorph.ofClass e
+  HomeomorphClass.toHomeomorph e
 
 theorem coe_toHomeomorph (e : α ≃o β) : ⇑e.toHomeomorph = e :=
   rfl --Simp can prove this too

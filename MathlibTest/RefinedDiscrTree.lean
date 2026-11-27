@@ -1,7 +1,5 @@
-module
-
-public import Mathlib
-public import Mathlib.Lean.Meta.RefinedDiscrTree.Encode
+import Mathlib.Lean.Meta.RefinedDiscrTree.Encode
+import Mathlib
 
 open Qq Lean Meta RefinedDiscrTree
 

@@ -6,11 +6,7 @@ Authors: Yury Kudryashov
 module
 
 public import Mathlib.Dynamics.Ergodic.Action.Basic
-
-import Mathlib.MeasureTheory.Group.Prod
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.MeasureTheory.Group.Prod
 
 /-!
 # Regular action of a group on itself is ergodic
@@ -18,7 +14,7 @@ set_option doc.verso.suggestions false
 In this file we prove that the left and right actions of a group on itself are ergodic.
 -/
 
-public section
+@[expose] public section
 
 open MeasureTheory Measure Filter Set
 open scoped Pointwise
@@ -30,7 +26,7 @@ variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [Measura
 instance [μ.IsMulLeftInvariant] : ErgodicSMul G G μ := by
   refine ⟨fun {s} hsm hs ↦ ?_⟩
   suffices (∃ᵐ x ∂μ, x ∈ s) → ∀ᵐ x ∂μ, x ∈ s by
-    simp only [eventuallyEmptyOrUniv_iff, ← not_frequently]
+    simp only [eventuallyConst_set, ← not_frequently]
     exact or_not_of_imp this
   intro hμs
   obtain ⟨a, has, ha⟩ : ∃ a ∈ s, ∀ᵐ b ∂μ, (b * a ∈ s ↔ a ∈ s) := by
@@ -45,7 +41,7 @@ instance [μ.IsMulLeftInvariant] : ErgodicSMul G G μ := by
 instance [μ.IsMulRightInvariant] : ErgodicSMul Gᵐᵒᵖ G μ := by
   refine ⟨fun {s} hsm hs ↦ ?_⟩
   suffices (∃ᵐ x ∂μ, x ∈ s) → ∀ᵐ x ∂μ, x ∈ s by
-    simp only [eventuallyEmptyOrUniv_iff, ← not_frequently]
+    simp only [eventuallyConst_set, ← not_frequently]
     exact or_not_of_imp this
   intro hμs
   obtain ⟨a, has, ha⟩ : ∃ a ∈ s, ∀ᵐ b ∂μ, (a * b ∈ s ↔ a ∈ s) := by

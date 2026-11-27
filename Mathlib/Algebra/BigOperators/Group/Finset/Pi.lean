@@ -5,15 +5,13 @@ Authors: Johannes Hölzl
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Products over `univ.pi`
+
 -/
 
 public section
@@ -21,6 +19,8 @@ public section
 assert_not_exists MonoidWithZero MulAction IsOrderedMonoid
 
 variable {ι β : Type*}
+
+open Fin Function
 
 namespace Finset
 

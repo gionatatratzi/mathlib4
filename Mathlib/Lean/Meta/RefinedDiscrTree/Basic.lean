@@ -5,7 +5,6 @@ Authors: Jovan Gerbscheid
 -/
 module
 
-public import Lean.Meta.Basic
 public import Mathlib.Init
 
 /-!
@@ -19,7 +18,7 @@ We define
 * `RefinedDiscrTree`, the discrimination tree itself.
 -/
 
-public section
+@[expose] public section
 
 namespace Lean.Meta.RefinedDiscrTree
 

@@ -5,9 +5,9 @@ Authors: Jeremy Avigad, Sébastien Gouëzel, Yury Kudryashov
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Const
-public import Mathlib.Analysis.Calculus.FDeriv.Linear
 
 /-!
 # Additive operations on derivatives
@@ -28,6 +28,8 @@ public section
 
 open Filter Asymptotics ContinuousLinearMap
 
+noncomputable section
+
 section
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -37,7 +39,7 @@ variable {f g : E → F}
 variable {f' g' : E →L[𝕜] F}
 variable {x : E}
 variable {s : Set E}
-variable {L : Filter (E × E)}
+variable {L : Filter E}
 
 section ConstSMul
 
@@ -46,15 +48,15 @@ variable {R : Type*} [Monoid R] [DistribMulAction R F] [SMulCommClass 𝕜 R F]
 
 /-! ### Derivative of a function multiplied by a constant -/
 
-@[to_fun]
-theorem HasFDerivAtFilter.const_smul (h : HasFDerivAtFilter f f' L) (c : R) :
-    HasFDerivAtFilter (c • f) (c • f') L :=
-  (c • (1 : F →L[𝕜] F)).hasFDerivAtFilter.comp h tendsto_map
-
 @[to_fun (attr := fun_prop)]
 theorem HasStrictFDerivAt.const_smul (h : HasStrictFDerivAt f f' x) (c : R) :
     HasStrictFDerivAt (c • f) (c • f') x :=
-  HasFDerivAtFilter.const_smul h c
+  (c • (1 : F →L[𝕜] F)).hasStrictFDerivAt.comp x h
+
+@[to_fun]
+theorem HasFDerivAtFilter.const_smul (h : HasFDerivAtFilter f f' x L) (c : R) :
+    HasFDerivAtFilter (c • f) (c • f') x L :=
+  (c • (1 : F →L[𝕜] F)).hasFDerivAtFilter.comp x h tendsto_map
 
 @[to_fun (attr := fun_prop)]
 theorem HasFDerivWithinAt.const_smul (h : HasFDerivWithinAt f f' s x) (c : R) :
@@ -84,18 +86,6 @@ theorem DifferentiableOn.const_smul (h : DifferentiableOn 𝕜 f s) (c : R) :
 theorem Differentiable.const_smul (h : Differentiable 𝕜 f) (c : R) :
     Differentiable 𝕜 (c • f) := fun x => (h x).const_smul c
 
-/-- If `c` is invertible, `c • f` is differentiable at `x` within `s` if and only if `f` is. -/
-lemma differentiableWithinAt_smul_iff (c : R) [Invertible c] :
-    DifferentiableWithinAt 𝕜 (c • f) s x ↔ DifferentiableWithinAt 𝕜 f s x := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.const_smul c⟩
-  apply (h.const_smul ⅟c).congr_of_eventuallyEq ?_ (by simp)
-  filter_upwards with x using by simp
-
-/-- If `c` is invertible, `c • f` is differentiable at `x` if and only if `f` is. -/
-lemma differentiableAt_smul_iff (c : R) [Invertible c] :
-    DifferentiableAt 𝕜 (c • f) x ↔ DifferentiableAt 𝕜 f x := by
-  rw [← differentiableWithinAt_univ, differentiableWithinAt_smul_iff, differentiableWithinAt_univ]
-
 theorem fderivWithin_fun_const_smul (hxs : UniqueDiffWithinAt 𝕜 s x)
     (h : DifferentiableWithinAt 𝕜 f s x) (c : R) :
     fderivWithin 𝕜 (fun y => c • f y) s x = c • fderivWithin 𝕜 f s x :=
@@ -106,6 +96,13 @@ theorem fderivWithin_const_smul (hxs : UniqueDiffWithinAt 𝕜 s x)
     fderivWithin 𝕜 (c • f) s x = c • fderivWithin 𝕜 f s x :=
   fderivWithin_fun_const_smul hxs h c
 
+/-- If `c` is invertible, `c • f` is differentiable at `x` within `s` if and only if `f` is. -/
+lemma differentiableWithinAt_smul_iff (c : R) [Invertible c] :
+    DifferentiableWithinAt 𝕜 (c • f) s x ↔ DifferentiableWithinAt 𝕜 f s x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.const_smul c⟩
+  apply (h.const_smul ⅟c).congr_of_eventuallyEq ?_ (by simp)
+  filter_upwards with x using by simp
+
 /-- A version of `fderivWithin_const_smul` without differentiability hypothesis:
 in return, the constant `c` must be invertible, i.e. if `R` is a field. -/
 theorem fderivWithin_const_smul_of_invertible (c : R) [Invertible c]
@@ -114,7 +111,7 @@ theorem fderivWithin_const_smul_of_invertible (c : R) [Invertible c]
   by_cases h : DifferentiableWithinAt 𝕜 f s x
   · exact (h.hasFDerivWithinAt.const_smul c).fderivWithin hs
   · have : ¬DifferentiableWithinAt 𝕜 (c • f) s x := by
-      contrapose h
+      contrapose! h
       exact (differentiableWithinAt_smul_iff c).mp h
     simp [fderivWithin_zero_of_not_differentiableWithinAt h,
       fderivWithin_zero_of_not_differentiableWithinAt this]
@@ -127,11 +124,16 @@ theorem fderiv_const_smul (h : DifferentiableAt 𝕜 f x) (c : R) :
     fderiv 𝕜 (c • f) x = c • fderiv 𝕜 f x :=
   (h.hasFDerivAt.const_smul c).fderiv
 
+/-- If `c` is invertible, `c • f` is differentiable at `x` if and only if `f` is. -/
+lemma differentiableAt_smul_iff (c : R) [Invertible c] :
+    DifferentiableAt 𝕜 (c • f) x ↔ DifferentiableAt 𝕜 f x := by
+  rw [← differentiableWithinAt_univ, differentiableWithinAt_smul_iff, differentiableWithinAt_univ]
+
 /-- A version of `fderiv_const_smul` without differentiability hypothesis: in return, the constant
 `c` must be invertible, i.e. if `R` is a field. -/
 theorem fderiv_const_smul_of_invertible (c : R) [Invertible c] :
     fderiv 𝕜 (c • f) x = c • fderiv 𝕜 f x := by
-  simp [← fderivWithin_univ, fderivWithin_const_smul_of_invertible]
+  simp [← fderivWithin_univ, fderivWithin_const_smul_of_invertible c uniqueDiffWithinAt_univ]
 
 end ConstSMul
 
@@ -150,20 +152,11 @@ lemma fderivWithin_const_smul_field (c : R) (hs : UniqueDiffWithinAt 𝕜 s x) :
   obtain (rfl | ha) := eq_or_ne c 0
   · simp
   · have : Invertible c := invertibleOfNonzero ha
-    simp [fderivWithin_const_smul_of_invertible c hs]
+    ext x
+    simp [fderivWithin_const_smul_of_invertible c (f := f) hs]
 
-lemma fderivWithin_const_smul_field' {s : Set 𝕜} {f : 𝕜 → F} {x : 𝕜} (c : R) :
-    fderivWithin 𝕜 (c • f) s x = c • fderivWithin 𝕜 f s x := by
-  by_cases hsx : UniqueDiffWithinAt 𝕜 s x
-  · exact fderivWithin_const_smul_field c hsx
-  · simp [fderivWithin_zero_of_not_uniqueDiffWithinAt hsx]
-
-omit [DivisionSemiring R] [Module R F] [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] in
-/-- Special case of `fderivWithin_neg` for functions `𝕜 → F`, i.e. when the domain `E` is the scalar
-field `𝕜` itself. In this case no `UniqueDiffWithinAt 𝕜 s x` hypothesis is needed. -/
-lemma fderivWithin_neg' {s : Set 𝕜} {f : 𝕜 → F} {x : 𝕜} :
-    fderivWithin 𝕜 (-f) s x = -fderivWithin 𝕜 f s x := by
-  simpa only [neg_smul, one_smul] using fderivWithin_const_smul_field' (f := f) (-1 : 𝕜)
+@[deprecated (since := "2026-01-11")] alias fderivWithin_const_smul_of_field :=
+  fderivWithin_const_smul_field
 
 /-- Special case of `fderiv_const_smul_of_invertible` over a division semiring: any constant is
 allowed.
@@ -173,7 +166,9 @@ typeclass. -/
 lemma fderiv_const_smul_field (c : R) : fderiv 𝕜 (c • f) = c • fderiv 𝕜 f := by
   simp_rw [← fderivWithin_univ]
   ext x
-  simp [fderivWithin_const_smul_field]
+  simp [fderivWithin_const_smul_field c uniqueDiffWithinAt_univ]
+
+@[deprecated (since := "2026-01-11")] alias fderiv_const_smul_of_field := fderiv_const_smul_field
 
 end ConstSMulDivisionRing
 
@@ -181,16 +176,18 @@ section Add
 
 /-! ### Derivative of the sum of two functions -/
 
-@[to_fun]
-theorem HasFDerivAtFilter.add (hf : HasFDerivAtFilter f f' L)
-    (hg : HasFDerivAtFilter g g' L) : HasFDerivAtFilter (f + g) (f' + g') L :=
-  .of_isLittleO <| (hf.isLittleO.add hg.isLittleO).congr_left fun _ => by
-    grind [Pi.add_apply]
 
 @[to_fun (attr := fun_prop)]
 theorem HasStrictFDerivAt.add (hf : HasStrictFDerivAt f f' x) (hg : HasStrictFDerivAt g g' x) :
     HasStrictFDerivAt (f + g) (f' + g') x :=
-  HasFDerivAtFilter.add hf hg
+  .of_isLittleO <| (hf.isLittleO.add hg.isLittleO).congr_left <| by grind [Pi.add_apply, add_apply]
+
+@[to_fun]
+theorem HasFDerivAtFilter.add (hf : HasFDerivAtFilter f f' x L)
+    (hg : HasFDerivAtFilter g g' x L) : HasFDerivAtFilter (f + g) (f' + g') x L :=
+  .of_isLittleO <| (hf.isLittleO.add hg.isLittleO).congr_left fun _ => by
+    simp
+    abel
 
 @[to_fun (attr := fun_prop)]
 theorem HasFDerivWithinAt.add (hf : HasFDerivWithinAt f f' s x)
@@ -240,13 +237,9 @@ theorem fderiv_fun_add (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt �
     fderiv 𝕜 (fun y => f y + g y) x = fderiv 𝕜 f x + fderiv 𝕜 g x :=
   fderiv_add hf hg
 
-end Add
-
-section AddConst
-
 @[simp]
 theorem hasFDerivAtFilter_add_const_iff (c : F) :
-    HasFDerivAtFilter (f · + c) f' L ↔ HasFDerivAtFilter f f' L := by
+    HasFDerivAtFilter (f · + c) f' x L ↔ HasFDerivAtFilter f f' x L := by
   simp [hasFDerivAtFilter_iff_isLittleOTVS]
 
 alias ⟨_, HasFDerivAtFilter.add_const⟩ := hasFDerivAtFilter_add_const_iff
@@ -309,7 +302,7 @@ alias ⟨_, Differentiable.add_const⟩ := differentiable_add_const_iff
 @[simp]
 theorem fderivWithin_add_const (c : F) :
     fderivWithin 𝕜 (fun y => f y + c) s x = fderivWithin 𝕜 f s x := by
-  classical simp [fderivWithin_def]
+  classical simp [fderivWithin]
 
 @[simp]
 theorem fderiv_add_const (c : F) : fderiv 𝕜 (fun y => f y + c) x = fderiv 𝕜 f x := by
@@ -317,7 +310,7 @@ theorem fderiv_add_const (c : F) : fderiv 𝕜 (fun y => f y + c) x = fderiv �
 
 @[simp]
 theorem hasFDerivAtFilter_const_add_iff (c : F) :
-    HasFDerivAtFilter (c + f ·) f' L ↔ HasFDerivAtFilter f f' L := by
+    HasFDerivAtFilter (c + f ·) f' x L ↔ HasFDerivAtFilter f f' x L := by
   simpa only [add_comm] using hasFDerivAtFilter_add_const_iff c
 
 alias ⟨_, HasFDerivAtFilter.const_add⟩ := hasFDerivAtFilter_const_add_iff
@@ -386,7 +379,7 @@ theorem fderivWithin_const_add (c : F) :
 theorem fderiv_const_add (c : F) : fderiv 𝕜 (fun y => c + f y) x = fderiv 𝕜 f x := by
   simp only [add_comm c, fderiv_add_const]
 
-end AddConst
+end Add
 
 section Sum
 
@@ -395,45 +388,86 @@ section Sum
 
 variable {ι : Type*} {u : Finset ι} {A : ι → E → F} {A' : ι → E →L[𝕜] F}
 
-@[to_fun]
-theorem HasFDerivAtFilter.sum (h : ∀ i ∈ u, HasFDerivAtFilter (A i) (A' i) L) :
-    HasFDerivAtFilter (∑ i ∈ u, A i) (∑ i ∈ u, A' i) L := by
-  simp only [hasFDerivAtFilter_iff_isLittleO] at *
-  refine (IsLittleO.sum h).congr_left ?_
-  simp
+@[fun_prop]
+theorem HasStrictFDerivAt.fun_sum (h : ∀ i ∈ u, HasStrictFDerivAt (A i) (A' i) x) :
+    HasStrictFDerivAt (fun y => ∑ i ∈ u, A i y) (∑ i ∈ u, A' i) x := by
+  simp only [hasStrictFDerivAt_iff_isLittleO] at *
+  convert IsLittleO.sum h
+  simp [Finset.sum_sub_distrib, ContinuousLinearMap.sum_apply]
 
-@[to_fun (attr := fun_prop)]
+@[fun_prop]
 theorem HasStrictFDerivAt.sum (h : ∀ i ∈ u, HasStrictFDerivAt (A i) (A' i) x) :
-    HasStrictFDerivAt (∑ i ∈ u, A i) (∑ i ∈ u, A' i) x :=
-  HasFDerivAtFilter.sum h
+    HasStrictFDerivAt (∑ i ∈ u, A i) (∑ i ∈ u, A' i) x := by
+  convert HasStrictFDerivAt.fun_sum h; simp
 
-@[to_fun (attr := fun_prop)]
+theorem HasFDerivAtFilter.fun_sum (h : ∀ i ∈ u, HasFDerivAtFilter (A i) (A' i) x L) :
+    HasFDerivAtFilter (fun y => ∑ i ∈ u, A i y) (∑ i ∈ u, A' i) x L := by
+  simp only [hasFDerivAtFilter_iff_isLittleO] at *
+  convert IsLittleO.sum h
+  simp [ContinuousLinearMap.sum_apply]
+
+theorem HasFDerivAtFilter.sum (h : ∀ i ∈ u, HasFDerivAtFilter (A i) (A' i) x L) :
+    HasFDerivAtFilter (∑ i ∈ u, A i) (∑ i ∈ u, A' i) x L := by
+  convert HasFDerivAtFilter.fun_sum h; simp
+
+@[fun_prop]
+theorem HasFDerivWithinAt.fun_sum (h : ∀ i ∈ u, HasFDerivWithinAt (A i) (A' i) s x) :
+    HasFDerivWithinAt (fun y => ∑ i ∈ u, A i y) (∑ i ∈ u, A' i) s x :=
+  HasFDerivAtFilter.fun_sum h
+
+@[fun_prop]
 theorem HasFDerivWithinAt.sum (h : ∀ i ∈ u, HasFDerivWithinAt (A i) (A' i) s x) :
     HasFDerivWithinAt (∑ i ∈ u, A i) (∑ i ∈ u, A' i) s x :=
   HasFDerivAtFilter.sum h
 
-@[to_fun (attr := fun_prop)]
+@[fun_prop]
+theorem HasFDerivAt.fun_sum (h : ∀ i ∈ u, HasFDerivAt (A i) (A' i) x) :
+    HasFDerivAt (fun y => ∑ i ∈ u, A i y) (∑ i ∈ u, A' i) x :=
+  HasFDerivAtFilter.fun_sum h
+
+@[fun_prop]
 theorem HasFDerivAt.sum (h : ∀ i ∈ u, HasFDerivAt (A i) (A' i) x) :
     HasFDerivAt (∑ i ∈ u, A i) (∑ i ∈ u, A' i) x :=
   HasFDerivAtFilter.sum h
 
-@[to_fun (attr := fun_prop)]
+@[fun_prop]
+theorem DifferentiableWithinAt.fun_sum (h : ∀ i ∈ u, DifferentiableWithinAt 𝕜 (A i) s x) :
+    DifferentiableWithinAt 𝕜 (fun y => ∑ i ∈ u, A i y) s x :=
+  HasFDerivWithinAt.differentiableWithinAt <|
+    HasFDerivWithinAt.fun_sum fun i hi => (h i hi).hasFDerivWithinAt
+
+@[fun_prop]
 theorem DifferentiableWithinAt.sum (h : ∀ i ∈ u, DifferentiableWithinAt 𝕜 (A i) s x) :
     DifferentiableWithinAt 𝕜 (∑ i ∈ u, A i) s x :=
   HasFDerivWithinAt.differentiableWithinAt <|
     HasFDerivWithinAt.sum fun i hi => (h i hi).hasFDerivWithinAt
 
-@[to_fun (attr := simp, fun_prop)]
+@[simp, fun_prop]
+theorem DifferentiableAt.fun_sum (h : ∀ i ∈ u, DifferentiableAt 𝕜 (A i) x) :
+    DifferentiableAt 𝕜 (fun y => ∑ i ∈ u, A i y) x :=
+  HasFDerivAt.differentiableAt <| HasFDerivAt.fun_sum fun i hi => (h i hi).hasFDerivAt
+
+@[simp, fun_prop]
 theorem DifferentiableAt.sum (h : ∀ i ∈ u, DifferentiableAt 𝕜 (A i) x) :
     DifferentiableAt 𝕜 (∑ i ∈ u, A i) x :=
   HasFDerivAt.differentiableAt <| HasFDerivAt.sum fun i hi => (h i hi).hasFDerivAt
 
-@[to_fun (attr := fun_prop)]
+@[fun_prop]
+theorem DifferentiableOn.fun_sum (h : ∀ i ∈ u, DifferentiableOn 𝕜 (A i) s) :
+    DifferentiableOn 𝕜 (fun y => ∑ i ∈ u, A i y) s := fun x hx =>
+  DifferentiableWithinAt.fun_sum fun i hi => h i hi x hx
+
+@[fun_prop]
 theorem DifferentiableOn.sum (h : ∀ i ∈ u, DifferentiableOn 𝕜 (A i) s) :
     DifferentiableOn 𝕜 (∑ i ∈ u, A i) s := fun x hx =>
   DifferentiableWithinAt.sum fun i hi => h i hi x hx
 
-@[to_fun (attr := simp, fun_prop)]
+@[simp, fun_prop]
+theorem Differentiable.fun_sum (h : ∀ i ∈ u, Differentiable 𝕜 (A i)) :
+    Differentiable 𝕜 fun y => ∑ i ∈ u, A i y :=
+  fun x => DifferentiableAt.fun_sum fun i hi => h i hi x
+
+@[simp, fun_prop]
 theorem Differentiable.sum (h : ∀ i ∈ u, Differentiable 𝕜 (A i)) :
     Differentiable 𝕜 (∑ i ∈ u, A i) := fun x => DifferentiableAt.sum fun i hi => h i hi x
 
@@ -462,15 +496,15 @@ section Neg
 /-! ### Derivative of the negative of a function -/
 
 
-@[to_fun]
-theorem HasFDerivAtFilter.neg (h : HasFDerivAtFilter f f' L) :
-    HasFDerivAtFilter (-f) (-f') L :=
-  (-1 : F →L[𝕜] F).hasFDerivAtFilter.comp h tendsto_map
-
 @[to_fun (attr := fun_prop)]
 theorem HasStrictFDerivAt.neg (h : HasStrictFDerivAt f f' x) :
     HasStrictFDerivAt (-f) (-f') x :=
-  HasFDerivAtFilter.neg h
+  (-1 : F →L[𝕜] F).hasStrictFDerivAt.comp x h
+
+@[to_fun]
+theorem HasFDerivAtFilter.neg (h : HasFDerivAtFilter f f' x L) :
+    HasFDerivAtFilter (-f) (-f') x L :=
+  (-1 : F →L[𝕜] F).hasFDerivAtFilter.comp x h tendsto_map
 
 @[to_fun (attr := fun_prop)]
 theorem HasFDerivWithinAt.neg (h : HasFDerivWithinAt f f' s x) :
@@ -536,22 +570,20 @@ theorem differentiable_neg_iff : Differentiable 𝕜 (-f) ↔ Differentiable �
 
 theorem fderivWithin_fun_neg (hxs : UniqueDiffWithinAt 𝕜 s x) :
     fderivWithin 𝕜 (fun y => -f y) s x = -fderivWithin 𝕜 f s x := by
+  classical
   by_cases h : DifferentiableWithinAt 𝕜 f s x
   · exact h.hasFDerivWithinAt.neg.fderivWithin hxs
   · rw [fderivWithin_zero_of_not_differentiableWithinAt h,
       fderivWithin_zero_of_not_differentiableWithinAt, neg_zero]
     simpa
 
-/-- Version of `fderivWithin_fun_neg` where the function is written `-f` instead of `fun y ↦ -f y`.
-For the special case `E = 𝕜` without a `UniqueDiffWithinAt 𝕜 s x` hypothesis, see
-`fderivWithin_neg'`. -/
 theorem fderivWithin_neg (hxs : UniqueDiffWithinAt 𝕜 s x) :
     fderivWithin 𝕜 (-f) s x = -fderivWithin 𝕜 f s x :=
   fderivWithin_fun_neg hxs
 
 @[simp]
 theorem fderiv_fun_neg : fderiv 𝕜 (fun y => -f y) x = -fderiv 𝕜 f x := by
-  simp [← fderivWithin_univ, fderivWithin_fun_neg]
+  simp only [← fderivWithin_univ, fderivWithin_fun_neg uniqueDiffWithinAt_univ]
 
 /-- Version of `fderiv_neg` where the function is written `-f` instead of `fun y ↦ - f y`. -/
 theorem fderiv_neg : fderiv 𝕜 (-f) x = -fderiv 𝕜 f x :=
@@ -564,15 +596,15 @@ section Sub
 /-! ### Derivative of the difference of two functions -/
 
 
-@[to_fun]
-theorem HasFDerivAtFilter.sub (hf : HasFDerivAtFilter f f' L) (hg : HasFDerivAtFilter g g' L) :
-    HasFDerivAtFilter (f - g) (f' - g') L := by
-  simpa only [sub_eq_add_neg] using hf.add hg.neg
-
 @[to_fun (attr := fun_prop)]
 theorem HasStrictFDerivAt.sub (hf : HasStrictFDerivAt f f' x) (hg : HasStrictFDerivAt g g' x) :
-    HasStrictFDerivAt (f - g) (f' - g') x :=
-  HasFDerivAtFilter.sub hf hg
+    HasStrictFDerivAt (f - g) (f' - g') x := by
+  simpa only [sub_eq_add_neg] using hf.add hg.neg
+
+@[to_fun]
+theorem HasFDerivAtFilter.sub (hf : HasFDerivAtFilter f f' x L) (hg : HasFDerivAtFilter g g' x L) :
+    HasFDerivAtFilter (f - g) (f' - g') x L := by
+  simpa only [sub_eq_add_neg] using hf.add hg.neg
 
 @[to_fun (attr := fun_prop)]
 theorem HasFDerivWithinAt.sub (hf : HasFDerivWithinAt f f' s x)
@@ -683,21 +715,17 @@ theorem fderiv_sub (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt 𝕜 
     fderiv 𝕜 (f - g) x = fderiv 𝕜 f x - fderiv 𝕜 g x :=
   fderiv_fun_sub hf hg
 
-end Sub
-
-section SubConst
-
 @[simp]
 theorem hasFDerivAtFilter_sub_const_iff (c : F) :
-    HasFDerivAtFilter (f · - c) f' L ↔ HasFDerivAtFilter f f' L := by
+    HasFDerivAtFilter (f · - c) f' x L ↔ HasFDerivAtFilter f f' x L := by
   simp only [sub_eq_add_neg, hasFDerivAtFilter_add_const_iff]
 
 alias ⟨_, HasFDerivAtFilter.sub_const⟩ := hasFDerivAtFilter_sub_const_iff
 
 @[simp]
 theorem hasStrictFDerivAt_sub_const_iff (c : F) :
-    HasStrictFDerivAt (f · - c) f' x ↔ HasStrictFDerivAt f f' x :=
-  hasFDerivAtFilter_sub_const_iff c
+    HasStrictFDerivAt (f · - c) f' x ↔ HasStrictFDerivAt f f' x := by
+  simp only [sub_eq_add_neg, hasStrictFDerivAt_add_const_iff]
 
 @[fun_prop]
 alias ⟨_, HasStrictFDerivAt.sub_const⟩ := hasStrictFDerivAt_sub_const_iff
@@ -755,24 +783,24 @@ theorem fderivWithin_sub_const (c : F) :
 theorem fderiv_sub_const (c : F) : fderiv 𝕜 (fun y => f y - c) x = fderiv 𝕜 f x := by
   simp only [sub_eq_add_neg, fderiv_add_const]
 
-theorem HasFDerivAtFilter.const_sub (hf : HasFDerivAtFilter f f' L) (c : F) :
-    HasFDerivAtFilter (fun x => c - f x) (-f') L := by
-  simpa only [sub_eq_add_neg] using! hf.neg.const_add c
+theorem HasFDerivAtFilter.const_sub (hf : HasFDerivAtFilter f f' x L) (c : F) :
+    HasFDerivAtFilter (fun x => c - f x) (-f') x L := by
+  simpa only [sub_eq_add_neg] using hf.neg.const_add c
 
 @[fun_prop]
-theorem HasStrictFDerivAt.const_sub (hf : HasStrictFDerivAt f f' x) (c : F) :
-    HasStrictFDerivAt (fun x => c - f x) (-f') x :=
-  HasFDerivAtFilter.const_sub hf c
+nonrec theorem HasStrictFDerivAt.const_sub (hf : HasStrictFDerivAt f f' x) (c : F) :
+    HasStrictFDerivAt (fun x => c - f x) (-f') x := by
+  simpa only [sub_eq_add_neg] using hf.neg.const_add c
 
 @[fun_prop]
-theorem HasFDerivWithinAt.const_sub (hf : HasFDerivWithinAt f f' s x) (c : F) :
+nonrec theorem HasFDerivWithinAt.const_sub (hf : HasFDerivWithinAt f f' s x) (c : F) :
     HasFDerivWithinAt (fun x => c - f x) (-f') s x :=
-  HasFDerivAtFilter.const_sub hf c
+  hf.const_sub c
 
 @[fun_prop]
-theorem HasFDerivAt.const_sub (hf : HasFDerivAt f f' x) (c : F) :
+nonrec theorem HasFDerivAt.const_sub (hf : HasFDerivAt f f' x) (c : F) :
     HasFDerivAt (fun x => c - f x) (-f') x :=
-  HasFDerivAtFilter.const_sub hf c
+  hf.const_sub c
 
 @[fun_prop]
 theorem DifferentiableWithinAt.const_sub (hf : DifferentiableWithinAt 𝕜 f s x) (c : F) :
@@ -802,9 +830,9 @@ theorem fderivWithin_const_sub (hxs : UniqueDiffWithinAt 𝕜 s x) (c : F) :
   simp only [sub_eq_add_neg, fderivWithin_const_add, fderivWithin_fun_neg, hxs]
 
 theorem fderiv_const_sub (c : F) : fderiv 𝕜 (fun y => c - f y) x = -fderiv 𝕜 f x := by
-  simp [← fderivWithin_univ, fderivWithin_const_sub]
+  simp only [← fderivWithin_univ, fderivWithin_const_sub uniqueDiffWithinAt_univ]
 
-end SubConst
+end Sub
 
 section CompAdd
 
@@ -827,8 +855,7 @@ theorem differentiableWithinAt_comp_add_left (a : E) :
 theorem fderivWithin_comp_add_left (a : E) :
     fderivWithin 𝕜 (fun x ↦ f (a + x)) s x = fderivWithin 𝕜 f (a +ᵥ s) (a + x) := by
   classical
-  simp only [fderivWithin_def, hasFDerivWithinAt_comp_add_left,
-    differentiableWithinAt_comp_add_left]
+  simp only [fderivWithin, hasFDerivWithinAt_comp_add_left, differentiableWithinAt_comp_add_left]
 
 theorem hasFDerivWithinAt_comp_add_right (a : E) :
     HasFDerivWithinAt (fun x ↦ f (x + a)) f' s x ↔ HasFDerivWithinAt f f' (a +ᵥ s) (x + a) := by

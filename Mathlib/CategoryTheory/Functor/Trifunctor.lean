@@ -6,10 +6,6 @@ Authors: Joël Riou
 module
 
 public import Mathlib.CategoryTheory.Functor.Category
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Trifunctors obtained by composition of bifunctors
 
@@ -20,6 +16,7 @@ objects `X₁ : C₁`, `X₂ : C₂` and `X₃ : C₃` to `G.obj ((F₁₂.obj X
 Similarly, given two bifunctors `F : C₁ ⥤ C₂₃ ⥤ C₄` and `G₂₃ : C₂ ⥤ C₃ ⥤ C₂₃`, we define
 the trifunctor `bifunctorComp₂₃ F G₂₃ : C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄` which sends three
 objects `X₁ : C₁`, `X₂ : C₂` and `X₃ : C₃` to `(F.obj X₁).obj ((G₂₃.obj X₂).obj X₃)`.
+
 -/
 
 @[expose] public section
@@ -32,7 +29,7 @@ variable {C₁ C₂ C₃ C₄ C₁₂ C₂₃ : Type*} [Category* C₁] [Categor
 section bifunctorComp₁₂Functor
 
 /-- Auxiliary definition for `bifunctorComp₁₂`. -/
-@[simps, implicit_reducible]
+@[simps]
 def bifunctorComp₁₂Obj (F₁₂ : C₁ ⥤ C₂ ⥤ C₁₂) (G : C₁₂ ⥤ C₃ ⥤ C₄) (X₁ : C₁) :
     C₂ ⥤ C₃ ⥤ C₄ where
   obj X₂ :=
@@ -43,7 +40,7 @@ def bifunctorComp₁₂Obj (F₁₂ : C₁ ⥤ C₂ ⥤ C₁₂) (G : C₁₂ �
 
 /-- Given two bifunctors `F₁₂ : C₁ ⥤ C₂ ⥤ C₁₂` and `G : C₁₂ ⥤ C₃ ⥤ C₄`, this is
 the trifunctor `C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄` obtained by composition. -/
-@[simps, implicit_reducible]
+@[simps]
 def bifunctorComp₁₂ (F₁₂ : C₁ ⥤ C₂ ⥤ C₁₂) (G : C₁₂ ⥤ C₃ ⥤ C₄) :
     C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄ where
   obj X₁ := bifunctorComp₁₂Obj F₁₂ G X₁
@@ -56,7 +53,7 @@ def bifunctorComp₁₂ (F₁₂ : C₁ ⥤ C₂ ⥤ C₁₂) (G : C₁₂ ⥤ C
         simp only [← NatTrans.comp_app, ← G.map_comp, NatTrans.naturality] }
 
 /-- Auxiliary definition for `bifunctorComp₁₂Functor`. -/
-@[simps, implicit_reducible]
+@[simps]
 def bifunctorComp₁₂FunctorObj (F₁₂ : C₁ ⥤ C₂ ⥤ C₁₂) :
     (C₁₂ ⥤ C₃ ⥤ C₄) ⥤ C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄ where
   obj G := bifunctorComp₁₂ F₁₂ G
@@ -74,7 +71,7 @@ def bifunctorComp₁₂FunctorObj (F₁₂ : C₁ ⥤ C₂ ⥤ C₁₂) :
         simp only [← NatTrans.comp_app, NatTrans.naturality] }
 
 /-- Auxiliary definition for `bifunctorComp₁₂Functor`. -/
-@[simps, implicit_reducible]
+@[simps]
 def bifunctorComp₁₂FunctorMap {F₁₂ F₁₂' : C₁ ⥤ C₂ ⥤ C₁₂} (φ : F₁₂ ⟶ F₁₂') :
     bifunctorComp₁₂FunctorObj (C₃ := C₃) (C₄ := C₄) F₁₂ ⟶ bifunctorComp₁₂FunctorObj F₁₂' where
   app G :=
@@ -96,7 +93,7 @@ def bifunctorComp₁₂FunctorMap {F₁₂ F₁₂' : C₁ ⥤ C₂ ⥤ C₁₂}
 /-- The functor `(C₁ ⥤ C₂ ⥤ C₁₂) ⥤ (C₁₂ ⥤ C₃ ⥤ C₄) ⥤ C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄` which
 sends `F₁₂ : C₁ ⥤ C₂ ⥤ C₁₂` and `G : C₁₂ ⥤ C₃ ⥤ C₄` to the functor
 `bifunctorComp₁₂ F₁₂ G : C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄`. -/
-@[simps, implicit_reducible]
+@[simps]
 def bifunctorComp₁₂Functor : (C₁ ⥤ C₂ ⥤ C₁₂) ⥤ (C₁₂ ⥤ C₃ ⥤ C₄) ⥤ C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄ where
   obj := bifunctorComp₁₂FunctorObj
   map := bifunctorComp₁₂FunctorMap
@@ -106,18 +103,21 @@ end bifunctorComp₁₂Functor
 section bifunctorComp₂₃Functor
 
 /-- Auxiliary definition for `bifunctorComp₂₃`. -/
-@[simps, implicit_reducible]
+@[simps]
 def bifunctorComp₂₃Obj (F : C₁ ⥤ C₂₃ ⥤ C₄) (G₂₃ : C₂ ⥤ C₃ ⥤ C₂₃) (X₁ : C₁) :
     C₂ ⥤ C₃ ⥤ C₄ where
   obj X₂ :=
     { obj X₃ := (F.obj X₁).obj ((G₂₃.obj X₂).obj X₃)
       map φ := (F.obj X₁).map ((G₂₃.obj X₂).map φ) }
   map {X₂ Y₂} φ :=
-    { app X₃ := (F.obj X₁).map ((G₂₃.map φ).app X₃) }
+    { app X₃ := (F.obj X₁).map ((G₂₃.map φ).app X₃)
+      naturality X₃ Y₃ φ := by
+        dsimp
+        simp only [← Functor.map_comp, NatTrans.naturality] }
 
 /-- Given two bifunctors `F : C₁ ⥤ C₂₃ ⥤ C₄` and `G₂₃ : C₂ ⥤ C₃ ⥤ C₄`, this is
 the trifunctor `C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄` obtained by composition. -/
-@[simps, implicit_reducible]
+@[simps]
 def bifunctorComp₂₃ (F : C₁ ⥤ C₂₃ ⥤ C₄) (G₂₃ : C₂ ⥤ C₃ ⥤ C₂₃) :
     C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄ where
   obj X₁ := bifunctorComp₂₃Obj F G₂₃ X₁
@@ -126,21 +126,24 @@ def bifunctorComp₂₃ (F : C₁ ⥤ C₂₃ ⥤ C₄) (G₂₃ : C₂ ⥤ C₃
         { app := fun X₃ => (F.map φ).app ((G₂₃.obj X₂).obj X₃) } }
 
 /-- Auxiliary definition for `bifunctorComp₂₃Functor`. -/
-@[simps, implicit_reducible]
+@[simps]
 def bifunctorComp₂₃FunctorObj (F : C₁ ⥤ C₂₃ ⥤ C₄) :
     (C₂ ⥤ C₃ ⥤ C₂₃) ⥤ C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄ where
   obj G₂₃ := bifunctorComp₂₃ F G₂₃
   map {G₂₃ G₂₃'} φ :=
     { app X₁ :=
         { app X₂ :=
-            { app X₃ := (F.obj X₁).map ((φ.app X₂).app X₃) }
+            { app X₃ := (F.obj X₁).map ((φ.app X₂).app X₃)
+              naturality X₃ Y₃ f := by
+                dsimp
+                simp only [← Functor.map_comp, NatTrans.naturality] }
           naturality X₂ Y₂ f := by
             ext X₃
             dsimp
-            simp } }
+            simp only [← NatTrans.comp_app, ← Functor.map_comp, NatTrans.naturality] } }
 
 /-- Auxiliary definition for `bifunctorComp₂₃Functor`. -/
-@[simps, implicit_reducible]
+@[simps]
 def bifunctorComp₂₃FunctorMap {F F' : C₁ ⥤ C₂₃ ⥤ C₄} (φ : F ⟶ F') :
     bifunctorComp₂₃FunctorObj F (C₂ := C₂) (C₃ := C₃) ⟶ bifunctorComp₂₃FunctorObj F' where
   app G₂₃ :=
@@ -153,7 +156,7 @@ def bifunctorComp₂₃FunctorMap {F F' : C₁ ⥤ C₂₃ ⥤ C₄} (φ : F ⟶
 /-- The functor `(C₁ ⥤ C₂₃ ⥤ C₄) ⥤ (C₂ ⥤ C₃ ⥤ C₂₃) ⥤ C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄` which
 sends `F : C₁ ⥤ C₂₃ ⥤ C₄` and `G₂₃ : C₂ ⥤ C₃ ⥤ C₂₃` to the
 functor `bifunctorComp₂₃ F G₂₃ : C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄`. -/
-@[simps, implicit_reducible]
+@[simps]
 def bifunctorComp₂₃Functor :
     (C₁ ⥤ C₂₃ ⥤ C₄) ⥤ (C₂ ⥤ C₃ ⥤ C₂₃) ⥤ C₁ ⥤ C₂ ⥤ C₃ ⥤ C₄ where
   obj := bifunctorComp₂₃FunctorObj

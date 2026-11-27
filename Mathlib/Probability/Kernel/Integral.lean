@@ -8,11 +8,9 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Kernel.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Bochner integrals of kernels
+
 -/
 
 public section
@@ -79,11 +77,11 @@ end Deterministic
 
 section Const
 
-@[deprecated const_apply +typeChanged (since := "2026-10-06")]
+@[simp]
 theorem integral_const {μ : Measure β} : ∫ x, f x ∂const α μ a = ∫ x, f x ∂μ := by
   rw [const_apply]
 
-@[deprecated const_apply +typeChanged (since := "2026-10-06")]
+@[simp]
 theorem setIntegral_const {μ : Measure β} {s : Set β} :
     ∫ x in s, f x ∂const α μ a = ∫ x in s, f x ∂μ := by rw [const_apply]
 

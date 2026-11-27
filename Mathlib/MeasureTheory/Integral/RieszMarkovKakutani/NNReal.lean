@@ -22,16 +22,15 @@ reducing the statement to the `ℝ`-version of the theorem.
 
 ## References
 
-* [Walter Rudin, Real and Complex Analysis.][rudin1987]
+* [Walter Rudin, Real and Complex Analysis.][Rud87]
+
 -/
 
-public section
+@[expose] public section
 
 open scoped NNReal
 
-open CompactlySupportedContinuousMap MeasureTheory
-
-open scoped CompactlySupported
+open CompactlySupported CompactlySupportedContinuousMap MeasureTheory
 
 variable {X : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [MeasurableSpace X]
   [BorelSpace X]

@@ -5,6 +5,7 @@ Authors: Yakov Pechersky
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 
 /-!
@@ -15,7 +16,7 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 * `RatFunc.laurent`: the Laurent expansion of the rational function `f` at `r`, as an `AlgHom`.
 * `RatFunc.laurent_injective`: the Laurent expansion at `r` is unique
 
-## Implementation notes
+## Implementation details
 
 Implemented as the quotient of two Taylor expansions, over domains.
 An auxiliary definition is provided first to make the construction of the `AlgHom` easier,
@@ -35,7 +36,7 @@ open Polynomial
 
 open scoped nonZeroDivisors
 
-variable {R : Type u} [CommRing R] (r s : R) (p q : R[X]) (f : R⟮X⟯)
+variable {R : Type u} [CommRing R] (r s : R) (p q : R[X]) (f : RatFunc R)
 
 theorem taylor_mem_nonZeroDivisors (hp : p ∈ R[X]⁰) : taylor r p ∈ R[X]⁰ := by
   rw [mem_nonZeroDivisors_iff_right]
@@ -47,7 +48,7 @@ theorem taylor_mem_nonZeroDivisors (hp : p ∈ R[X]⁰) : taylor r p ∈ R[X]⁰
 
 /-- The Laurent expansion of rational functions about a value.
 Auxiliary definition, usage when over integral domains should prefer `RatFunc.laurent`. -/
-def laurentAux : R⟮X⟯ →+* R⟮X⟯ :=
+def laurentAux : RatFunc R →+* RatFunc R :=
   RatFunc.mapRingHom
     ( { toFun := taylor r
         map_add' := map_add (taylor r)
@@ -74,7 +75,7 @@ theorem laurentAux_algebraMap : laurentAux r (algebraMap _ _ p) = algebraMap _ _
   rw [← mk_one, ← mk_one, mk_eq_div, laurentAux_div, mk_eq_div, taylor_one, map_one, map_one]
 
 /-- The Laurent expansion of rational functions about a value. -/
-def laurent : R⟮X⟯ →ₐ[R] R⟮X⟯ :=
+def laurent : RatFunc R →ₐ[R] RatFunc R :=
   RatFunc.mapAlgHom (.ofLinearMap (taylor r) (taylor_one _) (taylor_mul _))
     (taylor_mem_nonZeroDivisors _)
 
@@ -103,7 +104,7 @@ theorem laurent_laurent : laurent r (laurent s f) = laurent (r + s) f := by
   simp_rw [laurent_div, taylor_taylor]
 
 theorem laurent_injective : Function.Injective (laurent r) := fun _ _ h => by
-  simpa [laurent_laurent] using congr(laurent (-r) $h)
+  simpa [laurent_laurent] using congr_arg (laurent (-r)) h
 
 end
 

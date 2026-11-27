@@ -6,9 +6,7 @@ Authors: Anne Baanen, Alex J. Best
 module
 
 public import Mathlib.LinearAlgebra.Determinant
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 
 /-!
 # Determinants in free (finite) modules
@@ -28,6 +26,6 @@ public section
 @[simp high]
 theorem LinearMap.det_zero'' {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [Module.Free R M] [Module.Finite R M] [Nontrivial M] : LinearMap.det (0 : M →ₗ[R] M) = 0 := by
-  let : Nonempty (Module.Free.ChooseBasisIndex R M) := (Module.Free.chooseBasis R M).index_nonempty
+  letI : Nonempty (Module.Free.ChooseBasisIndex R M) := (Module.Free.chooseBasis R M).index_nonempty
   nontriviality R
   exact LinearMap.det_zero' (Module.Free.chooseBasis R M)

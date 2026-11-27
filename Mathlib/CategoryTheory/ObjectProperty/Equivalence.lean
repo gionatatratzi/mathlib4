@@ -5,10 +5,9 @@ Authors: Joël Riou
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Equivalence
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.BooleanAlgebra.Defs
 
 /-!
 # Equivalence of full subcategories
@@ -16,6 +15,7 @@ set_option doc.verso.suggestions false
 The inclusion functor `P.FullSubcategory ⥤ Q.FullSubcategory` induced
 by an inequality `P ≤ Q` in `ObjectProperty C` is an equivalence iff
 `Q ≤ P.isoClosure`.
+
 -/
 
 @[expose] public section
@@ -28,7 +28,7 @@ variable {C : Type u} [Category.{v} C] {P Q : ObjectProperty C} (h : P ≤ Q)
 
 lemma essSurj_ιOfLE_iff : (ιOfLE h).EssSurj ↔ Q ≤ P.isoClosure := by
   refine ⟨fun _ X hX ↦ ?_, fun hPQ ↦ ⟨fun ⟨Y, hY⟩ ↦ ?_⟩⟩
-  · exact ⟨_, ((ιOfLE h).objPreimage ⟨X, hX⟩).property,
+  · exact ⟨_, ((ιOfLE h).objPreimage ⟨X, hX⟩).2,
       ⟨Q.ι.mapIso ((ιOfLE h).objObjPreimageIso ⟨X, hX⟩).symm⟩⟩
   · obtain ⟨X, hX, ⟨e⟩⟩ := hPQ _ hY
     exact ⟨⟨X, hX⟩, ⟨Q.ι.preimageIso e.symm⟩⟩
@@ -47,11 +47,6 @@ def topEquivalence : ObjectProperty.FullSubcategory (C := C) ⊤ ≌ C where
   inverse := ObjectProperty.lift _ (𝟭 _) (by simp)
   unitIso := Iso.refl _
   counitIso := Iso.refl _
-  functor_unitIso_comp := by cat_disch
-
-lemma isEquivalence_ι (h : P = ⊤) : P.ι.IsEquivalence := by
-  rw [h]
-  exact (topEquivalence C).isEquivalence_functor
 
 end CategoryTheory.ObjectProperty
 

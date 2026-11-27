@@ -7,12 +7,9 @@ module
 
 public import Mathlib.Data.DFinsupp.Interval
 public import Mathlib.Data.DFinsupp.Multiset
-public import Mathlib.Order.Lattice.Nat
-
-import Mathlib.Algebra.Order.Group.Nat
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Interval.Finset.Nat
+public import Mathlib.Data.Nat.Lattice
+public import Mathlib.Algebra.Order.Group.Nat
 
 /-!
 # Finite intervals of multisets
@@ -26,14 +23,15 @@ We implement the intervals via the intervals on `DFinsupp`, rather than via filt
 `Multiset.Powerset`; this is because `(Multiset.replicate n x).Powerset` has `2^n` entries not `n+1`
 entries as it contains duplicates. We do not go via `Finsupp` as this would be noncomputable, and
 multisets are typically used computationally.
+
 -/
 
-public section
+@[expose] public section
 
 
-open Finset DFinsupp
+open Finset DFinsupp Function
 
-open scoped Pointwise
+open Pointwise
 
 variable {α : Type*}
 

@@ -5,9 +5,10 @@ Authors: Gabriel Ebner
 -/
 module
 
+public import Mathlib.Tactic.Basic
+public import Mathlib.Tactic.Eqns
+public meta import Mathlib.Tactic.Simps.Basic
 public import Mathlib.Util.TermReduce
-
-import Mathlib.Tactic.Eqns
 
 /-!
 # Irreducible definitions
@@ -27,6 +28,7 @@ irreducible_def frobnicate (a b : Nat) :=
 example : frobnicate a 0 = a := by
   simp [frobnicate_def]
 ```
+
 -/
 
 public meta section
@@ -70,7 +72,6 @@ Introduces an irreducible definition.
 a constant `foo : Nat` as well as
 a theorem `foo_def : foo = 42`.
 -/
-@[deprecated "use `@[no_expose] def` instead" (since := "2026-11-23")]
 elab mods:declModifiers "irreducible_def" n_id:declId n_def:(irredDefLemma)?
     declSig:ppIndent(optDeclSig) val:declVal :
     command => do

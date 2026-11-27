@@ -6,10 +6,10 @@ Authors: Adam Topaz, Bhavik Mehta, Dagur Asgeirsson
 module
 
 public import Mathlib.CategoryTheory.Monad.Limits
-public import Mathlib.Topology.Category.CompHausLike.Basic
-public import Mathlib.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.Topology.Compactification.StoneCech
 public import Mathlib.Topology.UrysohnsLemma
+public import Mathlib.Topology.Category.CompHausLike.Basic
+public import Mathlib.Topology.Category.TopCat.Limits.Basic
 
 /-!
 # The category of Compact Hausdorff Spaces
@@ -30,6 +30,7 @@ definitions are introduced.
 
 The category `CompHaus` is defined using the structure `CompHausLike`. See the file
 `CompHausLike.Basic` for more information.
+
 -/
 
 @[expose] public section
@@ -45,7 +46,7 @@ abbrev CompHaus := CompHausLike (fun _ ↦ True)
 namespace CompHaus
 
 instance : Inhabited CompHaus :=
-  ⟨{ toTop := ↧PEmpty, prop := trivial}⟩
+  ⟨{ toTop := TopCat.of PEmpty, prop := trivial}⟩
 
 instance : CoeSort CompHaus Type* :=
   ⟨fun X => X.toTop⟩
@@ -63,12 +64,7 @@ instance : HasProp (fun _ ↦ True) X := ⟨trivial⟩
 /-- A constructor for objects of the category `CompHaus`,
 taking a type, and bundling the compact Hausdorff topology
 found by typeclass inference. -/
-abbrev of : CompHaus := ↧X
-
-open Lean.PrettyPrinter.Delaborator in
-/-- This prints `CompHaus.of X` as `↧X`. -/
-@[app_delab CompHaus.of]
-meta def delabOf : Delab := CategoryTheory.delabOf
+abbrev of : CompHaus := CompHausLike.of _ X
 
 end CompHaus
 
@@ -81,9 +77,8 @@ compact Hausdorff spaces.
 -/
 @[simps!]
 def stoneCechObj (X : TopCat) : CompHaus :=
-  ↧(StoneCech X)
+  CompHaus.of (StoneCech X)
 
-set_option backward.isDefEq.respectTransparency false in
 /-- (Implementation) The bijection of homsets to establish the reflective adjunction of compact
 Hausdorff spaces in topological spaces.
 -/
@@ -91,22 +86,22 @@ noncomputable def stoneCechEquivalence (X : TopCat.{u}) (Y : CompHaus.{u}) :
     (stoneCechObj X ⟶ Y) ≃ (X ⟶ compHausToTop.obj Y) where
   toFun f := TopCat.ofHom
     { toFun := f ∘ stoneCechUnit
-      continuous_toFun := Continuous.comp (by fun_prop) (@continuous_stoneCechUnit X _) }
+      continuous_toFun := f.hom.hom.2.comp (@continuous_stoneCechUnit X _) }
   invFun f := CompHausLike.ofHom _
-    { toFun := stoneCechExtend (by fun_prop)
-      continuous_toFun := continuous_stoneCechExtend (map_continuous f.hom) }
+    { toFun := stoneCechExtend f.hom.2
+      continuous_toFun := continuous_stoneCechExtend f.hom.2 }
   left_inv := by
-    rintro ⟨f, hf : Continuous f⟩
+    rintro ⟨f : StoneCech X ⟶ Y, hf : Continuous f⟩
     ext x
     refine congr_fun ?_ x
     apply Continuous.ext_on denseRange_stoneCechUnit (continuous_stoneCechExtend _) hf
-    rintro _ ⟨y, rfl⟩
-    apply congr_fun (stoneCechExtend_extends (hf.comp _)) y
-    apply continuous_stoneCechUnit
+    · rintro _ ⟨y, rfl⟩
+      apply congr_fun (stoneCechExtend_extends (hf.comp _)) y
+      apply continuous_stoneCechUnit
   right_inv := by
-    rintro ⟨f, hf : Continuous f⟩
+    rintro ⟨f : (X : Type _) ⟶ Y, hf : Continuous f⟩
     ext
-    congrm $(stoneCechExtend_extends hf) _
+    exact congr_fun (stoneCechExtend_extends hf) _
 
 /-- The Stone-Cech compactification functor from topological spaces to compact Hausdorff spaces,
 left adjoint to the inclusion functor.
@@ -148,7 +143,7 @@ def limitCone {J : Type v} [SmallCategory J] (F : J ⥤ CompHaus.{max v u}) : Li
           { u : ∀ j, F.obj j | ∀ {i j : J} (f : i ⟶ j), F.map f (u i) = u j } =
             ⋂ (i : J) (j : J) (f : i ⟶ j), { u | F.map f (u i) = u j } := by
           ext1
-          simp only [Set.mem_iInter, Set.mem_ofPred_eq]
+          simp only [Set.mem_iInter, Set.mem_setOf_eq]
         rw [this]
         apply isClosed_iInter
         intro i
@@ -196,8 +191,8 @@ theorem epi_iff_surjective {X Y : CompHaus.{u}} (f : X ⟶ Y) : Epi f ↔ Functi
       rintro ⟨y', hy'⟩
       exact hy y' hy'
     obtain ⟨φ, hφ0, hφ1, hφ01⟩ := exists_continuous_zero_one_of_isClosed hC hD hCD
-    have : CompactSpace (ULift.{u} <| Set.Icc (0 : ℝ) 1) := Homeomorph.ulift.symm.compactSpace
-    have : T2Space (ULift.{u} <| Set.Icc (0 : ℝ) 1) := Homeomorph.ulift.symm.t2Space
+    haveI : CompactSpace (ULift.{u} <| Set.Icc (0 : ℝ) 1) := Homeomorph.ulift.symm.compactSpace
+    haveI : T2Space (ULift.{u} <| Set.Icc (0 : ℝ) 1) := Homeomorph.ulift.symm.t2Space
     let Z := of (ULift.{u} <| Set.Icc (0 : ℝ) 1)
     let g : Y ⟶ Z := ofHom _
       ⟨fun y' => ⟨⟨φ y', hφ01 y'⟩⟩,
@@ -208,11 +203,11 @@ theorem epi_iff_surjective {X Y : CompHaus.{u}} (f : X ⟶ Y) : Epi f ↔ Functi
       rw [← cancel_epi f]
       ext x : 4
       simp [g, h, Z, hφ0 (Set.mem_range_self x)]
-    apply_fun fun e => (e y).down.val at H
+    apply_fun fun e => (e y).down.1 at H
     dsimp [g, h, Z] at H
     simp only [hφ1 (Set.mem_singleton y), Pi.one_apply] at H
     exact zero_ne_one H
-  · rw [← CategoryTheory.ofHom_epi_iff_surjective]
+  · rw [← CategoryTheory.epi_iff_surjective]
     apply (forget CompHaus).epi_of_epi_map
 
 end CompHaus

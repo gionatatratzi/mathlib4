@@ -9,12 +9,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.LinearAlgebra.Coevaluation
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.RingTheory.TensorProduct.Finite
-
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # The category of finitely generated modules over a ring
@@ -30,9 +26,10 @@ When `R` is commutative we then give the structure as an `R`-linear monoidal cat
 When `R` is a field we give it the structure of a closed monoidal category
 and then as a right-rigid monoidal category.
 
-## TODO
+## Future work
 
 * Show that `FGModuleCat R` is abelian when `R` is (left)-Noetherian.
+
 -/
 
 @[expose] public section
@@ -62,7 +59,6 @@ abbrev FGModuleCat := (ModuleCat.isFG.{v} R).FullSubcategory
 variable {R}
 
 /-- A synonym for `M.obj.carrier`, which we can mark with `@[coe]`. -/
-@[reducible]
 def FGModuleCat.carrier (M : FGModuleCat.{v} R) : Type v := M.obj.carrier
 
 instance : CoeSort (FGModuleCat.{v} R) (Type v) :=
@@ -72,7 +68,18 @@ attribute [coe] FGModuleCat.carrier
 
 @[simp] lemma FGModuleCat.obj_carrier (M : FGModuleCat.{v} R) : M.obj.carrier = M.carrier := rfl
 
+instance (M : FGModuleCat.{v} R) : AddCommGroup M := by
+  change AddCommGroup M.obj
+  infer_instance
+
+instance (M : FGModuleCat.{v} R) : Module R M := by
+  change Module R M.obj
+  infer_instance
+
 instance (M : FGModuleCat.{v} R) : Module.Finite R M :=
+  M.property
+
+instance (M : FGModuleCat.{v} R) : Module.Finite R M.1 :=
   M.property
 
 end Ring
@@ -83,22 +90,20 @@ section Ring
 
 variable (R : Type u) [Ring R]
 
-lemma hom_hom_comp {A B C : FGModuleCat.{v} R} (f : A ⟶ B) (g : B ⟶ C) :
+@[simp] lemma hom_hom_comp {A B C : FGModuleCat.{v} R} (f : A ⟶ B) (g : B ⟶ C) :
   (f ≫ g).hom.hom = g.hom.hom.comp f.hom.hom := rfl
 
-lemma hom_hom_id (A : FGModuleCat.{v} R) : (𝟙 A : A ⟶ A).hom.hom = LinearMap.id := rfl
+@[simp] lemma hom_hom_id (A : FGModuleCat.{v} R) : (𝟙 A : A ⟶ A).hom.hom = LinearMap.id := rfl
+
+@[deprecated (since := "2025-12-18")] alias hom_comp := hom_hom_comp
+@[deprecated (since := "2025-12-18")] alias hom_id := hom_hom_id
 
 instance : Inhabited (FGModuleCat.{v} R) :=
-  ⟨⟨↧PUnit, by unfold ModuleCat.isFG; infer_instance⟩⟩
+  ⟨⟨ModuleCat.of R PUnit, by unfold ModuleCat.isFG; infer_instance⟩⟩
 
 /-- Lift an unbundled finitely generated module to `FGModuleCat R`. -/
 abbrev of (V : Type v) [AddCommGroup V] [Module R V] [Module.Finite R V] : FGModuleCat R :=
-  ⟨↧V, inferInstanceAs <| Module.Finite R V⟩
-
-open Lean.PrettyPrinter.Delaborator in
-/-- This prints `FGModuleCat.of R X` as `↧X`. -/
-@[app_delab FGModuleCat.of]
-meta def delabOf : Delab := CategoryTheory.delabOf
+  ⟨ModuleCat.of R V, by change Module.Finite R V; infer_instance⟩
 
 @[simp]
 lemma of_carrier (V : Type v) [AddCommGroup V] [Module R V] [Module.Finite R V] :
@@ -168,19 +173,18 @@ instance : (ModuleCat.isFG R).IsMonoidal where
 
 open MonoidalCategory
 
-lemma tensorUnit_obj : (𝟙_ (FGModuleCat R)).obj = 𝟙_ (ModuleCat R) := rfl
-lemma tensorObj_obj (M N : FGModuleCat.{u} R) : (M ⊗ N).obj = (M.obj ⊗ N.obj) := rfl
+@[simp] lemma tensorUnit_obj : (𝟙_ (FGModuleCat R)).obj = 𝟙_ (ModuleCat R) := rfl
+@[simp] lemma tensorObj_obj (M N : FGModuleCat.{u} R) : (M ⊗ N).obj = (M.obj ⊗ N.obj) := rfl
 
 instance : (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)).Additive where
 instance : (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)).Linear R where
 
 theorem Iso.conj_eq_conj {V W : FGModuleCat R} (i : V ≅ W) (f : End V) :
-    Iso.conj i f =
-      .of (FGModuleCat.ofHom (LinearEquiv.conj (isoToLinearEquiv i) f.asHom.hom.hom)) :=
+    Iso.conj i f = FGModuleCat.ofHom (LinearEquiv.conj (isoToLinearEquiv i) f.hom.hom) :=
   rfl
 
 theorem Iso.conj_hom_eq_conj {V W : FGModuleCat R} (i : V ≅ W) (f : End V) :
-    (Iso.conj i f).asHom.hom.hom = (LinearEquiv.conj (isoToLinearEquiv i) f.asHom.hom.hom) :=
+    (Iso.conj i f).hom.hom = (LinearEquiv.conj (isoToLinearEquiv i) f.hom.hom) :=
   rfl
 
 end CommRing
@@ -190,27 +194,27 @@ section Field
 variable (K : Type u) [Field K]
 
 instance (V W : FGModuleCat.{v} K) : Module.Finite K (V.obj ⟶ W.obj) :=
-  ((inferInstance : Module.Finite K (V →ₗ[K] W))).equiv ModuleCat.homLinearEquiv.symm
+  (inferInstanceAs <| Module.Finite K (V →ₗ[K] W)).equiv ModuleCat.homLinearEquiv.symm
 
 instance (V W : FGModuleCat.{v} K) : Module.Finite K (V ⟶ W) :=
-  ((inferInstance : Module.Finite K (V.obj ⟶ W.obj))).equiv
+  (inferInstanceAs (Module.Finite K (V.obj ⟶ W.obj))).equiv
     InducedCategory.homLinearEquiv.symm
 
 instance : (ModuleCat.isFG K).IsMonoidalClosed where
   prop_ihom {X Y} (_ : Module.Finite _ _) (_ : Module.Finite _ _) :=
-    ((inferInstance : Module.Finite K (X →ₗ[K] Y))).equiv ModuleCat.homLinearEquiv.symm
+    (inferInstanceAs <| Module.Finite K (X →ₗ[K] Y)).equiv ModuleCat.homLinearEquiv.symm
 
 variable (V W : FGModuleCat K)
 
 @[simp]
-theorem ihom_obj : (ihom V).obj W = ↧(V.obj ⟶ W.obj) :=
+theorem ihom_obj : (ihom V).obj W = FGModuleCat.of K (V.obj ⟶ W.obj) :=
   rfl
 
 /-- The dual module is the dual in the rigid monoidal category `FGModuleCat K`. -/
 def FGModuleCatDual : FGModuleCat K :=
-  ⟨↧(Module.Dual K V), Subspace.instModuleDualFiniteDimensional⟩
+  ⟨ModuleCat.of K (Module.Dual K V), Subspace.instModuleDualFiniteDimensional⟩
 
-@[simp] lemma FGModuleCatDual_obj : (FGModuleCatDual K V).obj = ↧(Module.Dual K V) :=
+@[simp] lemma FGModuleCatDual_obj : (FGModuleCatDual K V).obj = ModuleCat.of K (Module.Dual K V) :=
   rfl
 @[simp] lemma FGModuleCatDual_coe : (FGModuleCatDual K V : Type u) = Module.Dual K V := rfl
 
@@ -238,10 +242,12 @@ theorem FGModuleCatEvaluation_apply (f : FGModuleCatDual K V) (x : V) :
 -/
 @[simp]
 theorem FGModuleCatEvaluation_apply' (f : FGModuleCatDual K V) (x : V) :
-    (FGModuleCatEvaluation K V).hom.hom (A := ↧(Dual K V) ⊗ V.obj) (B := 𝟙_ (ModuleCat K)) (f ⊗ₜ x)
-      = f.toFun x :=
+    DFunLike.coe
+      (F := ((ModuleCat.of K (Module.Dual K V) ⊗ V.obj).carrier →ₗ[K] (𝟙_ (ModuleCat K))))
+      (FGModuleCatEvaluation K V).hom.hom (f ⊗ₜ x) = f.toFun x :=
   contractLeft_apply f x
 
+set_option backward.privateInPublic true in
 private theorem coevaluation_evaluation :
     letI V' : FGModuleCat K := FGModuleCatDual K V
     V' ◁ FGModuleCatCoevaluation K V ≫ (α_ V' V V').inv ≫ FGModuleCatEvaluation K V ▷ V' =
@@ -249,6 +255,7 @@ private theorem coevaluation_evaluation :
   ext : 1
   apply contractLeft_assoc_coevaluation K V
 
+set_option backward.privateInPublic true in
 private theorem evaluation_coevaluation :
     FGModuleCatCoevaluation K V ▷ V ≫
         (α_ V (FGModuleCatDual K V) V).hom ≫ V ◁ FGModuleCatEvaluation K V =
@@ -256,11 +263,13 @@ private theorem evaluation_coevaluation :
   ext : 1
   apply contractLeft_assoc_coevaluation' K V
 
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
 instance exactPairing : ExactPairing V (FGModuleCatDual K V) where
   coevaluation' := FGModuleCatCoevaluation K V
   evaluation' := FGModuleCatEvaluation K V
-  coevaluation_evaluation' := private coevaluation_evaluation K V
-  evaluation_coevaluation' := private evaluation_coevaluation K V
+  coevaluation_evaluation' := coevaluation_evaluation K V
+  evaluation_coevaluation' := evaluation_coevaluation K V
 
 instance rightDual : HasRightDual V :=
   ⟨FGModuleCatDual K V⟩
@@ -275,14 +284,12 @@ end FGModuleCat
 `@[simp]` lemmas for `LinearMap.comp` and categorical identities.
 -/
 
-@[deprecated "This is proved by `simp`" (since := "2026-10-06")]
-theorem LinearMap.comp_id_fgModuleCat
+@[simp] theorem LinearMap.comp_id_fgModuleCat
     {R} [Ring R] {G : FGModuleCat.{v} R} {H : Type v} [AddCommGroup H] [Module R H]
-    (f : G →ₗ[R] H) : f.comp (ModuleCat.Hom.hom (InducedCategory.Hom.hom (𝟙 G))) = f := by
-  simp
+    (f : G →ₗ[R] H) : f.comp (ModuleCat.Hom.hom (InducedCategory.Hom.hom (𝟙 G))) = f :=
+  ModuleCat.hom_ext_iff.mp <| Category.id_comp (ModuleCat.ofHom f)
 
-@[deprecated "This is proved by `simp`" (since := "2026-10-06")]
-theorem LinearMap.id_fgModuleCat_comp
+@[simp] theorem LinearMap.id_fgModuleCat_comp
     {R} [Ring R] {G : Type v} [AddCommGroup G] [Module R G] {H : FGModuleCat.{v} R}
-    (f : G →ₗ[R] H) : LinearMap.comp (ModuleCat.Hom.hom (InducedCategory.Hom.hom (𝟙 H))) f = f := by
-  simp
+    (f : G →ₗ[R] H) : LinearMap.comp (ModuleCat.Hom.hom (InducedCategory.Hom.hom (𝟙 H))) f = f :=
+  ModuleCat.hom_ext_iff.mp <| Category.comp_id (ModuleCat.ofHom f)

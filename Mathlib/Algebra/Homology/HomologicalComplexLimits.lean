@@ -6,12 +6,9 @@ Authors: Joël Riou
 module
 
 public import Mathlib.Algebra.Homology.Single
+public import Mathlib.CategoryTheory.Limits.Shapes.FiniteLimits
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
-
-import Mathlib.CategoryTheory.Limits.Constructions.EpiMono
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Constructions.EpiMono
 
 /-!
 # Limits and colimits in the category of homological complexes
@@ -20,6 +17,7 @@ In this file, it is shown that if a category `C` has (co)limits of shape `J`,
 then it is also the case of the categories `HomologicalComplex C c`,
 and the evaluation functors `eval C c i : HomologicalComplex C c ⥤ C`
 commute to these.
+
 -/
 
 @[expose] public section

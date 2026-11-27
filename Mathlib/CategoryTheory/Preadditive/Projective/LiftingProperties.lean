@@ -5,11 +5,8 @@ Authors: Joël Riou
 -/
 module
 
-public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
 
 /-!
 # Characterization of projective objects in terms of lifting properties
@@ -17,9 +14,10 @@ set_option doc.verso.suggestions false
 An object `P` is projective iff the morphism `0 ⟶ P` has the
 left lifting property with respect to epimorphisms,
 `projective_iff_llp_epimorphisms_zero`.
+
 -/
 
-public section
+@[expose] public section
 
 universe v u
 

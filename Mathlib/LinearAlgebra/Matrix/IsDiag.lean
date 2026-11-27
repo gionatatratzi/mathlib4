@@ -32,9 +32,7 @@ variable {α β R n m : Type*}
 
 open Function
 
-open Matrix
-
-open scoped Kronecker
+open Matrix Kronecker
 
 /-- `A.IsDiag` means square matrix `A` is a diagonal matrix. -/
 def IsDiag [Zero α] (A : Matrix n n α) : Prop :=

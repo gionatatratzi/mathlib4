@@ -8,9 +8,6 @@ module
 public import Mathlib.Algebra.FreeMonoid.Basic
 public import Mathlib.Data.Finset.Lattice.Lemmas
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The finite set of symbols in a FreeMonoid element
 
@@ -23,9 +20,9 @@ variable {α : Type*} [DecidableEq α]
 
 namespace FreeMonoid
 
-/-- The set of unique symbols in a free monoid element. -/
-@[to_additive /-- The set of unique symbols in an additive free monoid element. -/]
-def symbols (a : FreeMonoid α) : Finset α := List.toFinset a.toList
+/-- the set of unique symbols in a free monoid element -/
+@[to_additive /-- The set of unique symbols in an additive free monoid element -/]
+def symbols (a : FreeMonoid α) : Finset α := List.toFinset a
 
 @[to_additive (attr := simp)]
 theorem symbols_one : symbols (1 : FreeMonoid α) = ∅ := rfl

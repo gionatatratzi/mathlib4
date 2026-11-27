@@ -8,14 +8,11 @@ module
 public import Mathlib.Algebra.Notation.Support
 public import Mathlib.Data.Int.Cast.Field
 public import Mathlib.Data.Int.Cast.Lemmas
-
-import Mathlib.Data.Int.Cast.Pi
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.Int.Cast.Pi
 
 /-!
 # Injectivity of `Int.Cast` into characteristic zero rings and fields.
+
 -/
 
 public section

@@ -5,12 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
+public import Mathlib.Init
 public meta import Lean.Meta.Tactic.Symm
-
-import Mathlib.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # `relSidesIfSymm?`

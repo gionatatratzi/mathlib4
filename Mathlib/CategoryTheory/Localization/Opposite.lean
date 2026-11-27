@@ -7,14 +7,13 @@ module
 
 public import Mathlib.CategoryTheory.Localization.Equivalence
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
+
 # Localization of the opposite category
 
 If a functor `L : C ⥤ D` is a localization functor for `W : MorphismProperty C`, it
 is shown in this file that `L.op : Cᵒᵖ ⥤ Dᵒᵖ` is also a localization functor.
+
 -/
 
 @[expose] public section
@@ -38,11 +37,11 @@ def StrictUniversalPropertyFixedTarget.op {E : Type*} [Category* E]
   inverts := h.inverts.op
   lift F hF := (h.lift F.rightOp hF.rightOp).leftOp
   fac F hF := by
-    convert! congr($(h.fac F.rightOp hF.rightOp).leftOp)
+    convert congr_arg Functor.leftOp (h.fac F.rightOp hF.rightOp)
   uniq F₁ F₂ eq := by
     suffices F₁.rightOp = F₂.rightOp by
       rw [← F₁.rightOp_leftOp_eq, ← F₂.rightOp_leftOp_eq, this]
-    have eq' := congr($(eq).rightOp)
+    have eq' := congr_arg Functor.rightOp eq
     exact h.uniq _ _ eq'
 
 instance isLocalization_op : W.Q.op.IsLocalization W.op :=
@@ -78,6 +77,8 @@ lemma IsLocalization.op_iff (L : C ⥤ D) (W : MorphismProperty C) :
   ⟨fun _ ↦ inferInstanceAs (L.op.unop.IsLocalization W.op.unop),
     fun _ ↦ inferInstance⟩
 
+@[deprecated (since := "2025-12-10")] alias op_iff := IsLocalization.op_iff
+
 end Functor
 
 namespace Localization
@@ -87,7 +88,7 @@ lemma isoOfHom_unop {X Y : Cᵒᵖ} (w : X ⟶ Y) (hw : W.op w) :
 
 lemma isoOfHom_op_inv {X Y : Cᵒᵖ} (w : X ⟶ Y) (hw : W.op w) :
     (isoOfHom L.op W.op w hw).inv = (isoOfHom L W w.unop hw).inv.op :=
-  congr($(isoOfHom_unop L W w hw).inv.op)
+  congr_arg Quiver.Hom.op (congr_arg Iso.inv (isoOfHom_unop L W w hw))
 
 end Localization
 

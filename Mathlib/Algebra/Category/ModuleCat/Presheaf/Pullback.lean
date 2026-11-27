@@ -7,11 +7,8 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Generator
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Pushforward
-public import Mathlib.CategoryTheory.Adjunction.CompositionIso
 public import Mathlib.CategoryTheory.Adjunction.PartialAdjoint
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Adjunction.CompositionIso
 
 /-!
 # Pullback of presheaves of modules
@@ -24,6 +21,7 @@ The existence of this left adjoint functor is obtained under suitable universe a
 
 From the compatibility of `pushforward` with respect to composition, we deduce
 similar pseudofunctor-like properties of the `pullback` functors.
+
 -/
 
 @[expose] public section
@@ -72,7 +70,7 @@ this object shall be mapped to `(free R).obj (yoneda.obj (F.obj X))`. -/
 noncomputable def pushforwardCompCoyonedaFreeYonedaCorepresentableBy (X : C) :
     (pushforward φ ⋙ coyoneda.obj (op ((free S).obj (yoneda.obj X)))).CorepresentableBy
       ((free R).obj (yoneda.obj (F.obj X))) where
-  homEquiv {M} := freeYonedaEquiv.trans
+  homEquiv {M} := (freeYonedaEquiv).trans
     (freeYonedaEquiv (M := (pushforward φ).obj M)).symm
   homEquiv_comp {M N} g f := freeYonedaEquiv.injective (by
     dsimp

@@ -5,11 +5,8 @@ Authors: Vasilii Nesterov
 -/
 module
 
-public meta import Mathlib.Util.AtomM
 public import Mathlib.Tactic.Order.CollectFacts
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public meta import Mathlib.Util.AtomM
 
 /-!
 # Graphs for the `order` tactic

@@ -5,10 +5,11 @@ Authors: Eric Wieser
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Basic
+public import Mathlib.Analysis.Calculus.FDeriv.Linear
+public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Equiv
-
-import Mathlib.Analysis.Calculus.FDeriv.Comp
+public import Mathlib.Analysis.CStarAlgebra.Basic
+public import Mathlib.Topology.Algebra.Module.Star
 
 /-!
 # Star operations on derivatives
@@ -31,30 +32,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 variable {F : Type*} [NormedAddCommGroup F] [StarAddMonoid F] [NormedSpace 𝕜 F] [StarModule 𝕜 F]
   [ContinuousStar F]
 
-variable {f : E → F} {f' : E →L[𝕜] F} {x : E} {s : Set E} {L : Filter (E × E)}
+variable {f : E → F} {f' : E →L[𝕜] F} {x : E} {s : Set E} {L : Filter E}
 
 section TrivialStar
 
 variable [TrivialStar 𝕜]
 
-protected theorem HasFDerivAtFilter.star (h : HasFDerivAtFilter f f' L) :
-    HasFDerivAtFilter (fun x => star (f x)) (((starL' 𝕜 : F ≃L[𝕜] F) : F →L[𝕜] F) ∘L f') L :=
-  (starL' 𝕜 : F ≃L[𝕜] F).toContinuousLinearMap.hasFDerivAtFilter.comp h Filter.tendsto_map
-
 @[fun_prop]
 protected theorem HasStrictFDerivAt.star (h : HasStrictFDerivAt f f' x) :
     HasStrictFDerivAt (fun x => star (f x)) (((starL' 𝕜 : F ≃L[𝕜] F) : F →L[𝕜] F) ∘L f') x :=
-  HasFDerivAtFilter.star h
+  (starL' 𝕜 : F ≃L[𝕜] F).toContinuousLinearMap.hasStrictFDerivAt.comp x h
+
+protected theorem HasFDerivAtFilter.star (h : HasFDerivAtFilter f f' x L) :
+    HasFDerivAtFilter (fun x => star (f x)) (((starL' 𝕜 : F ≃L[𝕜] F) : F →L[𝕜] F) ∘L f') x L :=
+  (starL' 𝕜 : F ≃L[𝕜] F).toContinuousLinearMap.hasFDerivAtFilter.comp x h Filter.tendsto_map
 
 @[fun_prop]
-protected theorem HasFDerivWithinAt.star (h : HasFDerivWithinAt f f' s x) :
+protected nonrec theorem HasFDerivWithinAt.star (h : HasFDerivWithinAt f f' s x) :
     HasFDerivWithinAt (fun x => star (f x)) (((starL' 𝕜 : F ≃L[𝕜] F) : F →L[𝕜] F) ∘L f') s x :=
-  HasFDerivAtFilter.star h
+  h.star
 
 @[fun_prop]
-protected theorem HasFDerivAt.star (h : HasFDerivAt f f' x) :
+protected nonrec theorem HasFDerivAt.star (h : HasFDerivAt f f' x) :
     HasFDerivAt (fun x => star (f x)) (((starL' 𝕜 : F ≃L[𝕜] F) : F →L[𝕜] F) ∘L f') x :=
-  HasFDerivAtFilter.star h
+  h.star
 
 @[fun_prop]
 protected theorem DifferentiableWithinAt.star (h : DifferentiableWithinAt 𝕜 f s x) :

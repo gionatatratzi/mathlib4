@@ -5,9 +5,8 @@ Authors: Mario Carneiro, Kim Morrison
 -/
 module
 
+public import Mathlib.Init
 public import Lean.ToExpr
-
-import Mathlib.Init
 
 /-!
 # Additional operations on Expr and rational numbers

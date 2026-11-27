@@ -92,15 +92,6 @@
     build: push.yml
     docs: push.yml
     release-tag: lean-release-tag.yml
-- github: https://github.com/LeanMachineLearning/LML
-  default_branch: main
-  name: Lean Machine Learning
-  zulip-contact: Rémy Degenne
-  workflows:
-    build: blueprint.yml
-    docs: blueprint.yml
-    release-tag: create-release.yml
-    update: update.yml
 - github: https://github.com/RemyDegenne/brownian-motion
   default_branch: master
   name: Brownian motion project
@@ -110,9 +101,9 @@
     docs: blueprint.yml
     release-tag: create-release.yml
     update: update.yml
-- github: https://github.com/leanprover-community/physlib
+- github: https://github.com/HEPLean/PhysLean
   default_branch: master
-  name: PhysLib - Physics Formalization
+  name: PhysLean - Physics Formalization
   zulip-contact: Joseph Tooby-Smith
 - github: https://github.com/lecopivo/SciLean
   default_branch: master
@@ -221,19 +212,3 @@
   default_branch: main
   name: Seymour's Decomposition for Regular Matroids
   zulip-contact: Martin Dvořák
-- github: https://github.com/mcdoll/DynamicalSystems
-  default_branch: main
-  name: Nonlinear Dynamical Systems and Control Theory
-  zulip-contact: Moritz Doll
-  workflows:
-    build: make.yml
-    release-tag: create-release.yml
-    update: upgrade.yml
-- github: https://github.com/mcdoll/DispersiveEquations
-  default_branch: master
-  name: Nonlinear Dispersive Equations
-  zulip-contact: Moritz Doll
-  workflows:
-    build: make.yml
-    release-tag: create-release.yml
-    update: upgrade.yml

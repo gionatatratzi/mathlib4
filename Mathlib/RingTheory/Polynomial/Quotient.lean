@@ -5,13 +5,13 @@ Authors: Kenny Lau, David Kurniadi Angdinata, Devon Tuma, Riccardo Brasca
 -/
 module
 
+public import Mathlib.Algebra.Field.Equiv
+public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Polynomial.Eval.SMul
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.RingTheory.Polynomial.Ideal
-
-import Mathlib.Algebra.Field.Equiv
-import Mathlib.RingTheory.PrincipalIdealDomain
+public import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
 # Quotients of polynomial rings
@@ -19,7 +19,9 @@ import Mathlib.RingTheory.PrincipalIdealDomain
 
 @[expose] public section
 
-noncomputable section
+
+
+open Polynomial
 
 namespace Polynomial
 
@@ -27,16 +29,16 @@ variable {R : Type*} [CommRing R]
 
 /-- For a commutative ring $R$, evaluating a polynomial at an element $x \in R$ induces an
 isomorphism of $R$-algebras $R[X] / \langle X - x \rangle \cong R$. -/
-def quotientSpanXSubCAlgEquiv (x : R) :
+noncomputable def quotientSpanXSubCAlgEquiv (x : R) :
     (R[X] ⧸ Ideal.span ({X - C x} : Set R[X])) ≃ₐ[R] R :=
   let e := RingHom.quotientKerEquivOfRightInverse (fun x => by
     exact eval_C : Function.RightInverse (fun a : R => (C a : R[X])) (@aeval R R _ _ _ x))
   (Ideal.quotientEquivAlgOfEq R (ker_evalRingHom x).symm).trans
-    (.ofCommutes e fun r ↦ e.apply_symm_apply r)
+    { e with commutes' := fun r => e.apply_symm_apply r }
 
 @[simp]
 theorem quotientSpanXSubCAlgEquiv_mk (x : R) (p : R[X]) :
-    quotientSpanXSubCAlgEquiv x p = p.eval x :=
+    quotientSpanXSubCAlgEquiv x (Ideal.Quotient.mk _ p) = p.eval x :=
   rfl
 
 @[simp]
@@ -46,7 +48,7 @@ theorem quotientSpanXSubCAlgEquiv_symm_apply (x : R) (y : R) :
 
 /-- For a commutative ring $R$, evaluating a polynomial at an element $y \in R$ induces an
 isomorphism of $R$-algebras $R[X] / \langle x, X - y \rangle \cong R / \langle x \rangle$. -/
-def quotientSpanCXSubCAlgEquiv (x y : R) :
+noncomputable def quotientSpanCXSubCAlgEquiv (x y : R) :
     (R[X] ⧸ (Ideal.span {C x, X - C y} : Ideal R[X])) ≃ₐ[R] R ⧸ (Ideal.span {x} : Ideal R) :=
   (Ideal.quotientEquivAlgOfEq R (J := _ ⊔ Ideal.span {C x}) <| by
       rw [Ideal.span_insert, sup_comm]).trans <|
@@ -57,10 +59,10 @@ def quotientSpanCXSubCAlgEquiv (x y : R) :
 
 /-- For a commutative ring $R$, evaluating a polynomial at elements $y(X) \in R[X]$ and $x \in R$
 induces an isomorphism of $R$-algebras $R[X, Y] / \langle X - x, Y - y(X) \rangle \cong R$. -/
-def quotientSpanCXSubCXSubCAlgEquiv {x : R} {y : R[X]} :
-    @AlgEquiv R (R[X][X] ⧸ (Ideal.span {C (X - C x), X - C y} : Ideal <| R[X][X])) R _ _
-      _ _ (Ideal.Quotient.algebra R).toSMul _ :=
-  ((quotientSpanCXSubCAlgEquiv (X - C x) y).restrictScalars R).trans <| quotientSpanXSubCAlgEquiv x
+noncomputable def quotientSpanCXSubCXSubCAlgEquiv {x : R} {y : R[X]} :
+    @AlgEquiv R (R[X][X] ⧸ (Ideal.span {C (X - C x), X - C y} : Ideal <| R[X][X])) R _ _ _
+      (Ideal.Quotient.algebra R) _ :=
+((quotientSpanCXSubCAlgEquiv (X - C x) y).restrictScalars R).trans <| quotientSpanXSubCAlgEquiv x
 
 lemma modByMonic_eq_zero_iff_quotient_eq_zero (p q : R[X]) (hq : q.Monic) :
     p %ₘ q = 0 ↔ (p : R[X] ⧸ Ideal.span {q}) = 0 := by
@@ -69,6 +71,8 @@ lemma modByMonic_eq_zero_iff_quotient_eq_zero (p q : R[X]) (hq : q.Monic) :
 end Polynomial
 
 namespace Ideal
+
+noncomputable section
 
 open Polynomial
 
@@ -89,8 +93,7 @@ theorem eval₂_C_mk_eq_zero {I : Ideal R} :
   refine Finset.sum_eq_zero fun n _ => ?_
   dsimp
   rw [eval₂_monomial (C.comp (Quotient.mk I)) X]
-  refine mul_eq_zero_of_left ?_ (X ^ n)
-  ext m
+  refine mul_eq_zero_of_left (Polynomial.ext fun m => ?_) (X ^ n)
   rw [RingHom.comp_apply, coeff_C]
   by_cases h : m = 0
   · simpa [h] using Quotient.eq_zero_iff_mem.2 ((mem_map_C_iff.1 ha) n)
@@ -133,13 +136,12 @@ def polynomialQuotientEquivQuotientPolynomial (I : Ideal R) :
         coe_eval₂RingHom, map_pow, eval₂_C, RingHom.coe_comp, map_mul, eval₂_X,
         Function.comp_apply]
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem polynomialQuotientEquivQuotientPolynomial_symm_mk (I : Ideal R) (f : R[X]) :
     I.polynomialQuotientEquivQuotientPolynomial.symm (Quotient.mk _ f) = f.map (Quotient.mk I) := by
-  simp only [polynomialQuotientEquivQuotientPolynomial, coe_eval₂RingHom, RingEquiv.symm_mk,
-    RingEquiv.coe_mk, Equiv.coe_fn_symm_mk, Quotient.lift_mk]
-  rw [eval₂_eq_eval_map, ← Polynomial.map_map, ← eval₂_eq_eval_map, Polynomial.eval₂_C_X]
+  rw [polynomialQuotientEquivQuotientPolynomial, RingEquiv.symm_mk, RingEquiv.coe_mk,
+    Equiv.coe_fn_mk, Quotient.lift_mk, coe_eval₂RingHom, eval₂_eq_eval_map, ← Polynomial.map_map,
+    ← eval₂_eq_eval_map, Polynomial.eval₂_C_X]
 
 @[simp]
 theorem polynomialQuotientEquivQuotientPolynomial_map_mk (I : Ideal R) (f : R[X]) :
@@ -164,7 +166,7 @@ theorem eq_zero_of_polynomial_mem_map_range (I : Ideal R[X]) (x : ((Quotient.mk 
     refine fun f hf => polynomial_mem_ideal_of_coeff_mem_ideal I f fun n => ?_
     rw [mem_comap, ← Quotient.eq_zero_iff_mem, ← RingHom.comp_apply]
     rw [RingHom.mem_ker, coe_mapRingHom] at hf
-    replace hf := congr($(hf).coeff n)
+    replace hf := congr_arg (fun f : Polynomial _ => f.coeff n) hf
     simp only [coeff_map, coeff_zero] at hf
     rwa [Subtype.ext_iff, RingHom.coe_rangeRestrict] at hf
   obtain ⟨x, hx'⟩ := x
@@ -184,6 +186,8 @@ lemma IsField.of_isPrincipalIdealRing_polynomial [IsDomain R] [IsPrincipalIdealR
   apply (quotientSpanXSubCAlgEquiv 0).symm.toMulEquiv.isField
   rw [← Quotient.maximal_ideal_iff_isField_quotient]
   exact PrincipalIdealRing.isMaximal_of_irreducible (irreducible_X_sub_C 0)
+
+end
 
 end Ideal
 
@@ -205,7 +209,7 @@ theorem eval₂_C_mk_eq_zero {I : Ideal R} {a : MvPolynomial σ R}
   refine Finset.sum_eq_zero fun n _ => ?_
   simp only [eval₂_monomial, Function.comp_apply, RingHom.coe_comp]
   refine mul_eq_zero_of_left ?_ _
-  suffices a.coeff n ∈ I by
+  suffices coeff n a ∈ I by
     rw [← @Ideal.mk_ker R _ I, RingHom.mem_ker] at this
     simp only [this, C_0]
   exact mem_map_C_iff.1 ha n
@@ -223,12 +227,14 @@ lemma quotientEquivQuotientMvPolynomial_rightInverse (I : Ideal R) :
   apply induction_on f
   · intro r
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective r
-    simp
+    rw [eval₂_C, Ideal.Quotient.lift_mk, RingHom.comp_apply, Ideal.Quotient.lift_mk, eval₂Hom_C,
+      RingHom.comp_apply]
   · intro p q hp hq
     simp only [map_add, MvPolynomial.eval₂_add]
       at hp hq ⊢
     rw [hp, hq]
   · intro p i hp
+    simp only at hp
     simp only [hp, coe_eval₂Hom, Ideal.Quotient.lift_mk, eval₂_mul, map_mul, eval₂_X]
 
 /-- Split off from `quotientEquivQuotientMvPolynomial` for speed. -/
@@ -257,7 +263,7 @@ lemma quotientEquivQuotientMvPolynomial_leftInverse (I : Ideal R) :
 
 /-- If `I` is an ideal of `R`, then the ring `MvPolynomial σ I.quotient` is isomorphic as an
 `R`-algebra to the quotient of `MvPolynomial σ R` by the ideal generated by `I`. -/
-def quotientEquivQuotientMvPolynomial (I : Ideal R) :
+noncomputable def quotientEquivQuotientMvPolynomial (I : Ideal R) :
     MvPolynomial σ (R ⧸ I) ≃ₐ[R] MvPolynomial σ R ⧸ (Ideal.map C I : Ideal (MvPolynomial σ R)) :=
   let e : MvPolynomial σ (R ⧸ I) →ₐ[R]
       MvPolynomial σ R ⧸ (Ideal.map C I : Ideal (MvPolynomial σ R)) :=
@@ -273,5 +279,3 @@ def quotientEquivQuotientMvPolynomial (I : Ideal R) :
     right_inv := quotientEquivQuotientMvPolynomial_leftInverse I }
 
 end MvPolynomial
-
-end

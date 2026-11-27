@@ -5,10 +5,10 @@ Authors: Eric Wieser
 -/
 module
 
-public meta import Mathlib.Data.Rat.Floor
+public import Mathlib.Algebra.Order.Floor.Semiring
+public import Mathlib.Data.NNRat.Order
 public import Mathlib.Data.Rat.Floor
-
-import Mathlib.Algebra.Order.Ring.NNRat
+public meta import Mathlib.Data.Rat.Floor
 
 /-!
 # Floor Function for Non-negative Rational Numbers
@@ -77,13 +77,16 @@ theorem intFloor_cast (x : ℚ≥0) : ⌊(x : K)⌋ = ⌊(x : ℚ)⌋ := by
   rw [Int.floor_eq_iff, ← coe_floor]
   norm_cast
   norm_cast
-  rw [Nat.cast_add_one, ← Nat.floor_eq_iff zero_le]
+  rw [Nat.cast_add_one, ← Nat.floor_eq_iff (zero_le _)]
 
 @[simp, norm_cast]
 theorem intCeil_cast (x : ℚ≥0) : ⌈(x : K)⌉ = ⌈(x : ℚ)⌉ := by
   rw [Int.ceil_eq_iff, ← coe_ceil, sub_lt_iff_lt_add]
   constructor
-  · exact mod_cast NNRat.cast_strictMono <| Nat.ceil_lt_add_one zero_le
+  · have := NNRat.cast_strictMono (K := K) <| Nat.ceil_lt_add_one <| zero_le x
+    rw [NNRat.cast_add, NNRat.cast_one] at this
+    refine Eq.trans_lt ?_ this
+    norm_cast
   · rw [Int.cast_natCast, NNRat.cast_le_natCast]
     exact Nat.le_ceil _
 
@@ -103,7 +106,7 @@ open Qq
 ### `norm_num` extension for `Nat.ceil`
 -/
 
-theorem IsNat.natCeil {R : Type*} [Semiring R] [LinearOrder R]
+theorem IsNat.natCeil {R : Type*} [Semiring R] [LinearOrder R] [IsStrictOrderedRing R]
     [FloorSemiring R] (r : R) (m : ℕ) : IsNat r m → IsNat (⌈r⌉₊) m := by
   rintro ⟨⟨⟩⟩
   exact ⟨by simp⟩
@@ -135,6 +138,7 @@ meta def evalNatCeil : NormNumExt where eval {u αZ} e := do
     | .isBool .. => failure
     | .isNat sα nb pb => do
       let instLinearOrder ← synthInstanceQ q(LinearOrder $α)
+      let instIsStrictOrderedRing ← synthInstanceQ q(IsStrictOrderedRing $α)
       assertInstancesCommute
       return .isNat q(inferInstance) nb q(IsNat.natCeil $x _ $pb)
     | .isNegNat sα nb pb => do

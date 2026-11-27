@@ -5,11 +5,8 @@ Authors: Joël Riou
 -/
 module
 
-public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.Localization.HasLocalization
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.EssentiallySmall
 
 /-!
 # Locally small localizations
@@ -18,6 +15,7 @@ In this file, given `W : MorphismProperty C` and a universe `w`, we show
 that there exists a term in `HasLocalization.{w} W` if and only if
 there exists (or for all) localization functors `L : C ⥤ D` for `W`,
 the category `D` is locally `w`-small.
+
 -/
 
 @[expose] public section
@@ -35,7 +33,6 @@ variable {C : Type u₁} [Category.{v₁} C] (W : MorphismProperty C)
 a `HasLocalization.{w} W` instance by shrinking the morphisms in `D`.
 (This version assumes that the types of objects of the categories
 `C` and `D` are in the same universe.) -/
-@[instance_reducible]
 noncomputable def hasLocalizationOfLocallySmall
     {D : Type u₁} [Category.{v₂} D] [LocallySmall.{w} D]
     (L : C ⥤ D) [L.IsLocalization W] :
@@ -43,15 +40,12 @@ noncomputable def hasLocalizationOfLocallySmall
   D := ShrinkHoms D
   L := L ⋙ (ShrinkHoms.equivalence D).functor
 
--- adding `@[instance_reducible]` causes downstream breakage
-set_option warn.classDefReducibility false in
 /-- If `L : C ⥤ D` is a localization functor for a class of morphisms
 `W : MorphismProperty C`, and `D` is locally `w`-small, we may obtain
 a `HasLocalization.{w} W` instance. This should be used only in the
 unlikely situation where the types of objects of `C` and `D` are in
 different universes. Otherwise, use `hasLocalizationOfLocallySmall`. -/
-@[no_expose]
-noncomputable def hasLocalizationOfLocallySmall'
+noncomputable irreducible_def hasLocalizationOfLocallySmall'
     {D : Type u₂} [Category.{v₂} D] [LocallySmall.{w} D]
     (L : C ⥤ D) [L.IsLocalization W] :
     HasLocalization.{w} W := by

@@ -18,7 +18,6 @@ Sublocales of a locale generalize the concept of subspaces in topology to the po
 A nucleus is an endomorphism of a frame which corresponds to a sublocale.
 
 ## References
-
 https://ncatlab.org/nlab/show/sublocale
 https://ncatlab.org/nlab/show/nucleus
 -/
@@ -54,15 +53,14 @@ namespace Nucleus
 section SemilatticeInf
 variable [SemilatticeInf X] {n m : Nucleus X} {x y : X}
 
-@[macro_inline]
 instance : FunLike (Nucleus X) X X where
   coe x := x.toFun
-  coe_injective f g h := by obtain ⟨⟨_, _⟩, _⟩ := f; congr!
+  coe_injective' f g h := by obtain ⟨⟨_, _⟩, _⟩ := f; congr!
 
 /-- See Note [custom simps projection] -/
 def Simps.apply (n : Nucleus X) : X → X := n
 
-lemma toFun_eq_coe (n : Nucleus X) : n.toFun = n := rfl
+@[simp] lemma toFun_eq_coe (n : Nucleus X) : n.toFun = n := rfl
 @[simp] lemma coe_toInfHom (n : Nucleus X) : ⇑n.toInfHom = n := rfl
 @[simp] lemma coe_mk (f : InfHom X X) (h1 h2) : ⇑(mk f h1 h2) = f := rfl
 
@@ -170,9 +168,8 @@ instance : InfSet (Nucleus X) where
   rw [iInf, sInf_apply, iInf_range]
 
 instance : CompleteSemilatticeInf (Nucleus X) where
-  isGLB_sInf _ :=
-    ⟨by simp +contextual [mem_lowerBounds, ← coe_le_coe, Pi.le_def, iInf_le_iff],
-      by simp +contextual [mem_lowerBounds, mem_upperBounds, ← coe_le_coe, Pi.le_def]⟩
+  sInf_le := by simp +contextual [← coe_le_coe, Pi.le_def, iInf_le_iff]
+  le_sInf := by simp +contextual [← coe_le_coe, Pi.le_def]
 
 instance : CompleteLattice (Nucleus X) where
   __ : SemilatticeInf (Nucleus X) := inferInstance
@@ -202,7 +199,7 @@ instance : HImp (Nucleus X) where
     idempotent' x := le_iInf₂ fun y hy ↦
       calc
         ⨅ z ≥ ⨅ w ≥ x, m w ⇨ n w, m z ⇨ n z
-        _ ≤ m (m y ⇨ n y) ⇨ n (m y ⇨ n y) := iInf₂_le (m y ⇨ n y) <| iInf₂_le y hy
+        _ ≤ m (m y ⇨ n y) ⇨ n (m y ⇨ n y) := iInf₂_le _ <| biInf_le _ hy
         _ = m y ⇨ n y := by
           rw [map_himp_apply, himp_himp, ← map_inf, inf_of_le_right (le_trans n.le_apply le_himp)]
     map_inf' x y := by
@@ -241,11 +238,11 @@ lemma mem_range : x ∈ range n ↔ n x = x where
   mpr h := ⟨x, h⟩
 
 set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
 /-- See `Nucleus.giRestrict` for the public-facing version. -/
 private def giAux (n : Nucleus X) : GaloisInsertion (rangeFactorization n) Subtype.val where
   choice x hx := ⟨x, mem_range.2 <| hx.antisymm n.le_apply⟩
-  gc x y := ClosureOperator.IsClosed.closure_le_iff (c := n.toClosureOperator) <|
-    mem_range.1 y.property
+  gc x y := ClosureOperator.IsClosed.closure_le_iff (c := n.toClosureOperator) <| mem_range.1 y.2
   le_l_u x := le_apply
   choice_eq x hx := by ext; exact le_apply.antisymm hx
 
@@ -253,14 +250,20 @@ set_option backward.privateInPublic true in
 set_option backward.privateInPublic.warn false in
 instance : CompleteLattice (range n) := n.giAux.liftCompleteLattice
 
-instance : Frame (range n) := .ofMinimalAxioms {
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
+instance range.instFrameMinimalAxioms : Frame.MinimalAxioms (range n) where
   inf_sSup_le_iSup_inf a s := by
     simp_rw [← Subtype.coe_le_coe, iSup_subtype', iSup, sSup, n.giAux.gc.u_inf]
-    rw [subtypeVal_rangeFactorization, ← mem_range.1 a.prop, ← map_inf]
+    rw [rangeFactorization_coe, ← mem_range.1 a.prop, ← map_inf]
     apply n.monotone
     simp_rw [inf_sSup_eq, sSup_image, iSup_range, iSup_image, iSup_subtype', n.giAux.gc.u_inf,
-      le_rfl] }
+      le_rfl]
 
+instance : Frame (range n) := .ofMinimalAxioms range.instFrameMinimalAxioms
+
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
 /-- Restrict a nucleus to its range. -/
 @[simps] def restrict (n : Nucleus X) : FrameHom X (range n) where
   toFun := rangeFactorization n

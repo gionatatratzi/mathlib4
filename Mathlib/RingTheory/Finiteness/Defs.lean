@@ -5,11 +5,11 @@ Authors: Johan Commelin
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Data.Set.Finite.Lemmas
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.Tactic.Algebraize
-
-import Mathlib.Data.Set.Finite.Lemmas
 
 /-!
 # Finiteness conditions in commutative algebra
@@ -24,10 +24,6 @@ In this file we define a notion of finiteness that is common in commutative alge
 - `Module.Finite`, `RingHom.Finite`, `AlgHom.Finite`
   all of these express that some object is finitely generated *as module* over some base ring.
 
-## TODO
-
-Redefine `Submodule.FG` to be in terms of `Module.FG` (rather than the other way around) to match
-finite generation in the group theory folder.
 -/
 
 @[expose] public section
@@ -52,14 +48,16 @@ theorem fg_def {N : Submodule R M} : N.FG ↔ ∃ S : Set M, S.Finite ∧ span R
   have := h.exists_finset_coe
   tauto
 
-theorem fg_iff_addSubmonoid_fg (P : Submodule ℕ M) : P.FG ↔ P.toAddSubmonoid.FG := by
-  simp_rw [fg_def, ← toAddSubmonoid_inj, span_nat_eq_addSubmonoidClosure,
-    AddSubmonoid.isAddFG_iff_finite]
+theorem fg_iff_addSubmonoid_fg (P : Submodule ℕ M) : P.FG ↔ P.toAddSubmonoid.FG :=
+  ⟨fun ⟨S, hS⟩ => ⟨S, by simpa [← span_nat_eq_addSubmonoidClosure]⟩,
+    fun ⟨S, hS⟩ => ⟨S, by simpa [← span_nat_eq_addSubmonoidClosure] using hS⟩⟩
 
 theorem fg_iff_addSubgroup_fg {G : Type*} [AddCommGroup G] (P : Submodule ℤ G) :
-    P.FG ↔ P.toAddSubgroup.FG := by
-  simp_rw [fg_def, ← toAddSubgroup_inj, span_int_eq_addSubgroupClosure,
-    AddSubgroup.isAddFG_iff_finite]
+    P.FG ↔ P.toAddSubgroup.FG :=
+  ⟨fun ⟨S, hS⟩ => ⟨S, by simpa [← span_int_eq_addSubgroupClosure]⟩,
+    fun ⟨S, hS⟩ => ⟨S, by simpa [← span_int_eq_addSubgroupClosure] using hS⟩⟩
+
+@[deprecated (since := "2025-08-20")] alias fg_iff_add_subgroup_fg := fg_iff_addSubgroup_fg
 
 theorem fg_iff_exists_fin_generating_family {N : Submodule R M} :
     N.FG ↔ ∃ (n : ℕ) (s : Fin n → M), span R (range s) = N := by
@@ -103,7 +101,7 @@ end Submodule
 
 namespace Ideal
 
-variable {R : Type*} [Semiring R]
+variable {R : Type*} {M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- An ideal of `R` is finitely generated if it is the span of a finite subset of `R`.
 
@@ -115,7 +113,7 @@ end Ideal
 
 section ModuleAndAlgebra
 
-variable (R A M : Type*)
+variable (R A B M N : Type*)
 
 /-- A module over a semiring is `Module.Finite` if it is finitely generated as a module. -/
 protected class Module.Finite [Semiring R] [AddCommMonoid M] [Module R M] : Prop where
@@ -126,7 +124,7 @@ attribute [inherit_doc Module.Finite] Module.Finite.fg_top
 
 namespace Module
 
-variable [Semiring R] [AddCommMonoid M] [Module R M]
+variable [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
 /-- See also `Module.Finite.iff_fg` for a version when `M` is itself a submodule. -/
 theorem finite_def {R M} [Semiring R] [AddCommMonoid M] [Module R M] :
@@ -167,7 +165,7 @@ end ModuleAndAlgebra
 
 namespace RingHom
 
-variable {A B : Type*} [CommRing A] [CommRing B]
+variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
 
 /-- A ring morphism `A →+* B` is `RingHom.Finite` if `B` is finitely generated as `A`-module. -/
 @[algebraize Module.Finite, stacks 0563]
@@ -184,9 +182,9 @@ end RingHom
 
 namespace AlgHom
 
-variable {R A B : Type*} [CommRing R]
-variable [CommRing A] [CommRing B]
-variable [Algebra R A] [Algebra R B]
+variable {R A B C : Type*} [CommRing R]
+variable [CommRing A] [CommRing B] [CommRing C]
+variable [Algebra R A] [Algebra R B] [Algebra R C]
 
 /-- An algebra morphism `A →ₐ[R] B` is finite if it is finite as ring morphism.
 In other words, if `B` is finitely generated as `A`-module. -/

@@ -5,17 +5,16 @@ Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, M
 -/
 module
 
+public import Mathlib.Data.Nat.Notation
+public import Mathlib.Control.Functor
+public import Mathlib.Data.SProd
+public import Mathlib.Util.CompileInductive
+public import Batteries.Tactic.Lint.Basic
 public import Batteries.Data.List.Basic
 public import Batteries.Logic
-public import Mathlib.Basic.SProd
-public import Mathlib.Control.Functor
-public import Mathlib.Data.Nat.Notation
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
-# Definitions on lists
+## Definitions on lists
 
 This file contains various definitions on lists. It does not contain
 proofs about these definitions, those are contained in other files in `Data.List`
@@ -25,7 +24,7 @@ proofs about these definitions, those are contained in other files in `Data.List
 
 namespace List
 
-open Nat
+open Function Nat
 
 universe u v w x
 
@@ -148,14 +147,11 @@ section Permutations
 `(ys ++ ts, (insert_left ys t ts).map f ++ r)`, where `insert_left ys t ts` (not explicitly
 defined) is the list of lists of the form `insert_nth n t (ys ++ ts)` for `0 ≤ n < length ys`.
 
-```
     permutations_aux2 10 [4, 5, 6] [] [1, 2, 3] id =
       ([1, 2, 3, 4, 5, 6],
        [[10, 1, 2, 3, 4, 5, 6],
         [1, 10, 2, 3, 4, 5, 6],
-        [1, 2, 10, 3, 4, 5, 6]])
-```
--/
+        [1, 2, 10, 3, 4, 5, 6]]) -/
 def permutationsAux2 (t : α) (ts : List α) (r : List β) : List α → (List α → β) → List α × List β
   | [], _ => (ts, r)
   | y :: ys, f =>
@@ -171,7 +167,7 @@ def permutationsAux.rec {C : List α → List α → Sort v} (H0 : ∀ is, C [] 
   | t :: ts, is =>
       H1 t ts is (permutationsAux.rec H0 H1 ts (t :: is)) (permutationsAux.rec H0 H1 is [])
   termination_by ts is => (length ts + length is, length ts)
-  decreasing_by all_goals grind
+  decreasing_by all_goals (simp_wf; omega)
 
 /-- An auxiliary function for defining `permutations`. `permutationsAux ts is` is the set of all
 permutations of `is ++ ts` that do not fix `ts`. -/
@@ -181,12 +177,9 @@ def permutationsAux : List α → List α → List (List α) :=
 
 /-- List of all permutations of `l`.
 
-```
      permutations [1, 2, 3] =
        [[1, 2, 3], [2, 1, 3], [3, 2, 1],
-        [2, 3, 1], [3, 1, 2], [1, 3, 2]]
-```
--/
+        [2, 3, 1], [3, 1, 2], [1, 3, 2]] -/
 def permutations (l : List α) : List (List α) :=
   l :: permutationsAux l []
 
@@ -197,13 +190,10 @@ which plays roughly the same role in `permutations`.
 Note that `(permutationsAux2 t [] [] ts id).2` is similar to this function, but skips the last
 position:
 
-```
     permutations'Aux 10 [1, 2, 3] =
       [[10, 1, 2, 3], [1, 10, 2, 3], [1, 2, 10, 3], [1, 2, 3, 10]]
     (permutationsAux2 10 [] [] [1, 2, 3] id).2 =
-      [[10, 1, 2, 3], [1, 10, 2, 3], [1, 2, 10, 3]]
-```
--/
+      [[10, 1, 2, 3], [1, 10, 2, 3], [1, 2, 10, 3]] -/
 @[simp]
 def permutations'Aux (t : α) : List α → List (List α)
   | [] => [[t]]
@@ -213,12 +203,9 @@ def permutations'Aux (t : α) : List α → List (List α)
 simpler definitional equations. The permutations are in a different order,
 but are equal up to permutation, as shown by `List.permutations_perm_permutations'`.
 
-```
      permutations [1, 2, 3] =
        [[1, 2, 3], [2, 1, 3], [2, 3, 1],
-        [1, 3, 2], [3, 1, 2], [3, 2, 1]]
-```
--/
+        [1, 3, 2], [3, 1, 2], [3, 2, 1]] -/
 @[simp]
 def permutations' : List α → List (List α)
   | [] => [[]]
@@ -241,13 +228,9 @@ instance instSProd : SProd (List α) (List β) (List (α × β)) where
   sprod := List.product
 
 /-- `dedup l` removes duplicates from `l` (taking only the last occurrence).
-Defined as `pwFilter (≠)`.
+  Defined as `pwFilter (≠)`.
 
-See also `eraseDups` which keeps the first occurrence instead:
-```
-dedup [2, 0, 1, 0, 2, 0] = [1, 2, 0]
-eraseDups [2, 0, 1, 0, 2, 0] = [2, 0, 1]
-``` -/
+     dedup [1, 0, 2, 2, 1] = [0, 2, 1] -/
 def dedup [DecidableEq α] : List α → List α :=
   pwFilter (· ≠ ·)
 
@@ -484,12 +467,5 @@ theorem length_mapAccumr₂ :
   | _, [], [], _ => rfl
 
 end MapAccumr
-
-section consecutivePairs
-
-/-- `consecutivePairs [a, b, c, d]` is `[(a, b), (b, c), (c, d)]`. -/
-abbrev consecutivePairs (l : List α) : List (α × α) := l.zip l.tail
-
-end consecutivePairs
 
 end List

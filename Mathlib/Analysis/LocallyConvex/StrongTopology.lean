@@ -5,8 +5,8 @@ Authors: Anatole Dedecker
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.StrongTopology
 public import Mathlib.Topology.Algebra.Module.LocallyConvex
-public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 /-!
 # Local convexity of the strong topology
@@ -27,7 +27,10 @@ locally convex.
 locally convex, bounded convergence
 -/
 
-public section
+@[expose] public section
+
+
+open Topology UniformConvergence
 
 variable {R 𝕜₁ 𝕜₂ E F : Type*}
 

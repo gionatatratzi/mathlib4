@@ -5,9 +5,10 @@ Authors: Joël Riou
 -/
 module
 
-public import Mathlib.CategoryTheory.Generator.StrongGenerator
+public import Mathlib.CategoryTheory.ObjectProperty.Small
 public import Mathlib.CategoryTheory.Presentable.Limits
 public import Mathlib.CategoryTheory.Presentable.Retracts
+public import Mathlib.CategoryTheory.Generator.StrongGenerator
 
 /-!
 # Presentable generators
@@ -26,13 +27,13 @@ that `C` is locally `w`-small and that there exists an (essentially) small `P`
 such that `P.IsCardinalFilteredGenerator κ` holds.
 
 ## References
-
 * [Adámek, J. and Rosický, J., *Locally presentable and accessible categories*][Adamek_Rosicky_1994]
+
 -/
 
-public section
+@[expose] public section
 
-universe w₁ w₂ w v u
+universe w v u
 
 namespace CategoryTheory
 
@@ -40,10 +41,6 @@ variable {C : Type u} [Category.{v} C]
 
 namespace Limits.ColimitPresentation
 
-/-- If an object `X` admits a presentation `p` as a colimit of
-a functor `p.diag : J ⥤ C` with values in `κ`-presentable objects,
-then `X` is `κ'`-presentable if `κ ≤ κ'` and the cardinality
-of `Arrow J` is `< κ'`. -/
 lemma isCardinalPresentable {X : C} {J : Type w} [SmallCategory J]
     (p : ColimitPresentation J X) (κ : Cardinal.{w}) [Fact κ.IsRegular]
     (h : ∀ (j : J), IsCardinalPresentable (p.diag.obj j) κ) [LocallySmall.{w} C]
@@ -55,15 +52,12 @@ lemma isCardinalPresentable {X : C} {J : Type w} [SmallCategory J]
 
 end Limits.ColimitPresentation
 
+open Limits
+
 namespace ObjectProperty
 
 variable {P : ObjectProperty C}
 
-/-- If an object `X` admits a presentation `p : P.ColimitsOfShape J X`
-as a colimit of a functor `p.diag : J ⥤ C` with values in objects
-satisfying a property `P` such that `P ≤ isCardinalPresentable C κ`,
-then `X` is `κ'`-presentable if `κ ≤ κ'` and the cardinality
-of `Arrow J` is `< κ'`. -/
 lemma ColimitOfShape.isCardinalPresentable {X : C} {J : Type w} [SmallCategory J]
     (p : P.ColimitOfShape J X) {κ : Cardinal.{w}} [Fact κ.IsRegular]
     (hP : P ≤ isCardinalPresentable C κ) [LocallySmall.{w} C]
@@ -88,17 +82,6 @@ structure IsCardinalFilteredGenerator : Prop where
       P.colimitsOfShape J X
 
 namespace IsCardinalFilteredGenerator
-
-lemma mk' (h₁ : P ≤ isCardinalPresentable C κ)
-    (h₂ : ∀ (X : C), ∃ (J : Type w₁) (_ : Category.{w₂} J)
-      (_ : EssentiallySmall.{w} J) (_ : IsCardinalFiltered J κ), P.colimitsOfShape J X) :
-    P.IsCardinalFilteredGenerator κ where
-  le_isCardinalPresentable := h₁
-  exists_colimitsOfShape X := by
-    obtain ⟨J, _, _, _, p⟩ := h₂ X
-    exact ⟨SmallModel.{w} J, inferInstance,
-      IsCardinalFiltered.of_equivalence κ (equivSmallModel.{w} J),
-      by rwa [← P.colimitsOfShape_congr (equivSmallModel.{w} J)]⟩
 
 variable (h : P.IsCardinalFilteredGenerator κ) (X : C)
 
@@ -193,5 +176,10 @@ instance (C : Type u) [Category.{v} C]
     ObjectProperty.EssentiallySmall.{w} (isCardinalPresentable C κ) := by
   obtain ⟨P, _, hP⟩ := HasCardinalFilteredGenerator.exists_generator C κ
   exact hP.essentiallySmall_isPresentable
+
+@[deprecated (since := "2025-10-12")] alias AreCardinalFilteredGenerators :=
+  ObjectProperty.IsCardinalFilteredGenerator
+@[deprecated (since := "2025-10-12")] alias HasCardinalFilteredGenerators :=
+  HasCardinalFilteredGenerator
 
 end CategoryTheory

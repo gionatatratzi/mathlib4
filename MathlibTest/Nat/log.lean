@@ -1,6 +1,4 @@
-module
-
-public meta import Mathlib.Data.Nat.Log
+import Mathlib.Data.Nat.Log
 
 /-!
 These used to fail (ran out of heartbeats) but with a new faster `Nat.log`/`Nat.clog`, they succeed.

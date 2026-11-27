@@ -9,9 +9,6 @@ public import Mathlib.Algebra.GroupWithZero.Action.Opposite
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Ring.Opposite
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Module operations on `Mᵐᵒᵖ`
 
@@ -19,13 +16,13 @@ This file contains definitions that build on top of the group action definitions
 `Mathlib/Algebra/GroupWithZero/Action/Opposite.lean`.
 -/
 
-public section
+@[expose] public section
 
 assert_not_exists LinearMap
 
 section
 
-variable {R : Type*} [Semiring R]
+variable {R M : Type*} [Semiring R] [AddCommMonoid M]
 
 -- see Note [lower instance priority]
 /-- Like `Semiring.toModule`, but multiplies on the right. -/

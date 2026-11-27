@@ -1,8 +1,4 @@
-module
-
-public meta import Mathlib.Data.ZMod.Defs
-
-@[expose] public section
+import Mathlib.Data.ZMod.Defs
 
 -- A 1024-bit prime number
 set_option linter.style.longLine false in

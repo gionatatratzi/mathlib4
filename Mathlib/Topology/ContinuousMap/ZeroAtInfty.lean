@@ -20,6 +20,7 @@ compact space, this type has nice properties.
 
 * Create more instances of algebraic structures (e.g., `NonUnitalSemiring`) once the necessary
   type classes (e.g., `IsTopologicalRing`) are sufficiently generalized.
+* Relate the unitization of `C₀(α, β)` to the Alexandroff compactification.
 -/
 
 @[expose] public section
@@ -29,9 +30,7 @@ universe u v w
 
 variable {F : Type*} {α : Type u} {β : Type v} {γ : Type w} [TopologicalSpace α]
 
-open BoundedContinuousFunction Bornology
-
-open scoped Topology
+open BoundedContinuousFunction Topology Bornology
 
 open Filter Metric
 
@@ -53,7 +52,7 @@ scoped[ZeroAtInfty] notation (priority := 2000) "C₀(" α ", " β ")" => ZeroAt
 @[inherit_doc]
 scoped[ZeroAtInfty] notation α " →C₀ " β => ZeroAtInftyContinuousMap α β
 
-open scoped ZeroAtInfty
+open ZeroAtInfty
 
 section
 
@@ -70,23 +69,15 @@ end
 
 export ZeroAtInftyContinuousMapClass (zero_at_infty)
 
-/-- Turn a bundled morphism with a `ZeroAtInftyContinuousMapClass` instance into a
-`ZeroAtInftyContinuousMap`. -/
-def ZeroAtInftyContinuousMap.ofClass [Zero β] [TopologicalSpace β] [FunLike F α β]
-    [ZeroAtInftyContinuousMapClass F α β] (f : F) : α →C₀ β :=
-  { ContinuousMap.ofClass f with
-    zero_at_infty' := zero_at_infty f }
-
 namespace ZeroAtInftyContinuousMap
 
 section Basics
 
 variable [TopologicalSpace β] [Zero β] [FunLike F α β] [ZeroAtInftyContinuousMapClass F α β]
 
-@[macro_inline]
 instance instFunLike : FunLike C₀(α, β) α β where
   coe f := f.toFun
-  coe_injective f g h := by
+  coe_injective' f g h := by
     obtain ⟨⟨_, _⟩, _⟩ := f
     obtain ⟨⟨_, _⟩, _⟩ := g
     congr
@@ -95,8 +86,11 @@ instance instZeroAtInftyContinuousMapClass : ZeroAtInftyContinuousMapClass C₀(
   map_continuous f := f.continuous_toFun
   zero_at_infty f := f.zero_at_infty'
 
-@[simp]
-protected theorem coe_ofClass (f : F) : ⇑(ofClass f) = f := rfl
+instance instCoeTC : CoeTC F C₀(α, β) :=
+  ⟨fun f =>
+    { toFun := f
+      continuous_toFun := map_continuous f
+      zero_at_infty' := zero_at_infty f }⟩
 
 @[simp]
 theorem coe_toContinuousMap (f : C₀(α, β)) : (f.toContinuousMap : α → β) = f :=
@@ -167,70 +161,57 @@ variable [TopologicalSpace β] (x : α)
 instance instZero [Zero β] : Zero C₀(α, β) :=
   ⟨⟨0, tendsto_const_nhds⟩⟩
 
-instance [Zero β] : IsZeroApply C₀(α, β) where
-
 instance instInhabited [Zero β] : Inhabited C₀(α, β) :=
   ⟨0⟩
 
-@[deprecated FunLike.coe_zero +typeChanged (since := "2026-10-20")]
+@[simp]
 theorem coe_zero [Zero β] : ⇑(0 : C₀(α, β)) = 0 :=
   rfl
 
-@[deprecated zero_apply +typeChanged (since := "2026-10-20")]
-protected theorem zero_apply [Zero β] : (0 : C₀(α, β)) x = 0 :=
+theorem zero_apply [Zero β] : (0 : C₀(α, β)) x = 0 :=
   rfl
 
 instance instMul [MulZeroClass β] [ContinuousMul β] : Mul C₀(α, β) :=
   ⟨fun f g =>
-    ⟨f * g, by simpa only [mul_zero] using! (zero_at_infty f).mul (zero_at_infty g)⟩⟩
+    ⟨f * g, by simpa only [mul_zero] using (zero_at_infty f).mul (zero_at_infty g)⟩⟩
 
-instance [MulZeroClass β] [ContinuousMul β] : IsMulApply C₀(α, β) where
-
-@[deprecated FunLike.coe_mul +typeChanged (since := "2026-10-20")]
+@[simp]
 theorem coe_mul [MulZeroClass β] [ContinuousMul β] (f g : C₀(α, β)) : ⇑(f * g) = f * g :=
   rfl
 
-@[deprecated _root_.mul_apply +typeChanged (since := "2026-10-20")]
-protected
 theorem mul_apply [MulZeroClass β] [ContinuousMul β] (f g : C₀(α, β)) : (f * g) x = f x * g x :=
   rfl
 
 instance instMulZeroClass [MulZeroClass β] [ContinuousMul β] : MulZeroClass C₀(α, β) :=
-  fast_instance% FunLike.mulZeroClass
+  DFunLike.coe_injective.mulZeroClass _ coe_zero coe_mul
 
 instance instSemigroupWithZero [SemigroupWithZero β] [ContinuousMul β] :
-    SemigroupWithZero C₀(α, β) := fast_instance% FunLike.semigroupWithZero
+    SemigroupWithZero C₀(α, β) :=
+  DFunLike.coe_injective.semigroupWithZero _ coe_zero coe_mul
 
 instance instAdd [AddZeroClass β] [ContinuousAdd β] : Add C₀(α, β) :=
-  ⟨fun f g => ⟨f + g, by simpa only [add_zero] using! (zero_at_infty f).add (zero_at_infty g)⟩⟩
+  ⟨fun f g => ⟨f + g, by simpa only [add_zero] using (zero_at_infty f).add (zero_at_infty g)⟩⟩
 
-instance [AddZeroClass β] [ContinuousAdd β] : IsAddApply C₀(α, β) where
-
-@[deprecated FunLike.coe_add +typeChanged (since := "2026-10-20")]
+@[simp]
 theorem coe_add [AddZeroClass β] [ContinuousAdd β] (f g : C₀(α, β)) : ⇑(f + g) = f + g :=
   rfl
 
-@[deprecated _root_.add_apply +typeChanged (since := "2026-10-20")]
 theorem add_apply [AddZeroClass β] [ContinuousAdd β] (f g : C₀(α, β)) : (f + g) x = f x + g x :=
   rfl
 
 instance instAddZeroClass [AddZeroClass β] [ContinuousAdd β] : AddZeroClass C₀(α, β) :=
-  fast_instance% FunLike.addZeroClass
+  DFunLike.coe_injective.addZeroClass _ coe_zero coe_add
 
-instance instSMul [Zero β] {R : Type*} [SMulZeroClass R β] [ContinuousConstSMul R β] :
+instance instSMul [Zero β] {R : Type*} [Zero R] [SMulWithZero R β] [ContinuousConstSMul R β] :
     SMul R C₀(α, β) :=
-  ⟨fun r f => ⟨r • f, by simpa [smul_zero] using! (zero_at_infty f).const_smul r⟩⟩
+  ⟨fun r f => ⟨r • f, by simpa [smul_zero] using (zero_at_infty f).const_smul r⟩⟩
 
-instance [Zero β] {R : Type*} [SMulZeroClass R β] [ContinuousConstSMul R β] :
-    IsSMulApply R C₀(α, β) where
-
-@[deprecated FunLike.coe_smul +typeChanged (since := "2026-10-20")]
-theorem coe_smul [Zero β] {R : Type*} [SMulZeroClass R β] [ContinuousConstSMul R β] (r : R)
+@[simp, norm_cast]
+theorem coe_smul [Zero β] {R : Type*} [Zero R] [SMulWithZero R β] [ContinuousConstSMul R β] (r : R)
     (f : C₀(α, β)) : ⇑(r • f) = r • ⇑f :=
   rfl
 
-@[deprecated _root_.smul_apply +typeChanged (since := "2026-10-20")]
-theorem smul_apply [Zero β] {R : Type*} [SMulZeroClass R β] [ContinuousConstSMul R β]
+theorem smul_apply [Zero β] {R : Type*} [Zero R] [SMulWithZero R β] [ContinuousConstSMul R β]
     (r : R) (f : C₀(α, β)) (x : α) : (r • f) x = r • f x :=
   rfl
 
@@ -238,97 +219,104 @@ section AddMonoid
 
 variable [AddMonoid β] [ContinuousAdd β] (f g : C₀(α, β))
 
-instance instAddMonoid : AddMonoid C₀(α, β) := fast_instance% FunLike.addMonoid
+instance instAddMonoid : AddMonoid C₀(α, β) :=
+  DFunLike.coe_injective.addMonoid _ coe_zero coe_add fun _ _ => rfl
 
 end AddMonoid
 
 instance instAddCommMonoid [AddCommMonoid β] [ContinuousAdd β] : AddCommMonoid C₀(α, β) :=
-  fast_instance% FunLike.addCommMonoid
+  DFunLike.coe_injective.addCommMonoid _ coe_zero coe_add fun _ _ => rfl
 
 section AddGroup
 
 variable [AddGroup β] [IsTopologicalAddGroup β] (f g : C₀(α, β))
 
 instance instNeg : Neg C₀(α, β) :=
-  ⟨fun f => ⟨-f, by simpa only [neg_zero] using! (zero_at_infty f).neg⟩⟩
+  ⟨fun f => ⟨-f, by simpa only [neg_zero] using (zero_at_infty f).neg⟩⟩
 
-instance : IsNegApply C₀(α, β) where
-
-@[deprecated FunLike.coe_neg +typeChanged (since := "2026-10-20")]
+@[simp]
 theorem coe_neg : ⇑(-f) = -f :=
   rfl
 
-@[deprecated _root_.neg_apply +typeChanged (since := "2026-10-20")]
 theorem neg_apply : (-f) x = -f x :=
   rfl
 
 instance instSub : Sub C₀(α, β) :=
-  ⟨fun f g => ⟨f - g, by simpa only [sub_zero] using! (zero_at_infty f).sub (zero_at_infty g)⟩⟩
+  ⟨fun f g => ⟨f - g, by simpa only [sub_zero] using (zero_at_infty f).sub (zero_at_infty g)⟩⟩
 
-instance : IsSubApply C₀(α, β) where
-
-@[deprecated FunLike.coe_sub +typeChanged (since := "2026-10-20")]
+@[simp]
 theorem coe_sub : ⇑(f - g) = f - g :=
   rfl
 
-@[deprecated _root_.sub_apply +typeChanged (since := "2026-10-20")]
 theorem sub_apply : (f - g) x = f x - g x :=
   rfl
 
-instance instAddGroup : AddGroup C₀(α, β) := fast_instance% FunLike.addGroup
+instance instAddGroup : AddGroup C₀(α, β) :=
+  DFunLike.coe_injective.addGroup _ coe_zero coe_add coe_neg coe_sub (fun _ _ => rfl) fun _ _ => rfl
 
 end AddGroup
 
 instance instAddCommGroup [AddCommGroup β] [IsTopologicalAddGroup β] : AddCommGroup C₀(α, β) :=
-  fast_instance% FunLike.addCommGroup
+  DFunLike.coe_injective.addCommGroup _ coe_zero coe_add coe_neg coe_sub (fun _ _ => rfl) fun _ _ =>
+    rfl
 
 instance instIsCentralScalar [Zero β] {R : Type*} [Zero R] [SMulWithZero R β] [SMulWithZero Rᵐᵒᵖ β]
     [ContinuousConstSMul R β] [IsCentralScalar R β] : IsCentralScalar R C₀(α, β) :=
-  FunLike.isCentralScalar
-
-instance instIsScalarTower' [Zero β] {R S : Type*} [Zero R] [Zero S] [SMulWithZero R β]
-    [SMulWithZero S β] [ContinuousConstSMul R β] [ContinuousConstSMul S β] [SMul R S]
-    [IsScalarTower R S β] : IsScalarTower R S C₀(α, β) := FunLike.isScalarTower
-
-instance instSMulCommClass' [Zero β] {R S : Type*} [Zero R] [Zero S] [SMulWithZero R β]
-    [SMulWithZero S β] [ContinuousConstSMul R β] [ContinuousConstSMul S β] [SMulCommClass R S β] :
-    SMulCommClass R S C₀(α, β) := FunLike.smulCommClass
+  ⟨fun _ _ => ext fun _ => op_smul_eq_smul _ _⟩
 
 instance instSMulWithZero [Zero β] {R : Type*} [Zero R] [SMulWithZero R β]
-    [ContinuousConstSMul R β] : SMulWithZero R C₀(α, β) := fast_instance% FunLike.smulWithZero
+    [ContinuousConstSMul R β] : SMulWithZero R C₀(α, β) :=
+  Function.Injective.smulWithZero ⟨_, coe_zero⟩ DFunLike.coe_injective coe_smul
 
 instance instMulActionWithZero [Zero β] {R : Type*} [MonoidWithZero R] [MulActionWithZero R β]
-    [ContinuousConstSMul R β] : MulActionWithZero R C₀(α, β) := fast_instance%
-  FunLike.mulActionWithZero
+    [ContinuousConstSMul R β] : MulActionWithZero R C₀(α, β) :=
+  Function.Injective.mulActionWithZero ⟨_, coe_zero⟩ DFunLike.coe_injective coe_smul
 
 instance instModule [AddCommMonoid β] [ContinuousAdd β] {R : Type*} [Semiring R] [Module R β]
-    [ContinuousConstSMul R β] : Module R C₀(α, β) := fast_instance% FunLike.module
+    [ContinuousConstSMul R β] : Module R C₀(α, β) :=
+  Function.Injective.module R ⟨⟨_, coe_zero⟩, coe_add⟩ DFunLike.coe_injective coe_smul
 
 instance instNonUnitalNonAssocSemiring [NonUnitalNonAssocSemiring β] [IsTopologicalSemiring β] :
-    NonUnitalNonAssocSemiring C₀(α, β) := fast_instance% FunLike.nonUnitalNonAssocSemiring
+    NonUnitalNonAssocSemiring C₀(α, β) :=
+  DFunLike.coe_injective.nonUnitalNonAssocSemiring _ coe_zero coe_add coe_mul fun _ _ => rfl
 
 instance instNonUnitalSemiring [NonUnitalSemiring β] [IsTopologicalSemiring β] :
-    NonUnitalSemiring C₀(α, β) := fast_instance% FunLike.nonUnitalSemiring
+    NonUnitalSemiring C₀(α, β) :=
+  DFunLike.coe_injective.nonUnitalSemiring _ coe_zero coe_add coe_mul fun _ _ => rfl
 
 instance instNonUnitalCommSemiring [NonUnitalCommSemiring β] [IsTopologicalSemiring β] :
-    NonUnitalCommSemiring C₀(α, β) := fast_instance% FunLike.nonUnitalCommSemiring
+    NonUnitalCommSemiring C₀(α, β) :=
+  DFunLike.coe_injective.nonUnitalCommSemiring _ coe_zero coe_add coe_mul fun _ _ => rfl
 
 instance instNonUnitalNonAssocRing [NonUnitalNonAssocRing β] [IsTopologicalRing β] :
-    NonUnitalNonAssocRing C₀(α, β) := fast_instance% FunLike.nonUnitalNonAssocRing
+    NonUnitalNonAssocRing C₀(α, β) :=
+  DFunLike.coe_injective.nonUnitalNonAssocRing _ coe_zero coe_add coe_mul coe_neg coe_sub
+    (fun _ _ => rfl) fun _ _ => rfl
 
 instance instNonUnitalRing [NonUnitalRing β] [IsTopologicalRing β] : NonUnitalRing C₀(α, β) :=
-  fast_instance% FunLike.nonUnitalRing
+  DFunLike.coe_injective.nonUnitalRing _ coe_zero coe_add coe_mul coe_neg coe_sub (fun _ _ => rfl)
+    fun _ _ => rfl
 
 instance instNonUnitalCommRing [NonUnitalCommRing β] [IsTopologicalRing β] :
-    NonUnitalCommRing C₀(α, β) := fast_instance% FunLike.nonUnitalCommRing
+    NonUnitalCommRing C₀(α, β) :=
+  DFunLike.coe_injective.nonUnitalCommRing _ coe_zero coe_add coe_mul coe_neg coe_sub
+    (fun _ _ => rfl) fun _ _ => rfl
 
 instance instIsScalarTower {R : Type*} [Semiring R] [NonUnitalNonAssocSemiring β]
     [IsTopologicalSemiring β] [Module R β] [ContinuousConstSMul R β] [IsScalarTower R β β] :
-    IsScalarTower R C₀(α, β) C₀(α, β) := FunLike.isScalarTowerSelf
+    IsScalarTower R C₀(α, β) C₀(α, β) where
+  smul_assoc r f g := by
+    ext
+    simp only [smul_eq_mul, coe_mul, coe_smul, Pi.mul_apply, Pi.smul_apply]
+    rw [← smul_eq_mul, ← smul_eq_mul, smul_assoc]
 
 instance instSMulCommClass {R : Type*} [Semiring R] [NonUnitalNonAssocSemiring β]
     [IsTopologicalSemiring β] [Module R β] [ContinuousConstSMul R β] [SMulCommClass R β β] :
-    SMulCommClass R C₀(α, β) C₀(α, β) := FunLike.smulCommClassSelf
+    SMulCommClass R C₀(α, β) C₀(α, β) where
+  smul_comm r f g := by
+    ext
+    simp only [smul_eq_mul, coe_smul, coe_mul, Pi.smul_apply, Pi.mul_apply]
+    rw [← smul_eq_mul, ← smul_eq_mul, smul_comm]
 
 end AlgebraicStructure
 
@@ -391,7 +379,7 @@ variable (α) (β)
 
 theorem toBCF_injective : Function.Injective (toBCF : C₀(α, β) → α →ᵇ β) := fun f g h => by
   ext x
-  simpa only using! congr($h x)
+  simpa only using DFunLike.congr_fun h x
 
 end
 
@@ -417,7 +405,7 @@ open BoundedContinuousFunction
 /-- Convergence in the metric on `C₀(α, β)` is uniform convergence. -/
 theorem tendsto_iff_tendstoUniformly {ι : Type*} {F : ι → C₀(α, β)} {f : C₀(α, β)} {l : Filter ι} :
     Tendsto F l (𝓝 f) ↔ TendstoUniformly (fun i => F i) f l := by
-  simpa only [Metric.tendsto_nhds] using!
+  simpa only [Metric.tendsto_nhds] using
     @BoundedContinuousFunction.tendsto_iff_tendstoUniformly _ _ _ _ _ (fun i => (F i).toBCF)
       f.toBCF l
 
@@ -521,7 +509,7 @@ instance instStar : Star C₀(α, β) where
     { toFun := fun x => star (f x)
       continuous_toFun := (map_continuous f).star
       zero_at_infty' := by
-        simpa only [star_zero] using! (continuous_star.tendsto (0 : β)).comp (zero_at_infty f) }
+        simpa only [star_zero] using (continuous_star.tendsto (0 : β)).comp (zero_at_infty f) }
 
 @[simp]
 theorem coe_star (f : C₀(α, β)) : ⇑(star f) = star (⇑f) :=

@@ -5,11 +5,8 @@ Authors: Yury Kudryashov
 -/
 module
 
-public import Mathlib.Order.Filter.CountableSeparatingOn
 public import Mathlib.Topology.Order.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Filter.CountableSeparatingOn
 
 /-!
 # Countably many infinite intervals separate points
@@ -20,7 +17,7 @@ We prove 4 versions of this statement (one for each of the infinite intervals),
 as well as provide convenience corollaries about `Filter.EventuallyEq`.
 -/
 
-public section
+@[expose] public section
 
 open Set
 
@@ -36,7 +33,7 @@ instance range_Iio : HasCountableSeparatingOn X (· ∈ range Iio) s := by
   rcases TopologicalSpace.exists_countable_dense X with ⟨s, hsc, hsd⟩
   set t := s ∪ {x | ∃ y, y ⋖ x}
   refine ⟨Iio '' t, .image ?_ _, ?_, ?_⟩
-  · exact hsc.union countable_setOfPred_covBy_left
+  · exact hsc.union countable_setOf_covBy_left
   · exact image_subset_range _ _
   · rintro x - y - h
     by_contra! hne
@@ -55,7 +52,7 @@ instance range_Ioi : HasCountableSeparatingOn X (· ∈ range Ioi) s :=
   .range_Iio (X := Xᵒᵈ)
 
 instance range_Iic : HasCountableSeparatingOn X (· ∈ range Iic) s :=
-  let ⟨t, htc, ht_sub, ht⟩ := (range_Ioi (X := X) (s := s)).exists_countable_separating
+  let ⟨t, htc, ht_sub, ht⟩ := (range_Ioi (X := X) (s := s)).1
   ⟨compl '' t, htc.image _, by simpa [← compl_inj_iff (x := Ioi _)] using ht_sub,
     by simpa [not_iff_not]⟩
 

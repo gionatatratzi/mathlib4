@@ -5,8 +5,8 @@ Authors: Ian Benway
 -/
 module
 
-public meta import Lean.Elab.Tactic.ElabTerm
 public import Mathlib.Init
+public meta import Lean.Elab.Tactic.ElabTerm
 
 /-!
 # The `set` tactic

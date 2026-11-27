@@ -5,20 +5,21 @@ Authors: Johannes Hölzl
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Finset.Sigma
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Product and sums indexed by finite sets in sigma types.
+
 -/
 
 public section
 
 variable {ι κ α β γ : Type*}
 
-open Function
+open Fin Function
 
-variable {s : Finset α} {a : α} {f : α → β}
+variable {s s₁ s₂ : Finset α} {a : α} {f g : α → β}
 
 namespace Finset
 

@@ -5,8 +5,8 @@ Authors: Mario Carneiro
 -/
 module
 
-public import Mathlib.Data.List.Count
 public import Mathlib.Data.Multiset.Count
+public import Mathlib.Data.List.Count
 
 /-!
 # Sum and difference of multisets
@@ -23,6 +23,7 @@ This file defines the following operations on multisets:
   occurrences of `a` in `s` and `t`.
 * `s - t`: The multiset for which the number of occurrences of each `a` is the difference of the
   occurrences of `a` in `s` and `t`.
+
 -/
 
 @[expose] public section
@@ -32,9 +33,9 @@ assert_not_exists Monoid
 
 universe v
 
-open List Nat
+open List Subtype Nat Function
 
-variable {α : Type*} {β : Type v}
+variable {α : Type*} {β : Type v} {γ : Type*}
 
 namespace Multiset
 
@@ -251,8 +252,8 @@ theorem card_erase_le {a : α} {s : Multiset α} : card (s.erase a) ≤ card s :
 theorem card_erase_eq_ite {a : α} {s : Multiset α} :
     card (s.erase a) = if a ∈ s then pred (card s) else card s := by
   by_cases h : a ∈ s
-  · rwa [card_erase_of_mem h, ite_eq_left]
-  · rwa [erase_of_notMem h, ite_eq_right]
+  · rwa [card_erase_of_mem h, if_pos]
+  · rwa [erase_of_notMem h, if_neg]
 
 @[simp]
 theorem count_erase_self (a : α) (s : Multiset α) : count a (erase s a) = count a s - 1 :=
@@ -366,7 +367,7 @@ end sub
 
 section Rel
 
-variable {r : α → β → Prop}
+variable {δ : Type*} {r : α → β → Prop} {p : γ → δ → Prop}
 
 theorem Rel.add {s t u v} (hst : Rel r s t) (huv : Rel r u v) : Rel r (s + u) (t + v) := by
   induction hst with

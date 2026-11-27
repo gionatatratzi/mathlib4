@@ -6,12 +6,11 @@ Authors: Markus Himmel
 module
 
 public import Mathlib.Algebra.Category.Grp.Colimits
+public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.CategoryTheory.Adjunction.Limits
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 
 /-!
 # The category of abelian groups is abelian
@@ -19,7 +18,7 @@ set_option doc.verso.suggestions false
 
 @[expose] public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe u
 
@@ -27,16 +26,14 @@ noncomputable section
 
 namespace AddCommGrpCat
 
-variable {X Y : AddCommGrpCat.{u}} (f : X ⟶ Y)
+variable {X Y Z : AddCommGrpCat.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
 
 /-- In the category of abelian groups, every monomorphism is normal. -/
-@[instance_reducible]
 def normalMono (_ : Mono f) : NormalMono f :=
   equivalenceReflectsNormalMono (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).inv <|
     ModuleCat.normalMono _ inferInstance
 
 /-- In the category of abelian groups, every epimorphism is normal. -/
-@[instance_reducible]
 def normalEpi (_ : Epi f) : NormalEpi f :=
   equivalenceReflectsNormalEpi (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).inv <|
     ModuleCat.normalEpi _ inferInstance

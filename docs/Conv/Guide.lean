@@ -3,7 +3,6 @@ Copyright (c) 2023 Kyle Miller. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kyle Miller
 -/
-module
 
 /-! # Guide: Conversion mode tactic
 
@@ -183,7 +182,7 @@ in Lean 4 core.
   * `ring` and `ring_nf`
   * `norm_cast`
   * `norm_num1` and `norm_num`
-  * `push`
+  * `push_neg`
 
 * `apply_congr` applies a relevant `@[congr]` lemma, which can be better suited for a function
   than the congruence lemma that the `congr` tactic might generate. (Mathlib)
@@ -232,5 +231,7 @@ in Lean 4 core.
 
 * `#conv convTactic => e` is a command to apply the `convTactic` to the expression `e`, yielding
   the converted expression (and dropping the generated proof).
-  This is used to implement `#simp`, `#whnf`, `#norm_num`, and `#push`. (Mathlib)
+  This is used to implement `#simp`, `#whnf`, `#norm_num`, and `#push_neg`. (Mathlib)
+
+
 -/

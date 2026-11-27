@@ -5,20 +5,16 @@ Authors: Kim Morrison
 -/
 module
 
-public meta import Lean.Elab.SyntheticMVars
-
+public import Lean.Elab.SyntheticMVars
 -- Import this linter explicitly to ensure that
 -- this file has a valid copyright header and module docstring.
-import Mathlib.Tactic.Linter.Header  -- shake: keep
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Tactic.Linter.Header  -- shake: keep
 
 /-!
 # Additions to `Lean.Elab.Tactic.Meta`
 -/
 
-public meta section
+@[expose] public section
 
 namespace Lean.Elab
 open Term

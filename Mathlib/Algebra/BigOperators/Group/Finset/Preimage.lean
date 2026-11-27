@@ -5,11 +5,8 @@ Authors: Johannes Hölzl
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Finset.Preimage
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Sums and products over preimages of finite sets.
@@ -20,6 +17,8 @@ public section
 assert_not_exists MonoidWithZero MulAction IsOrderedMonoid
 
 variable {ι κ β : Type*}
+
+open Fin Function
 
 namespace Finset
 

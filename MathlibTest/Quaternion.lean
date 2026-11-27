@@ -1,8 +1,6 @@
-module
-
-public meta import Mathlib.Algebra.Quaternion
-public meta import Mathlib.Basic.Real.Basic
-public meta import Mathlib.NumberTheory.Zsqrtd.GaussianInt
+import Mathlib.Algebra.Quaternion
+import Mathlib.Data.Real.Basic
+import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 
 open Quaternion
 /--

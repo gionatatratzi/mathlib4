@@ -5,14 +5,11 @@ Authors: Kenny Lau, Devon Tuma, Oliver Nash
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Submonoid.Membership
-public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.GroupWithZero.Associated
+public import Mathlib.Algebra.GroupWithZero.Regular
 public import Mathlib.Algebra.Regular.SMul
-
-import Mathlib.Algebra.GroupWithZero.Action.Regular
-import Mathlib.Algebra.GroupWithZero.Regular
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 
 /-!
 # Non-zero divisors and smul-divisors
@@ -30,6 +27,7 @@ This file declares the notations:
 
 Use the statement `open scoped nonZeroDivisors nonZeroSMulDivisors` to access this notation in
 your own code.
+
 -/
 
 @[expose] public section
@@ -40,7 +38,7 @@ open Function
 
 lemma Irreducible.coe_ne_zero {M₀ S : Type*} [MonoidWithZero M₀] [SetLike S M₀]
     [SubmonoidClass S M₀] {s : S} {x : s} (hx : Irreducible x) : (x : M₀) ≠ 0 :=
-  fun h ↦ hx.not_isUnit <| by simpa using hx.isUnit_or_isUnit (a := x) (b := x) (by ext; simp [h])
+  fun h ↦ hx.1 <| by simpa using hx.2 (a := x) (b := x) (by ext; simp [h])
 
 section
 variable (M₀ : Type*) [MonoidWithZero M₀] {x : M₀}
@@ -57,7 +55,7 @@ lemma mem_nonZeroDivisorsLeft_iff : x ∈ nonZeroDivisorsLeft M₀ ↔ ∀ y, x 
 
 lemma notMem_nonZeroDivisorsLeft_iff :
     x ∉ nonZeroDivisorsLeft M₀ ↔ {y | x * y = 0 ∧ y ≠ 0}.Nonempty := by
-  simp [mem_nonZeroDivisorsLeft_iff, Set.Nonempty]
+  simpa [mem_nonZeroDivisorsLeft_iff] using Set.nonempty_def.symm
 
 /-- The collection of elements of a `MonoidWithZero` that are not right zero divisors form a
 `Submonoid`. -/
@@ -71,7 +69,7 @@ lemma mem_nonZeroDivisorsRight_iff : x ∈ nonZeroDivisorsRight M₀ ↔ ∀ y, 
 
 lemma notMem_nonZeroDivisorsRight_iff :
     x ∉ nonZeroDivisorsRight M₀ ↔ {y | y * x = 0 ∧ y ≠ 0}.Nonempty := by
-  simp [mem_nonZeroDivisorsRight_iff, Set.Nonempty]
+  simpa [mem_nonZeroDivisorsRight_iff] using Set.nonempty_def.symm
 
 lemma nonZeroDivisorsLeft_eq_right (M₀ : Type*) [CommMonoidWithZero M₀] :
     nonZeroDivisorsLeft M₀ = nonZeroDivisorsRight M₀ := by
@@ -80,7 +78,7 @@ lemma nonZeroDivisorsLeft_eq_right (M₀ : Type*) [CommMonoidWithZero M₀] :
 @[simp] lemma coe_nonZeroDivisorsLeft_eq [NoZeroDivisors M₀] [Nontrivial M₀] :
     nonZeroDivisorsLeft M₀ = {x : M₀ | x ≠ 0} := by
   ext x
-  simp only [SetLike.mem_coe, mem_nonZeroDivisorsLeft_iff, mul_eq_zero, Set.mem_ofPred_eq]
+  simp only [SetLike.mem_coe, mem_nonZeroDivisorsLeft_iff, mul_eq_zero, Set.mem_setOf_eq]
   refine ⟨fun h ↦ ?_, fun hx y hx' ↦ by simp_all⟩
   contrapose! h
   exact ⟨1, Or.inl h, one_ne_zero⟩
@@ -89,7 +87,7 @@ lemma nonZeroDivisorsLeft_eq_right (M₀ : Type*) [CommMonoidWithZero M₀] :
     nonZeroDivisorsRight M₀ = {x : M₀ | x ≠ 0} := by
   ext x
   simp only [SetLike.mem_coe, mem_nonZeroDivisorsRight_iff, mul_eq_zero, forall_eq_or_imp, true_and,
-    Set.mem_ofPred_eq]
+    Set.mem_setOf_eq]
   refine ⟨fun h ↦ ?_, fun hx y hx' ↦ by contradiction⟩
   contrapose! h
   exact ⟨1, h, one_ne_zero⟩
@@ -155,6 +153,16 @@ lemma IsUnit.mem_nonZeroDivisors (hx : IsUnit x) : x ∈ M₀⁰ :=
 variable (M₀) in
 lemma isUnit_le_nonZeroDivisors : IsUnit.submonoid M₀ ≤ M₀⁰ := fun _ ↦ (·.mem_nonZeroDivisors)
 
+@[deprecated "Use `Submonoid.mul_mem _ hx hy` instead." (since := "2026-01-07")]
+lemma mul_mem_nonZeroDivisorsLeft_of_mem_nonZeroDivisorsLeft (hx : x ∈ nonZeroDivisorsLeft M₀)
+    (hy : y ∈ nonZeroDivisorsLeft M₀) :
+    x * y ∈ nonZeroDivisorsLeft M₀ := Submonoid.mul_mem _ hx hy
+
+@[deprecated "Use `Submonoid.mul_mem _ hx hy` instead." (since := "2026-01-07")]
+lemma mul_mem_nonZeroDivisorsRight_of_mem_nonZeroDivisorsRight (hx : x ∈ nonZeroDivisorsRight M₀)
+    (hy : y ∈ nonZeroDivisorsRight M₀) :
+    x * y ∈ nonZeroDivisorsRight M₀ := Submonoid.mul_mem _ hx hy
+
 lemma mul_mem_nonZeroDivisors_of_mem_nonZeroDivisors (hx : x ∈ M₀⁰) (hy : y ∈ M₀⁰) :
     x * y ∈ M₀⁰ :=
   mem_nonZeroDivisors_iff'.mpr ⟨Submonoid.mul_mem _ hx.1 hy.1, Submonoid.mul_mem _ hx.2 hy.2⟩
@@ -174,7 +182,7 @@ theorem nonZeroDivisors.ne_zero (hx : x ∈ M₀⁰) : x ≠ 0 :=
   ne_of_mem_of_not_mem hx zero_notMem_nonZeroDivisors
 
 @[simp]
-theorem nonZeroDivisors.coe_ne_zero (x : M₀⁰) : (x : M₀) ≠ 0 := nonZeroDivisors.ne_zero x.property
+theorem nonZeroDivisors.coe_ne_zero (x : M₀⁰) : (x : M₀) ≠ 0 := nonZeroDivisors.ne_zero x.2
 
 instance [IsLeftCancelMulZero M₀] : LeftCancelMonoid M₀⁰ where
   mul_left_cancel z _ _ h := Subtype.ext <|
@@ -220,7 +228,7 @@ lemma IsRightRegular.mem_nonZeroDivisorsRight (h : IsRightRegular r) :
     r ∈ nonZeroDivisorsRight M₀ := fun _x hx ↦ h.mul_right_eq_zero_iff.mp hx
 
 lemma IsRegular.mem_nonZeroDivisors (h : IsRegular r) : r ∈ M₀⁰ :=
-  ⟨h.left.mem_nonZeroDivisorsLeft, h.right.mem_nonZeroDivisorsRight⟩
+  ⟨h.1.mem_nonZeroDivisorsLeft, h.2.mem_nonZeroDivisorsRight⟩
 
 lemma noZeroDivisors_iff_forall_mem_nonZeroDivisorsLeft :
     NoZeroDivisors M₀ ↔ ∀ x : M₀, x ≠ 0 → x ∈ nonZeroDivisorsLeft M₀ :=
@@ -298,17 +306,8 @@ lemma nonZeroDivisorsLeft_eq_nonZeroDivisors : nonZeroDivisorsLeft M₀ = nonZer
 lemma nonZeroDivisorsRight_eq_nonZeroDivisors : nonZeroDivisorsRight M₀ = nonZeroDivisors M₀ := by
   rw [← nonZeroDivisorsLeft_eq_right, nonZeroDivisorsLeft_eq_nonZeroDivisors]
 
-lemma nonZeroDivisorsRight_eq_left : nonZeroDivisorsRight M₀ = nonZeroDivisorsLeft M₀ := by
-  rw [nonZeroDivisorsLeft_eq_right]
-
-theorem mem_nonZeroDivisors_iff_left : r ∈ M₀⁰ ↔ ∀ x, r * x = 0 → x = 0 := by
-  rw [← nonZeroDivisorsLeft_eq_nonZeroDivisors]; rfl
-
 theorem mem_nonZeroDivisors_iff_right : r ∈ M₀⁰ ↔ ∀ x, x * r = 0 → x = 0 := by
   rw [← nonZeroDivisorsRight_eq_nonZeroDivisors]; rfl
-
-lemma notMem_nonZeroDivisors_iff_left : r ∉ M₀⁰ ↔ {s | r * s = 0 ∧ s ≠ 0}.Nonempty := by
-  simp [mem_nonZeroDivisors_iff_left, Set.nonempty_def]
 
 lemma notMem_nonZeroDivisors_iff_right : r ∉ M₀⁰ ↔ {s | s * r = 0 ∧ s ≠ 0}.Nonempty := by
   simp [mem_nonZeroDivisors_iff_right, Set.nonempty_def]
@@ -347,7 +346,7 @@ variable {G₀ : Type*} [GroupWithZero G₀] {x : G₀}
 /-- Canonical isomorphism between the non-zero-divisors and units of a group with zero. -/
 @[simps]
 noncomputable def nonZeroDivisorsEquivUnits : G₀⁰ ≃* G₀ˣ where
-  toFun u := .mk0 _ <| mem_nonZeroDivisors_iff_ne_zero.1 u.property
+  toFun u := .mk0 _ <| mem_nonZeroDivisors_iff_ne_zero.1 u.2
   invFun u := ⟨u, u.isUnit.mem_nonZeroDivisors⟩
   right_inv u := by simp
   map_mul' u v := by simp
@@ -404,60 +403,18 @@ theorem mk_mem_nonZeroDivisors_associates : Associates.mk a ∈ (Associates M₀
 of the non-zero divisors of `M₀` under the map `⟨⟦a⟧, _⟩ ↦ ⟦⟨a, _⟩⟧`. -/
 def associatesNonZeroDivisorsEquiv : (Associates M₀)⁰ ≃* Associates M₀⁰ where
   toEquiv := .subtypeQuotientEquivQuotientSubtype _ (s₂ := Associated.setoid _)
-    (· ∈ nonZeroDivisors _ : Associates M₀ → Prop)
-    (by simp [mem_nonZeroDivisors_iff, Associates.forall_associated, Associates.mk_mul_mk])
-    (by simp +instances [Associated.setoid])
-  map_mul' := by
-    simp_rw [Subtype.forall, Associates.forall_associated, Equiv.toFun_as_coe,
-      Submonoid.mk_mul_mk, Associates.mk_mul_mk, ← Associates.quotient_mk_eq_mk]
-    intros
-    repeat rw [Equiv.subtypeQuotientEquivQuotientSubtype_mk]
-    simp [Associates.mk_mul_mk]
+    (· ∈ nonZeroDivisors _)
+    (by simp [mem_nonZeroDivisors_iff, Quotient.forall, Associates.mk_mul_mk])
+    (by simp [Associated.setoid])
+  map_mul' := by simp [Quotient.forall, Associates.mk_mul_mk]
 
 @[simp]
 lemma associatesNonZeroDivisorsEquiv_mk_mk (a : M₀) (ha) :
-    associatesNonZeroDivisorsEquiv ⟨.mk a, ha⟩ = .mk ⟨a, mk_mem_nonZeroDivisors_associates.1 ha⟩ :=
-  rfl
+    associatesNonZeroDivisorsEquiv ⟨⟦a⟧, ha⟩ = ⟦⟨a, mk_mem_nonZeroDivisors_associates.1 ha⟩⟧ := rfl
 
 @[simp]
 lemma associatesNonZeroDivisorsEquiv_symm_mk_mk (a : M₀) (ha) :
-    associatesNonZeroDivisorsEquiv.symm (.mk ⟨a, ha⟩) =
-      ⟨.mk a, mk_mem_nonZeroDivisors_associates.2 ha⟩ :=
+    associatesNonZeroDivisorsEquiv.symm ⟦⟨a, ha⟩⟧ = ⟨⟦a⟧, mk_mem_nonZeroDivisors_associates.2 ha⟩ :=
   rfl
 
 end CommMonoidWithZero
-
-section MulDistribMulAction
-
-variable {G M : Type*} [Group G] [MonoidWithZero M] [MulDistribMulAction G M]
-
-theorem smul_mem_nonZeroDivisorsLeft (g : G) {m : M} (hm : m ∈ nonZeroDivisorsLeft M) :
-    g • m ∈ nonZeroDivisorsLeft M := by
-  intro y hy
-  rw [← smul_eq_zero_iff_eq' g⁻¹] at hy ⊢
-  exact hm _ <| by simpa [smul_mul'] using hy
-
-theorem smul_mem_nonZeroDivisorsRight (g : G) {m : M} (hm : m ∈ nonZeroDivisorsRight M) :
-    g • m ∈ nonZeroDivisorsRight M := by
-  intro y hy
-  rw [← smul_eq_zero_iff_eq' g⁻¹] at hy ⊢
-  exact hm _ <| by simpa [smul_mul'] using hy
-
-theorem smul_mem_nonZeroDivisors (g : G) {m : M} (hm : m ∈ nonZeroDivisors M) :
-    g • m ∈ nonZeroDivisors M :=
-  ⟨smul_mem_nonZeroDivisorsLeft g hm.1, smul_mem_nonZeroDivisorsRight g hm.2⟩
-
-instance : SMul G M⁰ where
-  smul g m := ⟨g • m, smul_mem_nonZeroDivisors g m.prop⟩
-
-@[simp]
-theorem nonZeroDivisors.val_smul (g : G) (m : M⁰) :
-    (g • m : M⁰).val = g • m.val := rfl
-
-instance : MulDistribMulAction G M⁰ where
-  one_smul m := Subtype.val_injective (by simp)
-  mul_smul g h m := Subtype.val_injective (by simp [mul_smul])
-  smul_one g := Subtype.val_injective (by simp [MulDistribMulAction.smul_one])
-  smul_mul g m n := Subtype.val_injective (by simp [smul_mul'])
-
-end MulDistribMulAction

@@ -5,15 +5,12 @@ Authors: Eric Wieser
 -/
 module
 
-public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Group.Hom.Instances
 
 /-! # Zero-related `•` instances on group-like morphisms -/
 
-public section
+@[expose] public section
 
 variable {M N A B C : Type*}
 

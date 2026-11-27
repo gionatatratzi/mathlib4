@@ -5,6 +5,8 @@ Authors: Joël Riou
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
 public import Mathlib.AlgebraicTopology.RelativeCellComplex.AttachCells
 
 /-!
@@ -42,8 +44,8 @@ provides a tautological morphism `B i ⟶ functorObj f πX`
 (see `SmallObject.ιFunctorObj_extension`).
 
 ## References
-
 - https://ncatlab.org/nlab/show/small+object+argument
+
 -/
 
 @[expose] public section
@@ -169,11 +171,10 @@ instance : Small.{t} (FunctorObjIndex f πX) := by
           ⟨eqToHom (by simp) ≫ x.t, eqToHom (by simp) ≫ x.b⟩⟩
   have hφ : Function.Injective φ := by
     rintro ⟨i₁, t₁, b₁, _⟩ ⟨i₂, t₂, b₂, _⟩ h
-    obtain rfl : i₁ = i₂ := by simpa [φ] using congr($(h).fst)
+    obtain rfl : i₁ = i₂ := by simpa [φ] using congr_arg Sigma.fst h
     simpa [cancel_epi, φ] using h
   exact small_of_injective hφ
 
-set_option backward.defeqAttrib.useBackward true in
 instance : Small.{t} (attachCellsιFunctorObj f πX).ι := by
   dsimp
   infer_instance
@@ -244,7 +245,9 @@ lemma functorMap_comm :
     functorObjLeft f πX ≫ functorMapTgt f τ =
       functorMapSrc f τ ≫ functorObjLeft f πY := by
   ext ⟨i, t, b, w⟩
-  simp [ι_functorMapTgt f τ i t b w _ rfl, ι_functorMapSrc_assoc f τ i t b w _ rfl]
+  simp only [ι_colimMap_assoc, Discrete.natTrans_app, ι_colimMap,
+    ι_functorMapTgt f τ i t b w _ rfl,
+    ι_functorMapSrc_assoc f τ i t b w _ rfl]
 
 variable [HasPushout (functorObjTop f πX) (functorObjLeft f πX)]
   [HasPushout (functorObjTop f πY) (functorObjLeft f πY)]
@@ -253,7 +256,7 @@ variable [HasPushout (functorObjTop f πX) (functorObjLeft f πX)]
 the small object argument for a family of morphisms `f`, on morphisms. -/
 noncomputable def functorMap : functorObj f πX ⟶ functorObj f πY :=
   pushout.map _ _ _ _ τ.left (functorMapTgt f τ) (functorMapSrc f τ) (by simp)
-    (functorMap_comm f τ).symm
+    (functorMap_comm f τ)
 
 @[reassoc (attr := simp)]
 lemma functorMap_π : functorMap f τ ≫ πFunctorObj f πY = πFunctorObj f πX ≫ τ.right := by
@@ -302,7 +305,6 @@ end
 variable [HasPushouts C]
   [∀ {X S : C} (πX : X ⟶ S), HasColimitsOfShape (Discrete (FunctorObjIndex f πX)) C]
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The functor `Arrow C ⥤ Arrow C` that is constructed in order to apply the small
 object argument to a family of morphisms `f i : A i ⟶ B i`, see the introduction
 of the file `Mathlib/CategoryTheory/SmallObject/Construction.lean` -/
@@ -327,8 +329,6 @@ noncomputable def functor : Arrow C ⥤ Arrow C where
             (t ≫ (τ ≫ τ').left) (by simp)]
     · dsimp
 
-set_option backward.isDefEq.respectTransparency.types false in
-set_option backward.defeqAttrib.useBackward true in
 /-- The canonical natural transformation `𝟭 (Arrow C) ⟶ functor f`. -/
 @[simps app]
 noncomputable def ε : 𝟭 (Arrow C) ⟶ functor f where

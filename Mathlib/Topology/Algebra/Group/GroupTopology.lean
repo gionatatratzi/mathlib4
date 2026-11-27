@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Basic
 
 /-!
-# Lattice of group topologies
+### Lattice of group topologies
 
 We define a type class `GroupTopology α` which endows a group `α` with a topology such that all
 group operations are continuous.
@@ -23,13 +23,11 @@ The additive version `AddGroupTopology α` and corresponding results are provide
 
 @[expose] public section
 
-open Set TopologicalSpace Function
-
-open scoped Topology
+open Set Filter TopologicalSpace Function Topology Pointwise MulOpposite
 
 universe u v w x
 
-variable {α : Type u} {β : Type v}
+variable {G : Type w} {H : Type x} {α : Type u} {β : Type v}
 
 /-- A group topology on a group `α` is a topology for which multiplication and inversion
 are continuous. -/
@@ -52,8 +50,8 @@ variable [Group α]
 theorem continuous_mul' (g : GroupTopology α) :
     haveI := g.toTopologicalSpace
     Continuous fun p : α × α => p.1 * p.2 := by
-  let := g.toTopologicalSpace
-  have := g.toIsTopologicalGroup
+  letI := g.toTopologicalSpace
+  haveI := g.toIsTopologicalGroup
   exact continuous_mul
 
 /-- A version of the global `continuous_inv` suitable for dot notation. -/
@@ -61,8 +59,8 @@ theorem continuous_mul' (g : GroupTopology α) :
 theorem continuous_inv' (g : GroupTopology α) :
     haveI := g.toTopologicalSpace
     Continuous (Inv.inv : α → α) := by
-  let := g.toTopologicalSpace
-  have := g.toIsTopologicalGroup
+  letI := g.toTopologicalSpace
+  haveI := g.toIsTopologicalGroup
   exact continuous_inv
 
 @[to_additive]
@@ -104,7 +102,7 @@ theorem toTopologicalSpace_top : (⊤ : GroupTopology α).toTopologicalSpace = �
 instance : Bot (GroupTopology α) :=
   let _t : TopologicalSpace α := ⊥
   ⟨{  continuous_mul := by
-        have := discreteTopology_bot α
+        haveI := discreteTopology_bot α
         fun_prop
       continuous_inv := continuous_bot }⟩
 
@@ -118,9 +116,7 @@ instance : BoundedOrder (GroupTopology α) where
   bot_le x := show ⊥ ≤ x.toTopologicalSpace from bot_le
 
 @[to_additive]
-instance : Min (GroupTopology α) where
-  min x y := ⟨x.toTopologicalSpace ⊓ y.toTopologicalSpace,
-    isTopologicalGroup_inf x.toIsTopologicalGroup y.toIsTopologicalGroup⟩
+instance : Min (GroupTopology α) where min x y := ⟨x.1 ⊓ y.1, topologicalGroup_inf x.2 y.2⟩
 
 @[to_additive (attr := simp)]
 theorem toTopologicalSpace_inf (x y : GroupTopology α) :
@@ -139,8 +135,7 @@ instance : Inhabited (GroupTopology α) :=
 @[to_additive /-- Infimum of a collection of additive group topologies -/]
 instance : InfSet (GroupTopology α) where
   sInf S :=
-    ⟨sInf (toTopologicalSpace '' S),
-      isTopologicalGroup_sInf <| forall_mem_image.2 fun t _ => t.toIsTopologicalGroup⟩
+    ⟨sInf (toTopologicalSpace '' S), topologicalGroup_sInf <| forall_mem_image.2 fun t _ => t.2⟩
 
 @[to_additive (attr := simp)]
 theorem toTopologicalSpace_sInf (s : Set (GroupTopology α)) :
@@ -149,7 +144,7 @@ theorem toTopologicalSpace_sInf (s : Set (GroupTopology α)) :
 @[to_additive (attr := simp)]
 theorem toTopologicalSpace_iInf {ι} (s : ι → GroupTopology α) :
     (⨅ i, s i).toTopologicalSpace = ⨅ i, (s i).toTopologicalSpace :=
-  congr(sInf $((range_comp ..).symm))
+  congr_arg sInf (range_comp _ _).symm
 
 /-- Group topologies on `γ` form a complete lattice, with `⊥` the discrete topology and `⊤` the
 indiscrete topology.
@@ -169,14 +164,19 @@ topologies contained in the intersection of `s` and `t`. -/
   The supremum of two group topologies `s` and `t` is the infimum of the family of all group
   topologies contained in the intersection of `s` and `t`. -/]
 instance : CompleteSemilatticeInf (GroupTopology α) :=
-  { (inferInstance : InfSet (GroupTopology α)),
-    (inferInstance : PartialOrder (GroupTopology α)) with
-    isGLB_sInf _ := .of_image toTopologicalSpace_le (isGLB_sInf _) }
+  { inferInstanceAs (InfSet (GroupTopology α)),
+    inferInstanceAs (PartialOrder (GroupTopology α)) with
+    sInf_le := fun _ a haS => toTopologicalSpace_le.1 <| sInf_le ⟨a, haS, rfl⟩
+    le_sInf := by
+      intro S a hab
+      apply (inferInstanceAs (CompleteLattice (TopologicalSpace α))).le_sInf
+      rintro _ ⟨b, hbS, rfl⟩
+      exact hab b hbS }
 
 @[to_additive]
 instance : CompleteLattice (GroupTopology α) :=
-  { (inferInstance : BoundedOrder (GroupTopology α)),
-    (inferInstance : SemilatticeInf (GroupTopology α)),
+  { inferInstanceAs (BoundedOrder (GroupTopology α)),
+    inferInstanceAs (SemilatticeInf (GroupTopology α)),
     completeLatticeOfCompleteSemilatticeInf _ with
     inf := (· ⊓ ·) }
 
@@ -188,7 +188,6 @@ topology such that `f` is continuous and `β` is a topological group. -/
 def coinduced {α β : Type*} [t : TopologicalSpace α] [Group β] (f : α → β) : GroupTopology β :=
   sInf { b : GroupTopology β | TopologicalSpace.coinduced f t ≤ b.toTopologicalSpace }
 
-set_option backward.isDefEq.respectTransparency false in
 @[to_additive]
 theorem coinduced_continuous {α β : Type*} [t : TopologicalSpace α] [Group β] (f : α → β) :
     Continuous[t, (coinduced f).toTopologicalSpace] f := by

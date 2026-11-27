@@ -35,7 +35,7 @@ namespace BoxIntegral
 
 open Set Metric
 
-open scoped Topology
+open Topology
 
 noncomputable section
 

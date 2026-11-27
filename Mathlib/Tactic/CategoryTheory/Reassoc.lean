@@ -6,9 +6,7 @@ Authors: Kim Morrison, Robin Carlier
 module
 
 public import Mathlib.CategoryTheory.Functor.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Util.AddRelatedDecl
 
 /-!
 # The `reassoc` attribute
@@ -112,7 +110,7 @@ and returns a proof of the reassociation lemma.
 Handlers are considered in order of registration.
 They are applied directly to the equation in the body of the forall.
 -/
-def registerReassocExpr (f : Expr → MetaM (Expr × Array MVarId)) : BaseIO Unit := do
+def registerReassocExpr (f : Expr → MetaM (Expr × Array MVarId)) : IO Unit := do
   reassocImplRef.modify (·.push f)
 
 /--
@@ -140,11 +138,14 @@ def reassocExpr' (pf : Expr) : TermElabM Expr := do
         Term.registerSyntheticMVarWithCurrRef inst (.typeClass none)
   return e
 
-private def reassocImpl (src : Name) (ref : Syntax) (kind : AttributeKind) : AttrM Name :=
-  match ref with
+initialize registerBuiltinAttribute {
+  name := `reassoc
+  descr := ""
+  applicationTime := .afterCompilation
+  add := fun src ref kind => match ref with
   | `(attr| reassoc $[$toDual:toDualOpt]? $optAttr) => MetaM.run' do
-    unless kind == AttributeKind.global do
-      throwAttrMustBeGlobal `reassoc kind
+    if (kind != AttributeKind.global) then
+      throwError "`reassoc` can only be used as a global attribute"
     let toDual := toDual.isSome || (Translate.findTranslation? (← getEnv) ToDual.data src).isSome
     let tgt := src.appendAfter "_assoc"
     addRelatedDecl src tgt ref optAttr fun value levels => do
@@ -156,17 +157,7 @@ private def reassocImpl (src : Name) (ref : Syntax) (kind : AttributeKind) : Att
     if toDual then
       liftCommandElabM <| Command.elabCommand <| ←
         `(command| attribute [to_dual none] $(mkIdent tgt))
-    return tgt
-  | _ => throwUnsupportedSyntax
-
-initialize
-  registerGeneratingAttr `reassoc ((#[·]) <$> reassocImpl · · ·)
-  registerBuiltinAttribute {
-    name := `reassoc
-    descr := ""
-    applicationTime := .afterCompilation
-    add := (discard <| reassocImpl · · ·)
-    }
+  | _ => throwUnsupportedSyntax }
 
 /--
 `reassoc_of% t`, where `t` is

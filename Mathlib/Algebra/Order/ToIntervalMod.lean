@@ -5,19 +5,20 @@ Authors: Joseph Myers
 -/
 module
 
+public import Mathlib.Algebra.Group.ModEq
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Data.Int.SuccPred
 public import Mathlib.Order.Circular
-public import Mathlib.Order.SuccPred.Int
-
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.GroupTheory.QuotientGroup.ModEq
 
 /-!
 # Reducing to an interval modulo its length
 
-This file defines operations that reduce a number (in an archimedean linearly ordered abelian group)
-to a number in a given interval, modulo the length of that interval.
+This file defines operations that reduce a number (in an `Archimedean`
+`LinearOrderedAddCommGroup`) to a number in a given interval, modulo the length of that
+interval.
 
 ## Main definitions
 
@@ -141,18 +142,12 @@ theorem toIocMod_add_toIocDiv_zsmul (a b : α) : toIocMod hp a b + toIocDiv hp a
   rw [toIocMod, sub_add_cancel]
 
 @[simp]
-theorem toIcoDiv_zsmul_add_toIcoMod (a b : α) : toIcoDiv hp a b • p + toIcoMod hp a b = b := by
+theorem toIcoDiv_zsmul_sub_toIcoMod (a b : α) : toIcoDiv hp a b • p + toIcoMod hp a b = b := by
   rw [add_comm, toIcoMod_add_toIcoDiv_zsmul]
 
-@[deprecated (since := "2026-10-11")]
-alias toIcoDiv_zsmul_sub_toIcoMod := toIcoDiv_zsmul_add_toIcoMod
-
 @[simp]
-theorem toIocDiv_zsmul_add_toIocMod (a b : α) : toIocDiv hp a b • p + toIocMod hp a b = b := by
+theorem toIocDiv_zsmul_sub_toIocMod (a b : α) : toIocDiv hp a b • p + toIocMod hp a b = b := by
   rw [add_comm, toIocMod_add_toIocDiv_zsmul]
-
-@[deprecated (since := "2026-10-11")]
-alias toIocDiv_zsmul_sub_toIocMod := toIocDiv_zsmul_add_toIocMod
 
 theorem toIcoMod_eq_iff : toIcoMod hp a b = c ↔ c ∈ Set.Ico a (a + p) ∧ ∃ z : ℤ, b = c + z • p := by
   refine
@@ -648,14 +643,14 @@ variable {a b}
 
 theorem modEq_iff_forall_notMem_Ioo_mod :
     a ≡ b [PMOD p] ↔ ∀ z : ℤ, b - z • p ∉ Set.Ioo a (a + p) :=
-  (tfae_modEq hp a b).out 1 2
+  (tfae_modEq hp a b).out 0 1
 
 theorem modEq_iff_toIcoMod_ne_toIocMod : a ≡ b [PMOD p] ↔ toIcoMod hp a b ≠ toIocMod hp a b :=
-  (tfae_modEq hp a b).out 1 3
+  (tfae_modEq hp a b).out 0 2
 
 theorem modEq_iff_toIcoMod_add_period_eq_toIocMod :
     a ≡ b [PMOD p] ↔ toIcoMod hp a b + p = toIocMod hp a b :=
-  (tfae_modEq hp a b).out 1 4
+  (tfae_modEq hp a b).out 0 3
 
 theorem not_modEq_iff_toIcoMod_eq_toIocMod : ¬a ≡ b [PMOD p] ↔ toIcoMod hp a b = toIocMod hp a b :=
   (modEq_iff_toIcoMod_ne_toIocMod _).not_left
@@ -684,7 +679,7 @@ alias ⟨_, AddCommGroup.ModEq.toIcoMod_eq_toIcoMod⟩ := toIcoMod_inj
 theorem Ico_eq_locus_Ioc_eq_iUnion_Ioo :
     { b | toIcoMod hp a b = toIocMod hp a b } = ⋃ z : ℤ, Set.Ioo (a + z • p) (a + p + z • p) := by
   ext1
-  simp_rw [Set.mem_ofPred, Set.mem_iUnion, ← Set.sub_mem_Ioo_iff_left, ←
+  simp_rw [Set.mem_setOf, Set.mem_iUnion, ← Set.sub_mem_Ioo_iff_left, ←
     not_modEq_iff_toIcoMod_eq_toIocMod, modEq_iff_forall_notMem_Ioo_mod hp, not_forall,
     Classical.not_not]
 
@@ -864,7 +859,7 @@ private theorem toIxxMod_total' (a b c : α) :
   /- an essential ingredient is the lemma saying {a-b} + {b-a} = period if a ≠ b (and = 0 if a = b).
     Thus if a ≠ b and b ≠ c then ({a-b} + {b-c}) + ({c-b} + {b-a}) = 2 * period, so one of
     `{a-b} + {b-c}` and `{c-b} + {b-a}` must be `≤ period` -/
-  have := congr($(toIcoMod_add_toIocMod_zero hp a b) + $(toIcoMod_add_toIocMod_zero hp c b))
+  have := congr_arg₂ (· + ·) (toIcoMod_add_toIocMod_zero hp a b) (toIcoMod_add_toIocMod_zero hp c b)
   simp only [add_add_add_comm] at this
   rw [_root_.add_comm (toIocMod _ _ _), add_add_add_comm, ← two_nsmul] at this
   replace := min_le_of_add_le_two_nsmul this.le
@@ -1003,18 +998,12 @@ theorem toIocMod_add_toIocDiv_mul (a b : R) : toIocMod hp a b + toIocDiv hp a b 
   simpa using toIocMod_add_toIocDiv_zsmul hp a b
 
 @[simp]
-theorem toIcoDiv_mul_add_toIcoMod (a b : R) : toIcoDiv hp a b * p + toIcoMod hp a b = b := by
+theorem toIcoDiv_mul_sub_toIcoMod (a b : R) : toIcoDiv hp a b * p + toIcoMod hp a b = b := by
   rw [add_comm, toIcoMod_add_toIcoDiv_mul]
 
-@[deprecated (since := "2026-10-11")]
-alias toIcoDiv_mul_sub_toIcoMod := toIcoDiv_mul_add_toIcoMod
-
 @[simp]
-theorem toIocDiv_mul_add_toIocMod (a b : R) : toIocDiv hp a b * p + toIocMod hp a b = b := by
+theorem toIocDiv_mul_sub_toIocMod (a b : R) : toIocDiv hp a b * p + toIocMod hp a b = b := by
   rw [add_comm, toIocMod_add_toIocDiv_mul]
-
-@[deprecated (since := "2026-10-11")]
-alias toIocDiv_mul_sub_toIocMod := toIocDiv_mul_add_toIocMod
 
 @[simp]
 theorem toIcoDiv_add_intCast_mul (a b : R) (m : ℤ) :

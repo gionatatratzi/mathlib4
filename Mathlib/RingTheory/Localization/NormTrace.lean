@@ -5,10 +5,12 @@ Authors: Anne Baanen
 -/
 module
 
-public import Mathlib.RingTheory.Discriminant
+public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.RingTheory.Norm.Basic
+public import Mathlib.RingTheory.Discriminant
 
 /-!
+
 # Field/algebra norm / trace and localization
 
 This file contains results on the combination of `IsLocalization` and `Algebra.norm`,
@@ -31,6 +33,7 @@ This file contains results on the combination of `IsLocalization` and `Algebra.n
 ## Tags
 
 field norm, algebra norm, localization
+
 -/
 
 public section
@@ -60,10 +63,10 @@ Then the norm of `a : Sₘ` over `Rₘ` is the norm of `a : S` over `R` if `S` i
 theorem Algebra.norm_localization [Module.Free R S] [Module.Finite R S] (a : S) :
     Algebra.norm Rₘ (algebraMap S Sₘ a) = algebraMap R Rₘ (Algebra.norm R a) := by
   cases subsingleton_or_nontrivial R
-  · have : Subsingleton Rₘ := Module.subsingleton R Rₘ
+  · haveI : Subsingleton Rₘ := Module.subsingleton R Rₘ
     simp [eq_iff_true_of_subsingleton]
   let b := Module.Free.chooseBasis R S
-  let := Classical.decEq (Module.Free.ChooseBasisIndex R S)
+  letI := Classical.decEq (Module.Free.ChooseBasisIndex R S)
   rw [Algebra.norm_eq_matrix_det (b.localizationLocalization Rₘ M Sₘ),
     Algebra.norm_eq_matrix_det b, RingHom.map_det, ← Algebra.map_leftMulMatrix_localization]
 
@@ -81,10 +84,10 @@ Then the trace of `a : Sₘ` over `Rₘ` is the trace of `a : S` over `R` if `S`
 theorem Algebra.trace_localization [Module.Free R S] [Module.Finite R S] (a : S) :
     Algebra.trace Rₘ Sₘ (algebraMap S Sₘ a) = algebraMap R Rₘ (Algebra.trace R S a) := by
   cases subsingleton_or_nontrivial R
-  · have : Subsingleton Rₘ := Module.subsingleton R Rₘ
+  · haveI : Subsingleton Rₘ := Module.subsingleton R Rₘ
     simp [eq_iff_true_of_subsingleton]
   let b := Module.Free.chooseBasis R S
-  let := Classical.decEq (Module.Free.ChooseBasisIndex R S)
+  letI := Classical.decEq (Module.Free.ChooseBasisIndex R S)
   rw [Algebra.trace_eq_matrix_trace (b.localizationLocalization Rₘ M Sₘ),
     Algebra.trace_eq_matrix_trace b, ← Algebra.map_leftMulMatrix_localization]
   exact (AddMonoidHom.map_trace (algebraMap R Rₘ).toAddMonoidHom _).symm

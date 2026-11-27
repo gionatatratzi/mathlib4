@@ -8,9 +8,6 @@ module
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Trace.Defs
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Relation between norms and traces
 -/
@@ -25,7 +22,7 @@ lemma Algebra.norm_one_add_smul {A B} [CommRing A] [CommRing B] [Algebra A B]
   classical
   let ι := Module.Free.ChooseBasisIndex A B
   let b : Basis ι A B := Module.Free.chooseBasis _ _
-  have : Fintype ι := inferInstance
+  haveI : Fintype ι := inferInstance
   clear_value ι b
   simp_rw [Algebra.norm_eq_matrix_det b, Algebra.trace_eq_matrix_trace b]
   simp only [map_add, map_one, map_smul, Matrix.det_one_add_smul a]

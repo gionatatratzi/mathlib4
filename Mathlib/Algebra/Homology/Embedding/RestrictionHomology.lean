@@ -15,6 +15,7 @@ homology of `K : HomologicalComplex C c'` in degree `j'` and
 that of `K.restriction e` in degree `j` when `e : Embedding c c'`
 is an embedding of complex shapes. See `restriction.sc'Iso`
 and `restriction.hasHomology`.
+
 -/
 
 @[expose] public section
@@ -121,21 +122,19 @@ noncomputable def restrictionHomologyIso :
     ShortComplex.homologyMapIso (restriction.sc'Iso K e i j k hi' hj' hk' hi'' hk'') ≪≫
     (K.homologyIsoSc' i' j' k' hi'' hk'').symm
 
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp, nolint unusedHavesSuffices)]
 lemma homologyπ_restrictionHomologyIso_hom :
     (K.restriction e).homologyπ j ≫
       (K.restrictionHomologyIso e i j k hi hk hi' hj' hk' hi'' hk'').hom =
     (K.restrictionCyclesIso e j k hk hj' hk' hk'').hom ≫ K.homologyπ j' := by
   have : ((K.restriction e).sc' i j k).HasHomology := by subst hi hk; assumption
   have : (K.sc' i' j' k').HasHomology := by subst hi'' hk''; assumption
-  simp only [restrictionHomologyIso, homologyIsoSc', Iso.trans_hom, Iso.symm_hom,
-    Iso.app_inv,Iso.app_hom, assoc, ShortComplex.homologyMapIso_hom,
-    ShortComplex.homologyMapIso_inv, ← ShortComplex.homologyMap_comp,
-    ← cancel_mono (K.sc j').homologyι]
+  dsimp [restrictionHomologyIso, homologyIsoSc']
+  rw [← ShortComplex.homologyMap_comp, ← ShortComplex.homologyMap_comp,
+    ← cancel_mono (K.sc j').homologyι, assoc, assoc]
   apply (ShortComplex.π_homologyMap_ι _).trans
   dsimp
-  simp only [natIsoSc'_hom_app_τ₂, restriction_X, restriction.sc'Iso_hom_τ₂, natIsoSc'_inv_app_τ₂,
-    comp_id, id_comp]
+  rw [comp_id, id_comp]
   apply (K.restrictionCyclesIso_hom_iCycles_assoc e j k hk hj' hk' hk'' _).symm.trans
   congr 1
   symm
@@ -156,13 +155,12 @@ lemma restrictionHomologyIso_inv_homologyι :
     K.homologyι j' ≫ (K.restrictionOpcyclesIso e i j hi hi' hj' hi'').inv := by
   have : ((K.restriction e).sc' i j k).HasHomology := by subst hi hk; assumption
   have : (K.sc' i' j' k').HasHomology := by subst hi'' hk''; assumption
-  simp only [restrictionHomologyIso, homologyIsoSc', Iso.trans_inv, Iso.symm_inv, Iso.app_inv,
-    ShortComplex.homologyMapIso_hom, Iso.app_hom, ShortComplex.homologyMapIso_inv,
-    ← ShortComplex.homologyMap_comp, ← cancel_epi (K.sc j').homologyπ, assoc]
+  dsimp [restrictionHomologyIso, homologyIsoSc']
+  rw [← ShortComplex.homologyMap_comp, ← ShortComplex.homologyMap_comp, assoc,
+    ← cancel_epi (K.sc j').homologyπ]
   apply (ShortComplex.π_homologyMap_ι _).trans
   dsimp
-  simp only [natIsoSc'_hom_app_τ₂, restriction.sc'Iso_inv_τ₂, natIsoSc'_inv_app_τ₂,
-    restriction_X, comp_id, id_comp]
+  rw [comp_id, id_comp]
   refine ((ShortComplex.homology_π_ι_assoc _ _).trans ?_).symm
   congr 1
   apply pOpcycles_restrictionOpcyclesIso_inv

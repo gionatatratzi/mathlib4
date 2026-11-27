@@ -6,9 +6,7 @@ Authors: Kenny Lau, Emily Riehl, Wrenna Robson
 module
 
 public import Mathlib.Logic.Equiv.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Logic.Function.Basic
 
 /-!
 # Equivalences involving `Bool`

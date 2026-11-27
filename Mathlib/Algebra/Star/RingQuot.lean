@@ -8,11 +8,8 @@ module
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.Algebra.Star.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
-# The \*-ring structure on suitable quotients of a \*-ring.
+# The *-ring structure on suitable quotients of a *-ring.
 -/
 
 public section
@@ -45,8 +42,7 @@ private def star' (hr : ∀ a b, r a b → r (star a) (star b)) : RingQuot r →
 private theorem star'_quot (hr : ∀ a b, r a b → r (star a) (star b)) {a} :
     (star' r hr ⟨Quot.mk _ a⟩ : RingQuot r) = ⟨Quot.mk _ (star a)⟩ := rfl
 
-/-- Transfer a `StarRing` instance through a quotient, if the quotient is invariant to `star` -/
-@[instance_reducible]
+/-- Transfer a star_ring instance through a quotient, if the quotient is invariant to `star` -/
 def starRing {R : Type u} [Semiring R] [StarRing R] (r : R → R → Prop)
     (hr : ∀ a b, r a b → r (star a) (star b)) : StarRing (RingQuot r) where
   star := star' r hr

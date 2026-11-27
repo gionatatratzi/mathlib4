@@ -1,6 +1,4 @@
-module
-
-public import Mathlib.Tactic.Simproc.Factors
+import Mathlib.Tactic.Simproc.Factors
 
 example : Nat.primeFactorsList 0 = [] := by simp only [Nat.primeFactorsList_ofNat]
 example : Nat.primeFactorsList 1 = [] := by simp only [Nat.primeFactorsList_ofNat]

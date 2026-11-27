@@ -5,9 +5,9 @@ Authors: Hannah Fechtner
 -/
 module
 
+public import Mathlib.Data.List.Lex
+public import Mathlib.Order.RelClasses
 public import Mathlib.Tactic.NormNum
-
-import Mathlib.Data.List.Lex
 
 /-!
 # Shortlex ordering of lists.
@@ -72,7 +72,10 @@ alias ⟨Shortlex.of_cons, Shortlex.cons⟩ := shortlex_cons_iff
 
 @[simp]
 theorem not_shortlex_nil_right {s : List α} : ¬ Shortlex r s [] := by
-  simp [shortlex_def]
+  rw [shortlex_def]
+  rintro (h1 | h2)
+  · simp only [List.length_nil, not_lt_zero'] at h1
+  · exact List.not_lex_nil h2.2
 
 theorem shortlex_nil_or_eq_nil : ∀ s : List α, Shortlex r [] s ∨ s = []
   | [] => .inr rfl

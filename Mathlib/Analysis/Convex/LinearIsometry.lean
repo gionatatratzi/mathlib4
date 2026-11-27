@@ -5,10 +5,9 @@ Authors: Yury Kudryashov
 -/
 module
 
+public import Mathlib.Analysis.Convex.ContinuousLinearEquiv
 public import Mathlib.Analysis.Convex.StrictConvexSpace
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
-
-import Mathlib.Analysis.Convex.ContinuousLinearEquiv
 
 /-!
 # (Strict) convexity and linear isometries
@@ -16,9 +15,9 @@ import Mathlib.Analysis.Convex.ContinuousLinearEquiv
 In this file we prove some basic lemmas about (strict) convexity and linear isometries.
 -/
 
-public section
+@[expose] public section
 
-open Set Metric
+open Function Set Metric
 open scoped Convex
 
 section SeminormedAddCommGroup

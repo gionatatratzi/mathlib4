@@ -46,9 +46,9 @@ Let `f` be a map between manifolds. The following definitions follow the `fderiv
 Various related results are proven in separate files: see
 - `Basic.lean` for basic properties of the `mfderiv`, mimicking the API of the Fréchet derivative,
 - `FDeriv.lean` for the equivalence of the manifold notions with the usual Fréchet derivative
-  for functions between vector spaces,
+for functions between vector spaces,
 - `SpecificFunctions.lean` for results on the differential of the identity, constant functions,
-  products and arithmetic operators (like addition or scalar multiplication),
+products and arithmetic operators (like addition or scalar multiplication),
 - `Atlas.lean` for differentiability of charts, models with corners and extended charts,
 - `UniqueDifferential.lean` for various properties of unique differentiability sets in manifolds.
 
@@ -96,7 +96,6 @@ copy of the vector space, instead of more usual definitions such as the space of
 the space of equivalence classes of smooth curves in the manifold.
 
 ## Tags
-
 derivative, manifold
 -/
 
@@ -254,7 +253,7 @@ theorem mdifferentiableAt_iff (f : M → M') (x : M) :
     DifferentiableWithinAt 𝕜 (writtenInExtChartAt I I' x f) (range I) ((extChartAt I x) x) := by
   rw [MDifferentiableAt, liftPropAt_iff]
   congrm _ ∧ ?_
-  simp [DifferentiableWithinAtProp, Function.comp_assoc]
+  simp [DifferentiableWithinAtProp, Set.univ_inter, Function.comp_assoc]
 
 theorem MDifferentiableAt.continuousAt {f : M → M'} {x : M} (hf : MDifferentiableAt I I' f x) :
     ContinuousAt f x :=
@@ -299,8 +298,7 @@ this would not mean anything relevant. -/
 def HasMFDerivWithinAt (f : M → M') (s : Set M) (x : M)
     (f' : TangentSpace I x →L[𝕜] TangentSpace I' (f x)) :=
   ContinuousWithinAt f s x ∧
-    HasFDerivWithinAt (writtenInExtChartAt I I' x f)
-      ((tangentSpaceCastModel I' (f x)) ∘L f' ∘L (tangentSpaceCastModel I x).symm)
+    HasFDerivWithinAt (writtenInExtChartAt I I' x f : E → E') f'
       ((extChartAt I x).symm ⁻¹' s ∩ range I) ((extChartAt I x) x)
 
 variable (I I') in
@@ -314,43 +312,38 @@ and in particular by coincidence `writtenInExtChartAt I I' x f` could be differe
 this would not mean anything relevant. -/
 def HasMFDerivAt (f : M → M') (x : M) (f' : TangentSpace I x →L[𝕜] TangentSpace I' (f x)) :=
   ContinuousAt f x ∧
-    HasFDerivWithinAt (writtenInExtChartAt I I' x f)
-    ((tangentSpaceCastModel I' (f x)) ∘L f' ∘L (tangentSpaceCastModel I x).symm)
-    (range I) ((extChartAt I x) x)
+    HasFDerivWithinAt (writtenInExtChartAt I I' x f : E → E') f' (range I) ((extChartAt I x) x)
 
-open scoped Classical in
+open Classical in
 variable (I I') in
-/-- `mfderivWithin I I' f s x`, given a function `f` between two manifolds,
-is the derivative of `f` at `x` within `s`,
-as a continuous linear map from the tangent space at `x` to the tangent space at `f x`. -/
+/-- Let `f` be a function between two manifolds. Then `mfderivWithin I I' f s x` is the
+derivative of `f` at `x` within `s`, as a continuous linear map from the tangent space at `x` to the
+tangent space at `f x`. -/
 def mfderivWithin (f : M → M') (s : Set M) (x : M) : TangentSpace I x →L[𝕜] TangentSpace I' (f x) :=
   if MDifferentiableWithinAt I I' f s x then
-    ((tangentSpaceCastModel I' (f x)).symm) ∘L
     (fderivWithin 𝕜 (writtenInExtChartAt I I' x f) ((extChartAt I x).symm ⁻¹' s ∩ range I)
-        ((extChartAt I x) x)) ∘L (tangentSpaceCastModel I x)
+        ((extChartAt I x) x) :
+      _)
   else 0
 
-open scoped Classical in
+open Classical in
 variable (I I') in
-/-- `mfderiv I I' f x`, given a function `f` between two manifolds, is the derivative of `f` at `x`,
-as a continuous linear map from the tangent space at `x` to the tangent space at `f x`. -/
+/-- Let `f` be a function between two manifolds. Then `mfderiv I I' f x` is the derivative of
+`f` at `x`, as a continuous linear map from the tangent space at `x` to the tangent space at
+`f x`. -/
 def mfderiv (f : M → M') (x : M) : TangentSpace I x →L[𝕜] TangentSpace I' (f x) :=
   if MDifferentiableAt I I' f x then
-    ((tangentSpaceCastModel I' (f x)).symm) ∘L
-    (fderivWithin 𝕜 (writtenInExtChartAt I I' x f : E → E') (range I) ((extChartAt I x) x)) ∘L
-    (tangentSpaceCastModel I x)
+    (fderivWithin 𝕜 (writtenInExtChartAt I I' x f : E → E') (range I) ((extChartAt I x) x) :)
   else 0
 
 variable (I I') in
-/-- `tangentMapWithin I I' f s` is the derivative of `f : M → M'` within a set `s`,
-as a map between the tangent bundles `TM` and `TM'`. -/
+/-- The derivative within a set, as a map between the tangent bundles -/
 def tangentMapWithin (f : M → M') (s : Set M) : TangentBundle I M → TangentBundle I' M' := fun p =>
-  ⟨f p.proj, mfderivWithin I I' f s p.proj p.snd⟩
+  ⟨f p.1, (mfderivWithin I I' f s p.1 : TangentSpace I p.1 → TangentSpace I' (f p.1)) p.2⟩
 
 variable (I I') in
-/-- `tangentMap I I' f` is the derivative of `f : M → M'` as a map between the tangent bundles
-`TM` and `TM'`. -/
+/-- The derivative, as a map between the tangent bundles -/
 def tangentMap (f : M → M') : TangentBundle I M → TangentBundle I' M' := fun p =>
-  ⟨f p.proj, mfderiv I I' f p.proj p.snd⟩
+  ⟨f p.1, (mfderiv I I' f p.1 : TangentSpace I p.1 → TangentSpace I' (f p.1)) p.2⟩
 
 end DerivativesDefinitions

@@ -5,8 +5,8 @@ Authors: Joël Riou
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplexCategory.Truncated
 public import Mathlib.AlgebraicTopology.SimplicialSet.Basic
+public import Mathlib.AlgebraicTopology.SimplexCategory.Truncated
 
 /-!
 # Edges and "triangles" in truncated simplicial sets
@@ -18,13 +18,14 @@ Given a `2`-truncated simplicial set `X`, we introduce two types:
   `e₀₂ : Edge x₀ x₂`, a structure `CompStruct e₀₁ e₁₂ e₀₂` which records the
   data of a `2`-simplex with faces `e₁₂`, `e₀₂` and `e₀₁` respectively. This data
   will allow to obtain relations in the homotopy category of `X`.
+
 -/
 
 @[expose] public section
 
 universe v u
 
-open CategoryTheory SimplicialObject.Truncated
+open CategoryTheory Simplicial SimplicialObject.Truncated
   SimplexCategory.Truncated
 
 namespace SSet.Truncated
@@ -56,25 +57,25 @@ lemma exists_of_simplex (s : X _⦋1⦌₂) :
   ⟨_, _, mk' s, rfl⟩
 
 /-- The constant edge on a `0`-simplex. -/
-@[simps, implicit_reducible]
+@[simps]
 def id (x : X _⦋0⦌₂) : Edge x x where
   edge := X.map (σ₂ 0).op x
-  src_eq := by simp [← Functor.map_comp_apply, ← op_comp]
-  tgt_eq := by simp [← Functor.map_comp_apply, ← op_comp]
+  src_eq := by simp [← FunctorToTypes.map_comp_apply, ← op_comp]
+  tgt_eq := by simp [← FunctorToTypes.map_comp_apply, ← op_comp]
 
 /-- The image of an edge by a morphism of truncated simplicial sets. -/
 @[simps]
 def map {x₀ x₁ : X _⦋0⦌₂} (e : Edge x₀ x₁) (f : X ⟶ Y) :
     Edge (f.app _ x₀) (f.app _ x₁) where
   edge := f.app _ e.edge
-  src_eq := by simp [← NatTrans.naturality_apply]
-  tgt_eq := by simp [← NatTrans.naturality_apply]
+  src_eq := by simp [← FunctorToTypes.naturality]
+  tgt_eq := by simp [← FunctorToTypes.naturality]
 
 @[simp]
 lemma map_id (x : X _⦋0⦌₂) (f : X ⟶ Y) :
     (Edge.id x).map f = Edge.id (f.app _ x) := by
   ext
-  simp [NatTrans.naturality_apply]
+  simp [FunctorToTypes.naturality]
 
 instance [Subsingleton (X _⦋1⦌₂)] {x y : X _⦋0⦌₂} :
     Subsingleton (X.Edge x y) where
@@ -107,7 +108,7 @@ lemma exists_of_simplex (s : X _⦋2⦌₂) :
     X.map (Hom.tr (SimplexCategory.const _ _ 2)).op s,
     .mk _ ?_ ?_, .mk _ ?_ ?_, .mk _ ?_ ?_, .mk s rfl rfl rfl, rfl⟩
   all_goals
-    rw [← Functor.map_comp_apply, ← op_comp]
+  · rw [← FunctorToTypes.map_comp_apply, ← op_comp]
     apply congr_fun; congr
     decide
 
@@ -116,13 +117,13 @@ def idComp {x y : X _⦋0⦌₂} (e : Edge x y) :
     CompStruct (.id x) e e where
   simplex := X.map (σ₂ 0).op e.edge
   d₂ := by
-    rw [← Functor.map_comp_apply, ← op_comp, δ₂_two_comp_σ₂_zero]
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_two_comp_σ₂_zero]
     simp
   d₀ := by
-    rw [← Functor.map_comp_apply, ← op_comp, δ₂_zero_comp_σ₂_zero]
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_zero_comp_σ₂_zero]
     simp
   d₁ := by
-    rw [← Functor.map_comp_apply, ← op_comp, δ₂_one_comp_σ₂_zero]
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_one_comp_σ₂_zero]
     simp
 
 /-- `e : Edge x y` is a composition of `e` with `Edge.id y`. -/
@@ -130,13 +131,13 @@ def compId {x y : X _⦋0⦌₂} (e : Edge x y) :
     CompStruct e (.id y) e where
   simplex := X.map (σ₂ 1).op e.edge
   d₂ := by
-    rw [← Functor.map_comp_apply, ← op_comp, δ₂_two_comp_σ₂_one]
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_two_comp_σ₂_one]
     simp
   d₀ := by
-    rw [← Functor.map_comp_apply, ← op_comp, δ₂_zero_comp_σ₂_one]
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_zero_comp_σ₂_one]
     simp
   d₁ := by
-    rw [← Functor.map_comp_apply, ← op_comp, δ₂_one_comp_σ₂_one]
+    rw [← FunctorToTypes.map_comp_apply, ← op_comp, δ₂_one_comp_σ₂_one]
     simp
 
 /-- `Edge.id x` is a composition of `Edge.id x` with `Edge.id x`. -/
@@ -145,7 +146,7 @@ def idCompId (x : X _⦋0⦌₂) :
     CompStruct (.id x) (.id x) (.id x) :=
   idComp _
 
-attribute [local simp ←] NatTrans.naturality_apply in
+attribute [local simp ←] FunctorToTypes.naturality in
 /-- The image of a `Edge.CompStruct` by a morphism of `2`-truncated
 simplicial sets. -/
 @[simps]

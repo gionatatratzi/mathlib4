@@ -5,6 +5,7 @@ Authors: Joël Riou
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Category.Grp.Biproducts
 public import Mathlib.CategoryTheory.Sites.MayerVietorisSquare
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
@@ -19,6 +20,7 @@ Let `F` be an abelian sheaf on `(C, J)`.
 In this file, we obtain a long exact Mayer-Vietoris sequence:
 
 `... ⟶ H^n(S.X₄, F) ⟶ H^n(S.X₂, F) ⊞ H^n(S.X₃, F) ⟶ H^n(S.X₁, F) ⟶ H^{n + 1}(S.X₄, F) ⟶ ...`
+
 -/
 
 @[expose] public section
@@ -80,7 +82,6 @@ lemma fromBiprod_biprodIsoProd_inv_apply {n : ℕ}
   rw [← ConcreteCategory.comp_apply]
   simp [AddCommGrpCat.biprodIsoProd_inv_comp_desc, sub_eq_add_neg]
 
-set_option backward.isDefEq.respectTransparency false in
 attribute [local simp] toBiprod_apply in
 lemma biprodAddEquiv_symm_biprodIsoProd_hom_toBiprod_apply
     {n : ℕ} (x : F.H' n S.X₄) :
@@ -88,7 +89,6 @@ lemma biprodAddEquiv_symm_biprodIsoProd_hom_toBiprod_apply
       (Ext.mk₀ S.shortComplex.g).comp x (zero_add n) :=
   Ext.biprodAddEquiv.injective (by cat_disch)
 
-set_option backward.isDefEq.respectTransparency false in
 attribute [local simp] sub_eq_add_neg in
 lemma mk₀_f_comp_biprodAddEquiv_symm_biprodIsoProd_hom
     {n : ℕ} (x : ↑(F.H' n S.X₂ ⊞ F.H' n S.X₃)) :
@@ -119,7 +119,6 @@ noncomputable abbrev sequence : ComposableArrows AddCommGrpCat.{w} 5 :=
   mk₅ (S.toBiprod F n₀) (S.fromBiprod F n₀) (S.δ F n₀ n₁ h)
     (S.toBiprod F n₁) (S.fromBiprod F n₁)
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Comparison isomorphism from the Mayer-Vietoris sequence and the
 contravariant sequence of `Ext`-groups. -/
 noncomputable def sequenceIso : S.sequence F n₀ n₁ h ≅

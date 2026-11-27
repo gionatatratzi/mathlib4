@@ -6,10 +6,8 @@ Authors: Mitchell Lee
 module
 
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import Mathlib.Topology.Algebra.GroupCompletion
 public import Mathlib.Topology.Algebra.UniformRing
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # The completion of a nonarchimedean additive group
@@ -19,11 +17,9 @@ The completion of a nonarchimedean additive group is a nonarchimedean additive g
 The completion of a nonarchimedean ring is a nonarchimedean ring.
 -/
 
-public section
+@[expose] public section
 
-open UniformSpace UniformSpace.Completion AddSubgroup OpenAddSubgroup
-
-open scoped Topology
+open UniformSpace UniformSpace.Completion AddSubgroup OpenAddSubgroup Topology
 
 /-- The completion of a nonarchimedean additive group is a nonarchimedean additive group. -/
 instance {G : Type*} [AddGroup G] [UniformSpace G] [IsUniformAddGroup G]
@@ -68,6 +64,7 @@ instance {G : Type*} [AddGroup G] [UniformSpace G] [IsUniformAddGroup G]
     exact closure_minimal (Set.image_subset_iff.mpr hCW) C_closed
 
 /-- The completion of a nonarchimedean ring is a nonarchimedean ring. -/
-instance {R : Type*} [Ring R] [UniformSpace R] [IsUniformAddGroup R] [NonarchimedeanRing R] :
+instance {R : Type*} [Ring R] [UniformSpace R] [IsTopologicalRing R] [IsUniformAddGroup R]
+    [NonarchimedeanRing R] :
     NonarchimedeanRing (Completion R) where
   is_nonarchimedean := NonarchimedeanAddGroup.is_nonarchimedean

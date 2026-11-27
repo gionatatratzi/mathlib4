@@ -6,10 +6,7 @@ Authors: Violeta Hernández Palacios
 module
 
 public import Mathlib.Analysis.Real.Cardinality
-public import Mathlib.Basic.Complex.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.Complex.Basic
 
 /-!
 # The cardinality of the complex numbers

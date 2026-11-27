@@ -5,11 +5,8 @@ Authors: Yury Kudryashov
 -/
 module
 
-public import Mathlib.Order.Atoms
 public import Mathlib.Order.Zorn
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.Atoms
 
 /-!
 # Zorn lemma for (co)atoms

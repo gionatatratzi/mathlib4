@@ -5,11 +5,9 @@ Authors: Sophie Morel, Eric Wieser
 -/
 module
 
+public import Mathlib.LinearAlgebra.PiTensorProduct
+public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.LinearAlgebra.Multilinear.DFinsupp
-public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Tensor products of finitely supported functions
@@ -35,8 +33,8 @@ variable {R ι : Type*} {κ : ι → Type*} {M : (i : ι) → κ i → Type*}
 /-- The `ι`-ary tensor product distributes over `κ i`-ary finitely supported functions. -/
 def ofDFinsuppEquiv :
     (⨂[R] i, (Π₀ j : κ i, M i j)) ≃ₗ[R] Π₀ p : Π i, κ i, ⨂[R] i, M i (p i) :=
-  LinearEquiv.ofLinearMap
-    (lift <| MultilinearMap.fromDFinsuppEquiv κ _
+  LinearEquiv.ofLinear
+    (lift <| MultilinearMap.fromDFinsuppEquiv κ R
       fun p ↦ (DFinsupp.lsingle p).compMultilinearMap (tprod R))
     (DFinsupp.lsum R fun p ↦ lift <|
       (PiTensorProduct.map fun i ↦ DFinsupp.lsingle (p i)).compMultilinearMap (tprod R))

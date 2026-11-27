@@ -7,12 +7,8 @@ module
 
 public import Mathlib.Algebra.Category.AlgCat.Basic
 public import Mathlib.Algebra.Category.Ring.Under.Basic
+public import Mathlib.CategoryTheory.Limits.Over
 public import Mathlib.CategoryTheory.WithTerminal.Cone
-
-import Mathlib.CategoryTheory.Limits.Over
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # The category of commutative algebras over a commutative ring
@@ -30,9 +26,10 @@ universe w v u
 variable {R : Type u} [CommRing R]
 
 variable (R) in
+set_option backward.privateInPublic true in
 /-- The category of R-algebras and their morphisms. -/
 structure CommAlgCat where
-  _mkInternal ::
+  private mk ::
   /-- The underlying type. -/
   carrier : Type v
   [commRing : CommRing carrier]
@@ -51,33 +48,35 @@ instance : CoeSort (CommAlgCat R) (Type v) := ⟨carrier⟩
 attribute [coe] carrier
 
 variable (R) in
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
 /-- The object in the category of R-algebras associated to a type equipped with the appropriate
 typeclasses. This is the preferred way to construct a term of `CommAlgCat R`. -/
 abbrev of (X : Type v) [CommRing X] [Algebra R X] : CommAlgCat.{v} R := ⟨X⟩
 
-open Lean.PrettyPrinter.Delaborator in
-/-- This prints `CommAlgCat.of R X` as `↧X`. -/
-@[app_delab CommAlgCat.of]
-meta def delabOf : Delab := CategoryTheory.delabOf
-
 variable (R) in
 lemma coe_of (X : Type v) [CommRing X] [Algebra R X] : (of R X : Type v) = X := rfl
 
+set_option backward.privateInPublic true in
 /-- The type of morphisms in `CommAlgCat R`. -/
 @[ext]
 structure Hom (A B : CommAlgCat.{v} R) where
-  _mkInternal ::
+  private mk ::
   /-- The underlying algebra map. -/
   hom' : A →ₐ[R] B
 
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
 instance : Category (CommAlgCat.{v} R) where
   Hom A B := Hom A B
   id A := ⟨AlgHom.id R A⟩
   comp f g := ⟨g.hom'.comp f.hom'⟩
 
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
 instance : ConcreteCategory (CommAlgCat.{v} R) (· →ₐ[R] ·) where
   hom := Hom.hom'
-  ofHom := Hom._mkInternal
+  ofHom := Hom.mk
 
 /-- Turn a morphism in `CommAlgCat` back into an `AlgHom`. -/
 abbrev Hom.hom (f : Hom A B) := ConcreteCategory.hom (C := CommAlgCat R) f
@@ -123,40 +122,31 @@ instance : Inhabited (CommAlgCat R) := ⟨of R R⟩
 
 lemma forget_obj (A : CommAlgCat.{v} R) : (forget (CommAlgCat.{v} R)).obj A = A := rfl
 
+lemma forget_map (f : A ⟶ B) : (forget (CommAlgCat.{v} R)).map f = (f : _ → _) := rfl
+
 instance : CommRing ((forget (CommAlgCat R)).obj A) := inferInstanceAs <| CommRing A
 
 instance : Algebra R ((forget (CommAlgCat R)).obj A) := inferInstanceAs <| Algebra R A
 
 instance hasForgetToCommRingCat : HasForget₂ (CommAlgCat.{v} R) CommRingCat.{v} where
-  forget₂.obj A := ↧A
+  forget₂.obj A := .of A
   forget₂.map f := CommRingCat.ofHom f.hom.toRingHom
 
 instance hasForgetToAlgCat : HasForget₂ (CommAlgCat.{v} R) (AlgCat.{v} R) where
-  forget₂.obj A := ↧A
+  forget₂.obj A := .of R A
   forget₂.map f := AlgCat.ofHom f.hom
 
 @[simp] lemma forget₂_commRingCat_obj (A : CommAlgCat.{v} R) :
-    (forget₂ (CommAlgCat.{v} R) CommRingCat.{v}).obj A = ↧A := rfl
+    (forget₂ (CommAlgCat.{v} R) CommRingCat.{v}).obj A = .of A := rfl
 
 @[simp] lemma forget₂_commRingCat_map (f : A ⟶ B) :
     (forget₂ (CommAlgCat.{v} R) CommRingCat.{v}).map f = CommRingCat.ofHom f.hom := rfl
 
 @[simp] lemma forget₂_algCat_obj (A : CommAlgCat.{v} R) :
-    (forget₂ (CommAlgCat.{v} R) (AlgCat.{v} R)).obj A = ↧A := rfl
+    (forget₂ (CommAlgCat.{v} R) (AlgCat.{v} R)).obj A = .of R A := rfl
 
 @[simp] lemma forget₂_algCat_map (f : A ⟶ B) :
     (forget₂ (CommAlgCat.{v} R) (AlgCat.{v} R)).map f = AlgCat.ofHom f.hom := rfl
-
-variable (A B) in
-/-- The bijection between the set of morphisms `A ⟶ B` in `CommAlgCat` and the set of morphisms
-`A ⟶ B` in `CommRingCat` commuting with the corresponding algebra maps `R → A` and `R → B`. -/
-@[simps]
-def homEquivCommRingCat :
-    (A ⟶ B) ≃ {f : CommRingCat.of A ⟶ ↧B // f.hom.comp (algebraMap R A) = algebraMap R B} where
-  toFun f := ⟨CommRingCat.ofHom f.hom, congr($f.hom.comp_algebraMap)⟩
-  invFun f := CommAlgCat.ofHom { f.val.hom with commutes' r := congr($f.prop r) }
-  left_inv _ := rfl
-  right_inv _ := rfl
 
 /-- Build an isomorphism in the category `CommAlgCat R` from an `AlgEquiv` between commutative
 `Algebra`s. -/
@@ -174,6 +164,8 @@ def algEquivOfIso (i : A ≅ B) : A ≃ₐ[R] B where
   invFun := i.inv
   left_inv x := by simp
   right_inv x := by simp
+
+@[deprecated (since := "2025-08-22")] alias ofIso := algEquivOfIso
 
 /-- Algebra equivalences between `Algebra`s are the same as isomorphisms in `CommAlgCat`. -/
 @[simps]
@@ -214,16 +206,16 @@ rings under `R`. -/
 def commAlgCatEquivUnder (R : CommRingCat) : CommAlgCat R ≌ Under R where
   functor.obj A := R.mkUnder A
   functor.map {A B} f := f.hom.toUnder
-  inverse.obj A := ↧A
+  inverse.obj A := .of _ A
   inverse.map {A B} f := CommAlgCat.ofHom <| CommRingCat.toAlgHom f
   unitIso := NatIso.ofComponents fun A ↦
-    CommAlgCat.isoMk (.ofCommutes (.refl A) fun _ ↦ rfl)
+    CommAlgCat.isoMk { toRingEquiv := .refl A, commutes' _ := rfl }
   counitIso := .refl _
 
 -- TODO: Generalize to `UnivLE.{u, v}` once `commAlgCatEquivUnder` is generalized.
 instance : HasColimits (CommAlgCat.{u} R) :=
-  Adjunction.has_colimits_of_equivalence (commAlgCatEquivUnder ↧R).functor
+  Adjunction.has_colimits_of_equivalence (commAlgCatEquivUnder (.of R)).functor
 
 -- TODO: Generalize to `UnivLE.{u, v}` once `commAlgCatEquivUnder` is generalized.
 instance : HasLimits (CommAlgCat.{u} R) :=
-  Adjunction.has_limits_of_equivalence (commAlgCatEquivUnder ↧R).functor
+  Adjunction.has_limits_of_equivalence (commAlgCatEquivUnder (.of R)).functor

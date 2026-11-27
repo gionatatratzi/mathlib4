@@ -6,11 +6,7 @@ Authors: Floris van Doorn, Heather Macbeth
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
-
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
 # Properties about the powers of the norm
@@ -19,17 +15,16 @@ In this file we prove that `x ↦ ‖x‖ ^ p` is continuously differentiable fo
 an inner product space and for a real number `p > 1`.
 
 ## TODO
-
 * `x ↦ ‖x‖ ^ p` should be `C^n` for `p > n`.
+
 -/
 
 public section
 
 section ContDiffNormPow
 
-open Asymptotics Real
-
-open scoped Topology NNReal
+open Asymptotics Real Topology
+open scoped NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -39,7 +34,7 @@ theorem hasFDerivAt_norm_rpow (x : E) {p : ℝ} (hp : 1 < p) :
   by_cases hx : x = 0
   · simp only [hx, norm_zero, map_zero, smul_zero]
     have h2p : 0 < p - 1 := sub_pos.mpr hp
-    refine .of_isLittleO ?_
+    rw [HasFDerivAt, hasFDerivAtFilter_iff_isLittleO]
     calc (fun x : E ↦ ‖x‖ ^ p - ‖(0 : E)‖ ^ p - 0)
         = (fun x : E ↦ ‖x‖ ^ p) := by simp [zero_lt_one.trans hp |>.ne']
       _ = (fun x : E ↦ ‖x‖ * ‖x‖ ^ (p - 1)) := by
@@ -48,7 +43,7 @@ theorem hasFDerivAt_norm_rpow (x : E) {p : ℝ} (hp : 1 < p) :
           ring_nf
       _ =o[𝓝 0] (fun x : E ↦ ‖x‖ * 1) := by
         refine (isBigO_refl _ _).mul_isLittleO <| (isLittleO_const_iff <| by simp).mpr ?_
-        convert! continuousAt_id.norm.rpow_const (.inr h2p.le) |>.tendsto
+        convert continuousAt_id.norm.rpow_const (.inr h2p.le) |>.tendsto
         simp [h2p.ne']
       _ =O[𝓝 0] (fun (x : E) ↦ x - 0) := by
         simp_rw [mul_one, isBigO_norm_left (f' := fun x ↦ x), sub_zero, isBigO_refl]
@@ -63,7 +58,7 @@ theorem differentiable_norm_rpow {p : ℝ} (hp : 1 < p) :
 
 theorem hasDerivAt_norm_rpow (x : ℝ) {p : ℝ} (hp : 1 < p) :
     HasDerivAt (fun x : ℝ ↦ ‖x‖ ^ p) (p * ‖x‖ ^ (p - 2) * x) x := by
-  convert hasFDerivAt_norm_rpow x hp |>.hasDerivAt; simp
+  convert hasFDerivAt_norm_rpow x hp |>.hasDerivAt using 1; simp
 
 theorem hasDerivAt_abs_rpow (x : ℝ) {p : ℝ} (hp : 1 < p) :
     HasDerivAt (fun x : ℝ ↦ |x| ^ p) (p * |x| ^ (p - 2) * x) x := by
@@ -99,20 +94,16 @@ theorem norm_fderiv_norm_id_rpow (x : E) {p : ℝ} (hp : 1 < p) :
   rw [← Real.rpow_add_one' (by positivity) (by linarith)]
   ring_nf
 
-theorem nnNorm_fderiv_norm_rPow_le {f : F → E} (hf : Differentiable ℝ f)
+theorem nnnorm_fderiv_norm_rpow_le {f : F → E} (hf : Differentiable ℝ f)
     {x : F} {p : ℝ≥0} (hp : 1 < p) :
     ‖fderiv ℝ (fun x ↦ ‖f x‖ ^ (p : ℝ)) x‖₊ ≤ p * ‖f x‖₊ ^ ((p : ℝ) - 1) * ‖fderiv ℝ f x‖₊ :=
   norm_fderiv_norm_rpow_le hf hp
 
-@[deprecated (since := "2026-10-31")] alias nnnorm_fderiv_norm_rpow_le := nnNorm_fderiv_norm_rPow_le
-
-lemma eNorm_fderiv_norm_rpow_le {f : F → E} (hf : Differentiable ℝ f)
+lemma enorm_fderiv_norm_rpow_le {f : F → E} (hf : Differentiable ℝ f)
     {x : F} {p : ℝ≥0} (hp : 1 < p) :
     ‖fderiv ℝ (fun x ↦ ‖f x‖ ^ (p : ℝ)) x‖ₑ ≤ p * ‖f x‖ₑ ^ ((p : ℝ) - 1) * ‖fderiv ℝ f x‖ₑ := by
-  simpa [eNorm, ← ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.2 <| NNReal.one_le_coe.2 hp.le),
-    ← ENNReal.coe_mul] using nnNorm_fderiv_norm_rPow_le hf hp
-
-@[deprecated (since := "2026-11-06")] alias enorm_fderiv_norm_rpow_le := eNorm_fderiv_norm_rpow_le
+  simpa [enorm, ← ENNReal.coe_rpow_of_nonneg _ (sub_nonneg.2 <| NNReal.one_le_coe.2 hp.le),
+    ← ENNReal.coe_mul] using nnnorm_fderiv_norm_rpow_le hf hp
 
 theorem contDiff_norm_rpow {p : ℝ} (hp : 1 < p) : ContDiff ℝ 1 (fun x : E ↦ ‖x‖ ^ p) := by
   rw [contDiff_one_iff_fderiv]

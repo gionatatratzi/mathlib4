@@ -8,9 +8,7 @@ module
 public import Mathlib.Algebra.Homology.HomotopyCategory
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Shift.Quotient
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
 # The shift on cochain complexes and on the homotopy category
@@ -22,6 +20,7 @@ equipped with a shift by `ℤ`.
 We also show that if `F : C ⥤ D` is an additive functor, then the functors
 `F.mapHomologicalComplex (ComplexShape.up ℤ)` and
 `F.mapHomotopyCategory (ComplexShape.up ℤ)` commute with the shift by `ℤ`.
+
 -/
 
 @[expose] public section
@@ -42,14 +41,28 @@ open HomologicalComplex
 /-- The shift functor by `n : ℤ` on `CochainComplex C ℤ` which sends a cochain
 complex `K` to the complex which is `K.X (i + n)` in degree `i`, and which
 multiplies the differentials by `(-1)^n`. -/
-@[implicit_reducible, simps]
+@[simps]
 def shiftFunctor (n : ℤ) : CochainComplex C ℤ ⥤ CochainComplex C ℤ where
   obj K :=
     { X := fun i => K.X (i + n)
       d := fun _ _ => n.negOnePow • K.d _ _
-      d_comp_d' := by simp
-      shape i j hij := by rw [K.shape _ _ (by simp at hij ⊢; lia), smul_zero]}
-  map φ := { f := fun i => φ.f (i + n) }
+      d_comp_d' := by
+        intros
+        simp only [Linear.comp_units_smul, Linear.units_smul_comp, d_comp_d, smul_zero]
+      shape := fun i j hij => by
+        rw [K.shape, smul_zero]
+        intro hij'
+        apply hij
+        dsimp at hij' ⊢
+        lia }
+  map φ :=
+    { f := fun _ => φ.f _
+      comm' := by
+        intros
+        dsimp
+        simp only [Linear.comp_units_smul, Hom.comm, Linear.units_smul_comp] }
+  map_id := by intros; rfl
+  map_comp := by intros; rfl
 
 instance (n : ℤ) : (shiftFunctor C n).Additive where
 
@@ -71,7 +84,7 @@ attribute [local simp] XIsoOfEq_hom_naturality
 
 /-- The shift functor by `n` on `CochainComplex C ℤ` identifies to the identity
 functor when `n = 0`. -/
-@[implicit_reducible, simps!]
+@[simps!]
 def shiftFunctorZero' (n : ℤ) (h : n = 0) :
     shiftFunctor C n ≅ 𝟭 _ :=
   NatIso.ofComponents (fun K => Hom.isoOfComponents
@@ -80,12 +93,16 @@ def shiftFunctorZero' (n : ℤ) (h : n = 0) :
 
 /-- The compatibility of the shift functors on `CochainComplex C ℤ` with respect
 to the addition of integers. -/
-@[implicit_reducible, simps!]
+@[simps!]
 def shiftFunctorAdd' (n₁ n₂ n₁₂ : ℤ) (h : n₁ + n₂ = n₁₂) :
     shiftFunctor C n₁₂ ≅ shiftFunctor C n₁ ⋙ shiftFunctor C n₂ :=
   NatIso.ofComponents (fun K => Hom.isoOfComponents
     (fun i => K.shiftFunctorObjXIso _ _ _ (by lia))
-    (fun _ _ _ => by subst h; simp [add_comm n₁ n₂, Int.negOnePow_add, smul_smul]))
+    (fun _ _ _ => by
+      subst h
+      dsimp
+      simp only [add_comm n₁ n₂, Int.negOnePow_add, Linear.units_smul_comp,
+        Linear.comp_units_smul, d_comp_XIsoOfEq_hom, smul_smul, XIsoOfEq_hom_comp_d]))
     (by intros; ext; simp)
 
 attribute [local simp] XIsoOfEq
@@ -97,7 +114,7 @@ instance : HasShift (CochainComplex C ℤ) ℤ := hasShiftMk _ _
 
 instance (n : ℤ) :
     (CategoryTheory.shiftFunctor (HomologicalComplex C (ComplexShape.up ℤ)) n).Additive :=
-  inferInstanceAs <| (CochainComplex.shiftFunctor C n).Additive
+  (inferInstance : (CochainComplex.shiftFunctor C n).Additive)
 
 instance (n : ℤ) {R : Type*} [Ring R] [Linear R C] :
     Functor.Linear R
@@ -124,7 +141,8 @@ lemma shiftFunctorAdd_inv_app_f (K : CochainComplex C ℤ) (a b n : ℤ) :
 
 lemma shiftFunctorAdd_hom_app_f (K : CochainComplex C ℤ) (a b n : ℤ) :
     ((shiftFunctorAdd (CochainComplex C ℤ) a b).hom.app K).f n =
-      (K.XIsoOfEq (by dsimp; rw [add_comm a, add_assoc])).hom := rfl
+      (K.XIsoOfEq (by dsimp; rw [add_comm a, add_assoc])).hom := by
+  tauto
 
 lemma shiftFunctorAdd'_inv_app_f' (K : CochainComplex C ℤ) (a b ab : ℤ) (h : a + b = ab) (n : ℤ) :
     ((CategoryTheory.shiftFunctorAdd' (CochainComplex C ℤ) a b ab h).inv.app K).f n =
@@ -144,7 +162,8 @@ lemma shiftFunctorZero_inv_app_f (K : CochainComplex C ℤ) (n : ℤ) :
 
 lemma shiftFunctorZero_hom_app_f (K : CochainComplex C ℤ) (n : ℤ) :
     ((CategoryTheory.shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K).f n =
-      (K.XIsoOfEq (by dsimp; rw [add_zero])).hom := rfl
+      (K.XIsoOfEq (by dsimp; rw [add_zero])).hom := by
+  tauto
 
 lemma XIsoOfEq_shift (K : CochainComplex C ℤ) (n : ℤ) {p q : ℤ} (hpq : p = q) :
     (K⟦n⟧).XIsoOfEq hpq = K.XIsoOfEq (show p + n = q + n by rw [hpq]) := rfl
@@ -154,13 +173,17 @@ variable (C)
 lemma shiftFunctorAdd'_eq (a b c : ℤ) (h : a + b = c) :
     CategoryTheory.shiftFunctorAdd' (CochainComplex C ℤ) a b c h =
       shiftFunctorAdd' C a b c h := by
-  ext; simp [shiftFunctorAdd'_hom_app_f']
+  ext
+  simp only [shiftFunctorAdd'_hom_app_f', XIsoOfEq, eqToIso.hom, shiftFunctorAdd'_hom_app_f]
 
 lemma shiftFunctorAdd_eq (a b : ℤ) :
-    CategoryTheory.shiftFunctorAdd (CochainComplex C ℤ) a b = shiftFunctorAdd' C a b _ rfl := rfl
+    CategoryTheory.shiftFunctorAdd (CochainComplex C ℤ) a b = shiftFunctorAdd' C a b _ rfl := by
+  rw [← CategoryTheory.shiftFunctorAdd'_eq_shiftFunctorAdd, shiftFunctorAdd'_eq]
 
 lemma shiftFunctorZero_eq :
-    CategoryTheory.shiftFunctorZero (CochainComplex C ℤ) ℤ = shiftFunctorZero' C 0 rfl := rfl
+    CategoryTheory.shiftFunctorZero (CochainComplex C ℤ) ℤ = shiftFunctorZero' C 0 rfl := by
+  ext
+  rw [shiftFunctorZero_hom_app_f, shiftFunctorZero'_hom_app_f]
 
 variable {C}
 
@@ -169,7 +192,9 @@ lemma shiftFunctorComm_hom_app_f (K : CochainComplex C ℤ) (a b p : ℤ) :
       (K.XIsoOfEq (show p + b + a = p + a + b
         by rw [add_assoc, add_comm b, add_assoc])).hom := by
   rw [shiftFunctorComm_eq _ _ _ _ rfl]
-  simp [shiftFunctorAdd'_inv_app_f', shiftFunctorAdd'_hom_app_f']
+  dsimp
+  rw [shiftFunctorAdd'_inv_app_f', shiftFunctorAdd'_hom_app_f']
+  simp only [XIsoOfEq, eqToIso.hom, eqToHom_trans]
 
 variable (C)
 
@@ -177,7 +202,7 @@ attribute [local simp] XIsoOfEq_hom_naturality
 
 /-- Shifting cochain complexes by `n` and evaluating in a degree `i` identifies
 to the evaluation in degree `i'` when `n + i = i'`. -/
-@[implicit_reducible, simps!]
+@[simps!]
 def shiftEval (n i i' : ℤ) (hi : n + i = i') :
     (CategoryTheory.shiftFunctor (CochainComplex C ℤ) n) ⋙
       HomologicalComplex.eval C (ComplexShape.up ℤ) i ≅
@@ -200,12 +225,12 @@ attribute [local simp] Functor.map_zsmul
 
 /-- The commutation with the shift isomorphism for the functor on cochain complexes
 induced by an additive functor between preadditive categories. -/
-@[implicit_reducible, simps!]
+@[simps!]
 def mapCochainComplexShiftIso (n : ℤ) :
     shiftFunctor _ n ⋙ F.mapHomologicalComplex (ComplexShape.up ℤ) ≅
       F.mapHomologicalComplex (ComplexShape.up ℤ) ⋙ shiftFunctor _ n :=
   NatIso.ofComponents (fun K => HomologicalComplex.Hom.isoOfComponents (fun _ => Iso.refl _)
-    (by simp)) (fun _ => by ext; simp)
+    (by simp)) (fun _ => by ext; dsimp; rw [id_comp, comp_id])
 
 instance commShiftMapCochainComplex :
     (F.mapHomologicalComplex (ComplexShape.up ℤ)).CommShift ℤ where
@@ -213,15 +238,17 @@ instance commShiftMapCochainComplex :
   commShiftIso_zero := by
     ext
     rw [CommShift.isoZero_hom_app]
-    simp [CochainComplex.shiftFunctorZero_inv_app_f, CochainComplex.shiftFunctorZero_hom_app_f,
-       HomologicalComplex.XIsoOfEq, eqToIso, eqToHom_map, eqToHom_trans, eqToHom_refl,
-       mapHomologicalComplex]
+    dsimp
+    simp only [CochainComplex.shiftFunctorZero_inv_app_f, CochainComplex.shiftFunctorZero_hom_app_f,
+       HomologicalComplex.XIsoOfEq, eqToIso, eqToHom_map, eqToHom_trans, eqToHom_refl]
   commShiftIso_add := fun a b => by
     ext
     rw [CommShift.isoAdd_hom_app]
-    simp [CochainComplex.shiftFunctorAdd_hom_app_f,
+    dsimp
+    rw [id_comp, id_comp]
+    simp only [CochainComplex.shiftFunctorAdd_hom_app_f,
       CochainComplex.shiftFunctorAdd_inv_app_f, HomologicalComplex.XIsoOfEq, eqToIso,
-      eqToHom_map, mapHomologicalComplex, eqToHom_trans, eqToHom_refl]
+      eqToHom_map, eqToHom_trans, eqToHom_refl]
 
 lemma mapHomologicalComplex_commShiftIso_eq (n : ℤ) :
     (F.mapHomologicalComplex (ComplexShape.up ℤ)).commShiftIso n =
@@ -234,18 +261,6 @@ lemma mapHomologicalComplex_commShiftIso_hom_app_f (K : CochainComplex C ℤ) (n
 @[simp]
 lemma mapHomologicalComplex_commShiftIso_inv_app_f (K : CochainComplex C ℤ) (n i : ℤ) :
     (((F.mapHomologicalComplex (ComplexShape.up ℤ)).commShiftIso n).inv.app K).f i = 𝟙 _ := rfl
-
-instance : NatTrans.CommShift (mapHomologicalComplexIdIso C (.up ℤ)).hom ℤ where
-
-variable {F} in
-attribute [local simp] commShiftIso_comp_hom_app in
-instance {E : Type*} [Category* E] [Preadditive E] {G : D ⥤ E} {H : C ⥤ E}
-    [G.Additive] [H.Additive] (e : F ⋙ G ≅ H) :
-    NatTrans.CommShift (mapHomologicalComplexCompIso e (.up ℤ)).hom ℤ where
-
-variable {F} in
-instance {G : C ⥤ D} [G.Additive] (τ : F ⟶ G) :
-    NatTrans.CommShift (τ.mapHomologicalComplex (.up ℤ)) ℤ where
 
 end Functor
 
@@ -260,14 +275,21 @@ between `φ₁⟦n⟧'` and `φ₂⟦n⟧'`. -/
 def shift {K L : CochainComplex C ℤ} {φ₁ φ₂ : K ⟶ L} (h : Homotopy φ₁ φ₂) (n : ℤ) :
     Homotopy (φ₁⟦n⟧') (φ₂⟦n⟧') where
   hom _ _ := n.negOnePow • h.hom _ _
-  zero i j hij := by rw [h.zero _ _ (by simp at hij ⊢; lia), smul_zero]
-  comm i := by
+  zero i j hij := by
+    dsimp
+    rw [h.zero, smul_zero]
+    intro hij'
+    dsimp at hij hij'
+    lia
+  comm := fun i => by
     rw [dNext_eq _ (show (ComplexShape.up ℤ).Rel i (i + 1) by simp),
       prevD_eq _ (show (ComplexShape.up ℤ).Rel (i - 1) i by simp)]
-    simpa [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, Int.units_mul_self,
-      dNext_eq _ (show (ComplexShape.up ℤ).Rel (i + n) (i + 1 + n) by simp; lia),
-      prevD_eq _ (show (ComplexShape.up ℤ).Rel (i - 1 + n) (i + n) by simp; lia)]
-      using h.comm (i + n)
+    dsimp
+    simpa only [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul,
+      Int.units_mul_self, one_smul,
+      dNext_eq _ (show (ComplexShape.up ℤ).Rel (i + n) (i + 1 + n) by dsimp; lia),
+      prevD_eq _ (show (ComplexShape.up ℤ).Rel (i - 1 + n) (i + n) by dsimp; lia)]
+        using h.comm (i + n)
 
 end Homotopy
 
@@ -277,14 +299,9 @@ instance : (homotopic C (ComplexShape.up ℤ)).IsCompatibleWithShift ℤ :=
   ⟨fun n _ _ _ _ ⟨h⟩ => ⟨h.shift n⟩⟩
 
 noncomputable instance hasShift :
-    HasShift (HomotopyCategory C (ComplexShape.up ℤ)) ℤ :=
-  inferInstanceAs (HasShift (CategoryTheory.Quotient (homotopic C (ComplexShape.up ℤ))) ℤ)
-
-variable {C} in
-lemma shift_quotient_obj (K : HomologicalComplex C (.up ℤ)) (n : ℤ) :
-    ((HomotopyCategory.quotient _ _).obj K)⟦n⟧ =
-    (HomotopyCategory.quotient _ _).obj (K⟦n⟧) :=
-  Quotient.functor_obj_shift ..
+    HasShift (HomotopyCategory C (ComplexShape.up ℤ)) ℤ := by
+  dsimp only [HomotopyCategory]
+  infer_instance
 
 noncomputable instance commShiftQuotient :
     (HomotopyCategory.quotient C (ComplexShape.up ℤ)).CommShift ℤ :=

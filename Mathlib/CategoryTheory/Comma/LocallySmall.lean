@@ -5,11 +5,9 @@ Authors: Joël Riou
 -/
 module
 
+public import Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.EssentiallySmall
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Comma categories are locally small
@@ -17,9 +15,10 @@ set_option doc.verso.suggestions false
 We introduce instances showing that the various comma categories
 are locally small when the relevant categories that are
 involved are locally small.
+
 -/
 
-public section
+@[expose] public section
 
 universe w v₁ v₂ v₃ u₁ u₂ u₃
 

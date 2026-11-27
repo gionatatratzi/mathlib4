@@ -6,15 +6,15 @@ Authors: Jz Pan
 module
 
 public import Mathlib.Algebra.Polynomial.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.LinearAlgebra.Basis.Defs
 
 /-!
+
 # Basis of a polynomial ring
+
 -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 open Module
 
@@ -27,9 +27,10 @@ namespace Polynomial
 /-- The monomials form a basis on `R[X]`. To get the rank of a polynomial ring,
 use this and `Basis.mk_eq_rank`. -/
 def basisMonomials : Basis ℕ R R[X] :=
-  .ofRepr <| AddMonoidAlgebra.coeffLinearEquiv _
+  Basis.ofRepr (toFinsuppIsoLinear R)
 
 @[simp]
-theorem coe_basisMonomials : (basisMonomials R : ℕ → R[X]) = fun s => monomial s 1 := rfl
+theorem coe_basisMonomials : (basisMonomials R : ℕ → R[X]) = fun s => monomial s 1 :=
+  funext fun _ => ofFinsupp_single _ _
 
 end Polynomial

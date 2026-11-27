@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Algebra.Order.GroupWithZero.Canonical
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Order.BooleanAlgebra.Set
 
 /-!
 # The natural numbers form an ordered semiring
@@ -18,7 +19,7 @@ This file contains the commutative linear ordered semiring instance on the natur
 See note [foundational algebra order theory].
 -/
 
-public section
+@[expose] public section
 
 namespace Nat
 
@@ -31,11 +32,11 @@ instance instIsStrictOrderedRing : IsStrictOrderedRing ℕ where
 instance instLinearOrderedCommMonoidWithZero : LinearOrderedCommMonoidWithZero ℕ where
   bot := 0
   bot_le := zero_le
-  isBot_zero := zero_le
+  zero_le := zero_le
 
 /-! ### Miscellaneous lemmas -/
 
 lemma isCompl_even_odd : IsCompl { n : ℕ | Even n } { n | Odd n } := by
-  simp only [← Set.compl_ofPred, isCompl_compl, ← not_even_iff_odd]
+  simp only [← Set.compl_setOf, isCompl_compl, ← not_even_iff_odd]
 
 end Nat

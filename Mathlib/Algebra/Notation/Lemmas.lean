@@ -5,12 +5,10 @@ Authors: Yael Dillies
 -/
 module
 
+public import Batteries.Tactic.Init
 public import Mathlib.Tactic.ToAdditive
-
-import Batteries.Tactic.Init
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Tactic.Lemma
+public import Mathlib.Tactic.TypeStar
 
 /-! # Lemmas about inequalities with `1`. -/
 

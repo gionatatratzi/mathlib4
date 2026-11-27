@@ -5,13 +5,12 @@ Authors: Joël Riou, Kenny Lau
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.HasPullback
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
-
-import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 
 /-!
 # Formal Coproducts
@@ -30,6 +29,7 @@ In this file we construct the category of formal coproducts given a category.
 ## TODO
 
 * `FormalCoproduct.incl C : C ⥤ FormalCoproduct.{w} C` probably preserves every limit?
+
 -/
 
 @[expose] public section
@@ -118,7 +118,6 @@ variable {X : C} {Y : FormalCoproduct.{w} C}
 def Hom.asSigma (f : (incl C).obj X ⟶ Y) : Σ (i : Y.I), X ⟶ Y.obj i :=
   ⟨f.f PUnit.unit, f.φ PUnit.unit⟩
 
-set_option backward.isDefEq.respectTransparency false in
 lemma Hom.fromIncl_asSigma (f : (incl C).obj X ⟶ Y) :
     Hom.fromIncl f.asSigma.fst f.asSigma.snd = f := by
   ext <;> aesop
@@ -175,7 +174,6 @@ theorem cofan_inj (i : 𝒜) : (cofan 𝒜 f).inj i = ⟨fun x ↦ ⟨i, x⟩, f
 
 end simp_lemmas
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The explicit `Equiv` between maps from the constructed coproduct `cofan 𝒜 f` and families of
 maps from each component, which is the universal property of coproducts. -/
 @[simps!] def cofanHomEquiv :
@@ -187,8 +185,8 @@ maps from each component, which is the universal property of coproducts. -/
 
 /-- `cofan 𝒜 f` is a coproduct of `f`. -/
 @[simps!] def isColimitCofan : IsColimit (cofan 𝒜 f) :=
-  Cofan.IsColimit.mk (cofan 𝒜 f) (fun t ↦ (cofanHomEquiv _ _ _).symm t.inj)
-    (fun t i ↦ congr($((cofanHomEquiv ..).right_inv t.inj) i))
+  mkCofanColimit (cofan 𝒜 f) (fun t ↦ (cofanHomEquiv _ _ _).symm t.inj)
+    (fun t i ↦ congrFun ((cofanHomEquiv _ _ _).right_inv t.inj) i)
     (fun _ _ h ↦ (Equiv.eq_symm_apply _).2 (funext h))
 
 instance : HasCoproducts.{w} (FormalCoproduct.{w} C) :=
@@ -215,7 +213,6 @@ original category (after coercion using `incl C`), specified by `X.toFun`. -/
 def cofanPtIsoSelf : (cofan X.I X.toFun).pt ≅ X :=
   isoOfComponents (Equiv.sigmaPUnit X.I) fun i ↦ Iso.refl (X.obj i.fst)
 
-set_option backward.isDefEq.respectTransparency false in
 @[reassoc (attr := simp)]
 lemma inj_comp_cofanPtIsoSelf_hom (i : X.I) :
     (cofan X.I X.toFun).inj i ≫ (cofanPtIsoSelf X).hom = .fromIncl i (𝟙 (X.obj i)) :=
@@ -231,7 +228,6 @@ lemma fromIncl_comp_cofanPtIsoSelf_inv (i : X.I) :
     ∐ X.toFun ≅ X :=
   coproductIsoCofanPt _ _ ≪≫ cofanPtIsoSelf X
 
-set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc (attr := simp)] lemma ι_comp_coproductIsoSelf_hom (i : X.I) :
     Sigma.ι _ i ≫ (coproductIsoSelf X).hom = .fromIncl i (𝟙 (X.obj i)) := by
   simp [coproductIsoSelf]
@@ -239,31 +235,6 @@ set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc (attr := simp)] lemma fromIncl_comp_coproductIsoSelf_inv (i : X.I) :
     Hom.fromIncl i (𝟙 (X.obj i)) ≫ (coproductIsoSelf X).inv = Sigma.ι X.toFun i :=
   (Iso.comp_inv_eq _).2 (ι_comp_coproductIsoSelf_hom _ _).symm
-
-/-- Given an object `X : FormalCoproduct C` and an equality of indices `i = j`, this is
-the induced isomorphism `Xᵢ ≅ Xⱼ`. -/
-def objIsoOfEq (X : FormalCoproduct.{w} C) {i j : X.I} (hij : i = j) :
-    X.obj i ≅ X.obj j :=
-  eqToIso (by rw [hij])
-
-@[simp]
-lemma objIsoOfEq_rfl (X : FormalCoproduct.{w} C) (i : X.I) :
-    X.objIsoOfEq (rfl : i = i) = Iso.refl _ :=
-  rfl
-
-@[simp]
-lemma objIsoOfEq_trans (X : FormalCoproduct.{w} C) {i j k : X.I}
-    (hij : i = j) (hjk : j = k) :
-    X.objIsoOfEq hij ≪≫ X.objIsoOfEq hjk = X.objIsoOfEq (hij.trans hjk) := by
-  subst hij hjk
-  simp
-
-@[simp]
-lemma objIsoOfEq_symm (X : FormalCoproduct.{w} C) {i j : X.I}
-    (hij : i = j) :
-    (X.objIsoOfEq hij).symm = X.objIsoOfEq hij.symm := by
-  subst hij
-  simp
 
 end Coproduct
 
@@ -284,7 +255,7 @@ section Pullback
 
 variable {X Y Z : FormalCoproduct.{w} C} (f : X ⟶ Z) (g : Y ⟶ Z)
   (pb : ∀ i : Function.Pullback f.f g.f,
-    PullbackCone (f.φ i.val.1 ≫ eqToHom (by rw [i.property])) (g.φ i.val.2))
+    PullbackCone (f.φ i.1.1 ≫ eqToHom (by rw [i.2])) (g.φ i.1.2))
   (hpb : ∀ i, IsLimit (pb i))
   (T : FormalCoproduct.{w} C)
 
@@ -292,17 +263,17 @@ variable {X Y Z : FormalCoproduct.{w} C} (f : X ⟶ Z) (g : Y ⟶ Z)
 construct the pullback in `FormalCategory.{w} C`. -/
 def pullbackCone : PullbackCone f g :=
   .mk (W := ⟨Function.Pullback f.f g.f, fun i ↦ (pb i).pt⟩)
-    ⟨fun i ↦ i.val.fst, fun i ↦ (pb i).fst⟩
-    ⟨fun i ↦ i.val.snd, fun i ↦ (pb i).snd⟩
-    (hom_ext (funext fun i ↦ i.property) (fun i ↦ by simp [(pb i).condition]))
+    ⟨fun i ↦ i.1.fst, fun i ↦ (pb i).fst⟩
+    ⟨fun i ↦ i.1.snd, fun i ↦ (pb i).snd⟩
+    (hom_ext (funext fun i ↦ i.2) (fun i ↦ by simp [(pb i).condition]))
 
 section simp_lemmas
 
-@[simp] lemma pullbackCone_fst_f (i) : (pullbackCone f g pb).fst.f i = i.val.1 := rfl
+@[simp] lemma pullbackCone_fst_f (i) : (pullbackCone f g pb).fst.f i = i.1.1 := rfl
 
 @[simp] lemma pullbackCone_fst_φ (i) : (pullbackCone f g pb).fst.φ i = (pb i).fst := rfl
 
-@[simp] lemma pullbackCone_snd_f (i) : (pullbackCone f g pb).snd.f i = i.val.2 := rfl
+@[simp] lemma pullbackCone_snd_f (i) : (pullbackCone f g pb).snd.f i = i.1.2 := rfl
 
 @[simp] lemma pullbackCone_snd_φ (i) : (pullbackCone f g pb).snd.φ i = (pb i).snd := rfl
 
@@ -312,17 +283,16 @@ section simp_lemmas
 
 end simp_lemmas
 
-set_option backward.isDefEq.respectTransparency false in
 /-- The `Equiv` that witnesses that `pullbackCone f g pb` is actually a pullback. This is the
 universal property of pullbacks. -/
 @[simps!] def homPullbackEquiv : (T ⟶ (pullbackCone f g pb).pt) ≃
     { p : (T ⟶ X) × (T ⟶ Y) // p.1 ≫ f = p.2 ≫ g } where
   toFun m := ⟨⟨m ≫ (pullbackCone f g pb).fst, m ≫ (pullbackCone f g pb).snd⟩, by simp⟩
-  invFun s := ⟨fun i ↦ ⟨(s.val.1.f i, s.val.2.f i), congr($(s.property).f i)⟩,
-    fun i ↦ (hpb _).lift (PullbackCone.mk (s.val.1.φ i) (s.val.2.φ i)
-      (by simpa using ((hom_ext_iff _ _).1 s.property).2 i))⟩
+  invFun s := ⟨fun i ↦ ⟨(s.1.1.f i, s.1.2.f i), congrFun (congrArg Hom.f s.2) i⟩,
+    fun i ↦ (hpb _).lift (PullbackCone.mk (s.1.1.φ i) (s.1.2.φ i)
+      (by simpa using ((hom_ext_iff _ _).1 s.2).2 i))⟩
   left_inv m := hom_ext rfl (fun i ↦ by
-    simp only [eqToHom_refl, Category.comp_id]
+    simp only [category_comp_f, category_comp_φ, eqToHom_refl, Category.comp_id]
     exact (hpb _).hom_ext ((pb _).equalizer_ext (by aesop) (by aesop)))
   right_inv s := by ext <;> simp
 
@@ -330,10 +300,10 @@ universal property of pullbacks. -/
 def isLimitPullbackCone : IsLimit (pullbackCone f g pb) := by
   refine PullbackCone.IsLimit.mk
     (fst := (pullbackCone f g pb).fst) (snd := (pullbackCone f g pb).snd) _
-    (fun s ↦ (homPullbackEquiv f g pb hpb s.pt).invFun ⟨(s.fst, s.snd), s.condition⟩)
-    (fun s ↦ congrArg (·.val.fst)
+    (fun s ↦ (homPullbackEquiv f g pb hpb s.pt).2 ⟨(s.fst, s.snd), s.condition⟩)
+    (fun s ↦ congrArg (·.1.fst)
       ((homPullbackEquiv f g pb hpb s.pt).right_inv ⟨(s.fst, s.snd), s.condition⟩))
-    (fun s ↦ congrArg (·.val.snd)
+    (fun s ↦ congrArg (·.1.snd)
       ((homPullbackEquiv f g pb hpb s.pt).right_inv ⟨(s.fst, s.snd), s.condition⟩))
     (fun s m h₁ h₂ ↦ ?_)
   convert ((homPullbackEquiv f g pb hpb s.pt).left_inv m).symm using 3
@@ -369,21 +339,18 @@ of formal coproducts. -/
   obj F :=
     { obj X := ∐ fun (i : X.I) ↦ F.obj (X.obj i)
       map {X Y} f := Sigma.desc fun i ↦ F.map (f.φ i) ≫ Sigma.ι (F.obj ∘ Y.obj) (f.f i)
-      map_comp _ _ := Sigma.hom_ext _ _ (fun _ ↦ by simp [Sigma.ι_comp_desc]) }
+      map_comp _ _ := Sigma.hom_ext _ _ (fun _ ↦ by simp [Sigma.ι_desc]) }
   map α := { app f := Sigma.map fun i ↦ α.app (f.obj i) }
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- `eval(F)` restricted to the original category (via `incl`) is the original copresheaf `F`. -/
 @[simps!] def evalCompInclIsoId :
     eval C A ⋙ (whiskeringLeft _ _ A).obj (incl C) ≅ Functor.id (C ⥤ A) :=
   NatIso.ofComponents fun F ↦ NatIso.ofComponents
     (fun x ↦ ⟨Sigma.desc fun _ ↦ 𝟙 _, Sigma.ι (fun _ ↦ F.obj x) PUnit.unit, by aesop, by simp⟩)
-    (fun f ↦ Sigma.hom_ext _ _ (by simp [Sigma.ι_comp_desc]))
+    (fun f ↦ Sigma.hom_ext _ _ (by simp [Sigma.ι_desc]))
 
 variable {C A}
 
-set_option backward.isDefEq.respectTransparency false in
 /-- `eval(F)` preserves arbitrary coproducts. -/
 def isColimitEvalMapCoconeCofan : IsColimit (((eval.{w} C A).obj F).mapCocone (cofan.{w} J f)) where
   desc s := Sigma.desc fun i ↦ Sigma.ι (F.obj ∘ (f i.1).obj) i.2 ≫ s.ι.app ⟨i.1⟩
@@ -392,26 +359,10 @@ def isColimitEvalMapCoconeCofan : IsColimit (((eval.{w} C A).obj F).mapCocone (c
 
 instance : PreservesColimit (Discrete.functor f) ((eval.{w} C A).obj F) :=
   ⟨fun hc ↦ ⟨IsColimit.ofIsoColimit (isColimitEvalMapCoconeCofan J f F)
-    ((Cocone.functoriality _ _).mapIso ((isColimitCofan J f).uniqueUpToIso hc))⟩⟩
+    ((Cocones.functoriality _ _).mapIso ((isColimitCofan J f).uniqueUpToIso hc))⟩⟩
 
 instance : PreservesColimitsOfShape (Discrete J) ((eval.{w} C A).obj F) :=
   preservesColimitsOfShape_of_discrete _
-
-/-- The yoneda embedding of `FormalCoproduct.{v} C` into `v`-presheaves. -/
-protected noncomputable abbrev yoneda :
-    FormalCoproduct.{v} C ⥤ Cᵒᵖ ⥤ Type v :=
-  (eval _ _).obj yoneda
-
-/-- The yoneda embedding of `FormalCoproduct.{w} C` into `max w v`-presheaves. -/
-protected noncomputable abbrev uliftYoneda :
-    FormalCoproduct.{w} C ⥤ Cᵒᵖ ⥤ Type (max w v) :=
-  (eval _ _).obj uliftYoneda
-
-/-- The yoneda embedding of `FormalCoproduct.{w} C` into `w`-presheaves for a locally
-`w`-small category. -/
-protected noncomputable abbrev shrinkYoneda [LocallySmall.{w} C] :
-    FormalCoproduct.{w} C ⥤ Cᵒᵖ ⥤ Type w :=
-  (eval _ _).obj shrinkYoneda
 
 end HasCoproducts
 
@@ -427,8 +378,6 @@ formal coproducts. -/
       map f := Pi.lift fun i ↦ Pi.π _ (f.unop.f i) ≫ F.map (f.unop.φ i).op }
   map α := { app f := Pi.map fun i ↦ α.app (op (f.unop.obj i)) }
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 /-- `evalOp(F)` restricted to the original category (via `incl`) is the original presheaf `F`. -/
 @[simps!] def evalOpCompInlIsoId :
     evalOp C A ⋙ (whiskeringLeft _ _ A).obj (incl C).op ≅ Functor.id (Cᵒᵖ ⥤ A) :=
@@ -437,7 +386,6 @@ set_option backward.isDefEq.respectTransparency false in
 
 variable {C A}
 
-set_option backward.isDefEq.respectTransparency false in
 /-- `evalOp(F)` preserves arbitrary products. -/
 def isLimitEvalMapConeCofanOp : IsLimit (((evalOp.{w} C A).obj F).mapCone (cofan.{w} J f).op) where
   lift s := Pi.lift fun i ↦ s.π.app ⟨i.1⟩ ≫ Pi.π _ i.2
@@ -445,7 +393,7 @@ def isLimitEvalMapConeCofanOp : IsLimit (((evalOp.{w} C A).obj F).mapCone (cofan
   uniq s m h := Pi.hom_ext _ _ fun ⟨i₁, i₂⟩ ↦ by simp [← h, cofan]
 
 instance : PreservesLimit (Discrete.functor (op ∘ f)) ((evalOp.{w} C A).obj F) :=
-  ⟨fun hc ↦ ⟨IsLimit.ofIsoLimit (isLimitEvalMapConeCofanOp J f F) ((Cone.functoriality _ _).mapIso
+  ⟨fun hc ↦ ⟨IsLimit.ofIsoLimit (isLimitEvalMapConeCofanOp J f F) ((Cones.functoriality _ _).mapIso
     ((Cofan.IsColimit.op (isColimitCofan J f)).uniqueUpToIso hc))⟩⟩
 
 end HasProducts

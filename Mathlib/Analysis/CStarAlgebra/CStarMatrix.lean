@@ -5,11 +5,10 @@ Authors: Frédéric Dupuis
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Topology.UniformSpace.Matrix
-
-import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 
 /-!
 # Matrices with entries in a C⋆-algebra
@@ -82,7 +81,7 @@ theorem map_id (M : CStarMatrix m n A) : M.map id = M := by
 @[simp]
 theorem map_id' (M : CStarMatrix m n A) : M.map (·) = M := map_id M
 
-theorem map_map {C : Type*} {M : CStarMatrix m n A} {f : A → B} {g : B → C} :
+theorem map_map {C : Type*} {M : Matrix m n A} {f : A → B} {g : B → C} :
     (M.map f).map g = M.map (g ∘ f) := by ext; rfl
 
 theorem map_injective {f : A → B} (hf : Function.Injective f) :
@@ -114,87 +113,84 @@ instance instInvolutiveStar [InvolutiveStar A] : InvolutiveStar (CStarMatrix n n
   star_involutive := star_involutive (R := Matrix n n A)
 
 instance instInhabited [Inhabited A] : Inhabited (CStarMatrix m n A) :=
-  inferInstanceAs <| Inhabited (Matrix m n A)
+  inferInstanceAs <| Inhabited <| m → n → A
 
 instance instDecidableEq [DecidableEq A] [Fintype m] [Fintype n] :
     DecidableEq (CStarMatrix m n A) :=
-  inferInstanceAs <| DecidableEq (Matrix m n A)
+  Fintype.decidablePiFintype
 
 instance {n m} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] (α) [Fintype α] :
-    Fintype (CStarMatrix m n α) :=
-  inferInstanceAs <| Fintype (Matrix m n α)
+    Fintype (CStarMatrix m n α) := inferInstanceAs (Fintype (m → n → α))
 
-instance {n m} [Finite m] [Finite n] (α) [Finite α] : Finite (CStarMatrix m n α) :=
-  inferInstanceAs <| Finite (Matrix m n α)
+instance {n m} [Finite m] [Finite n] (α) [Finite α] :
+    Finite (CStarMatrix m n α) := inferInstanceAs (Finite (m → n → α))
 
 instance instAdd [Add A] : Add (CStarMatrix m n A) :=
-  inferInstanceAs <| Add (Matrix m n A)
+  Pi.instAdd
 
 instance instAddSemigroup [AddSemigroup A] : AddSemigroup (CStarMatrix m n A) :=
-  inferInstanceAs <| AddSemigroup (Matrix m n A)
+  Pi.addSemigroup
 
 instance instAddCommSemigroup [AddCommSemigroup A] : AddCommSemigroup (CStarMatrix m n A) :=
-  inferInstanceAs <| AddCommSemigroup (Matrix m n A)
+  Pi.addCommSemigroup
 
 instance instZero [Zero A] : Zero (CStarMatrix m n A) :=
-  inferInstanceAs <| Zero (Matrix m n A)
+  Pi.instZero
 
 instance instAddZeroClass [AddZeroClass A] : AddZeroClass (CStarMatrix m n A) :=
-  inferInstanceAs <| AddZeroClass (Matrix m n A)
+  Pi.addZeroClass
 
-instance instSMul [SMul R A] : SMul R (CStarMatrix m n A) :=
-  inferInstanceAs <| SMul R (Matrix m n A)
-
-instance instAddMonoid [AddMonoid A] : AddMonoid (CStarMatrix m n A) where
-  nsmul := letI := instSMul (R := ℕ) (A := A) (m := m) (n := n); (· • · )
-  __ : AddMonoid (CStarMatrix m n A) := inferInstanceAs <| AddMonoid (Matrix m n A)
+instance instAddMonoid [AddMonoid A] : AddMonoid (CStarMatrix m n A) :=
+  Pi.addMonoid
 
 instance instAddCommMonoid [AddCommMonoid A] : AddCommMonoid (CStarMatrix m n A) :=
-  inferInstanceAs <| AddCommMonoid (Matrix m n A)
+  Pi.addCommMonoid
 
 instance instNeg [Neg A] : Neg (CStarMatrix m n A) :=
-  inferInstanceAs <| Neg (Matrix m n A)
+  Pi.instNeg
 
 instance instSub [Sub A] : Sub (CStarMatrix m n A) :=
-  inferInstanceAs <| Sub (Matrix m n A)
+  Pi.instSub
 
-instance instAddGroup [AddGroup A] : AddGroup (CStarMatrix m n A) where
-  zsmul := letI := instSMul (R := ℤ) (A := A) (m := m) (n := n); (· • · )
-  __ : AddGroup (CStarMatrix m n A) := inferInstanceAs <| AddGroup (Matrix m n A)
+instance instAddGroup [AddGroup A] : AddGroup (CStarMatrix m n A) :=
+  Pi.addGroup
 
 instance instAddCommGroup [AddCommGroup A] : AddCommGroup (CStarMatrix m n A) :=
-  inferInstanceAs <| AddCommGroup (Matrix m n A)
+  Pi.addCommGroup
 
 instance instUnique [Unique A] : Unique (CStarMatrix m n A) :=
-  inferInstanceAs <| Unique (Matrix m n A)
+  Pi.unique
 
 instance instSubsingleton [Subsingleton A] : Subsingleton (CStarMatrix m n A) :=
-  inferInstanceAs <| Subsingleton (Matrix m n A)
+  inferInstanceAs <| Subsingleton <| m → n → A
 
 instance instNontrivial [Nonempty m] [Nonempty n] [Nontrivial A] : Nontrivial (CStarMatrix m n A) :=
-  inferInstanceAs <| Nontrivial (Matrix m n A)
+  Function.nontrivial
+
+instance instSMul [SMul R A] : SMul R (CStarMatrix m n A) :=
+  Pi.instSMul
 
 instance instSMulCommClass [SMul R A] [SMul S A] [SMulCommClass R S A] :
     SMulCommClass R S (CStarMatrix m n A) :=
-  inferInstanceAs <| SMulCommClass R S (Matrix m n A)
+  Pi.smulCommClass
 
 instance instIsScalarTower [SMul R S] [SMul R A] [SMul S A] [IsScalarTower R S A] :
     IsScalarTower R S (CStarMatrix m n A) :=
-  inferInstanceAs <| IsScalarTower R S (Matrix m n A)
+  Pi.isScalarTower
 
 instance instIsCentralScalar [SMul R A] [SMul Rᵐᵒᵖ A] [IsCentralScalar R A] :
     IsCentralScalar R (CStarMatrix m n A) :=
-  inferInstanceAs <| IsCentralScalar R (Matrix m n A)
+  Pi.isCentralScalar
 
 instance instMulAction [Monoid R] [MulAction R A] : MulAction R (CStarMatrix m n A) :=
-  inferInstanceAs <| MulAction R (Matrix m n A)
+  Pi.mulAction _
 
 instance instDistribMulAction [Monoid R] [AddMonoid A] [DistribMulAction R A] :
     DistribMulAction R (CStarMatrix m n A) :=
-  inferInstanceAs <| DistribMulAction R (Matrix m n A)
+  Pi.distribMulAction _
 
 instance instModule [Semiring R] [AddCommMonoid A] [Module R A] : Module R (CStarMatrix m n A) :=
-  inferInstanceAs <| Module R (Matrix m n A)
+  Pi.module _ _ _
 
 @[simp]
 theorem zero_apply [Zero A] (i : m) (j : n) : (0 : CStarMatrix m n A) i j = 0 := rfl
@@ -244,7 +240,7 @@ instance instStarAddMonoid [AddMonoid A] [StarAddMonoid A] : StarAddMonoid (CSta
 
 instance instStarModule [Star R] [Star A] [SMul R A] [StarModule R A] :
     StarModule R (CStarMatrix n n A) where
-  star_smul r a := star_smul r (ofMatrix.symm a)
+  star_smul := star_smul (A := Matrix n n A)
 
 /-- The equivalence to matrices, bundled as a linear equivalence. -/
 def ofMatrixₗ [AddCommMonoid A] [Semiring R] [Module R A] :
@@ -279,19 +275,21 @@ theorem one_apply_ne' {i j} : j ≠ i → (1 : CStarMatrix n n A) i j = 0 := Mat
 
 end zero_one
 
-instance instAddMonoidWithOne [AddMonoidWithOne A] : AddMonoidWithOne (CStarMatrix n n A) :=
-  inferInstanceAs <| AddMonoidWithOne (Matrix n n A)
+instance instAddMonoidWithOne [AddMonoidWithOne A] : AddMonoidWithOne (CStarMatrix n n A) where
 
-instance instAddGroupWithOne [AddGroupWithOne A] : AddGroupWithOne (CStarMatrix n n A) :=
-  inferInstanceAs <| AddGroupWithOne (Matrix n n A)
+instance instAddGroupWithOne [AddGroupWithOne A] : AddGroupWithOne (CStarMatrix n n A) where
+  __ := instAddGroup
+  __ := instAddMonoidWithOne
 
 instance instAddCommMonoidWithOne [AddCommMonoidWithOne A] :
-    AddCommMonoidWithOne (CStarMatrix n n A) :=
-  inferInstanceAs <| AddCommMonoidWithOne (Matrix n n A)
+    AddCommMonoidWithOne (CStarMatrix n n A) where
+  __ := instAddCommMonoid
+  __ := instAddMonoidWithOne
 
 instance instAddCommGroupWithOne [AddCommGroupWithOne A] :
-    AddCommGroupWithOne (CStarMatrix n n A) :=
-  inferInstanceAs <| AddCommGroupWithOne (Matrix n n A)
+    AddCommGroupWithOne (CStarMatrix n n A) where
+  __ := instAddCommGroup
+  __ := instAddGroupWithOne
 
 -- We want to be lower priority than `instHMul`, but without this we can't have operands with
 -- implicit dimensions.
@@ -390,7 +388,6 @@ lemma ofMatrix_eq_ofMatrixStarAlgEquiv [Fintype n] [SMul ℂ A] [Semiring A] [St
     (ofMatrix : Matrix n n A → CStarMatrix n n A)
       = (ofMatrixStarAlgEquiv : Matrix n n A → CStarMatrix n n A) := rfl
 
-set_option backward.isDefEq.respectTransparency.types false in
 variable (R) (A) in
 /-- The natural map that reindexes a matrix's rows and columns with equivalent types is an
 equivalence. -/
@@ -405,7 +402,6 @@ lemma reindexₗ_apply {l o : Type*} [Semiring R] [AddCommMonoid A] [Module R A]
     {eₘ : m ≃ l} {eₙ : n ≃ o} {M : CStarMatrix m n A} {i : l} {j : o} :
     reindexₗ R A eₘ eₙ M i j = Matrix.reindex eₘ eₙ M i j := rfl
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The natural map that reindexes a matrix's rows and columns with equivalent types is an
 equivalence. -/
 def reindexₐ (R) (A) [Fintype m] [Fintype n] [Semiring R] [AddCommMonoid A] [Mul A] [Module R A]
@@ -422,7 +418,7 @@ def reindexₐ (R) (A) [Fintype m] [Fintype n] [Semiring R] [AddCommMonoid A] [M
       unfold reindexₗ
       dsimp only [Equiv.toFun_as_coe, Equiv.invFun_as_coe, Matrix.reindex_symm, AddHom.toFun_eq_coe,
         AddHom.coe_mk, Matrix.reindex_apply, Matrix.submatrix_apply]
-      rw [star_apply, star_apply]
+      rw [Matrix.star_apply, Matrix.star_apply]
       simp [Matrix.submatrix_apply] }
 
 @[simp]
@@ -434,13 +430,11 @@ lemma mapₗ_reindexₐ [Fintype m] [Fintype n] [Semiring R] [AddCommMonoid A] [
     [Star A] [AddCommMonoid B] [Mul B] [Module R B] [Star B] {e : m ≃ n} {M : CStarMatrix m m A}
     (φ : A →ₗ[R] B) : reindexₐ R B e (M.mapₗ φ) = ((reindexₐ R A e M).mapₗ φ) := rfl
 
-set_option backward.isDefEq.respectTransparency.types false in
 @[simp]
 lemma reindexₐ_symm [Fintype m] [Fintype n] [Semiring R] [AddCommMonoid A] [Mul A] [Module R A]
     [Star A] {e : m ≃ n} : reindexₐ R A e.symm = (reindexₐ R A e).symm := by
   simp [reindexₐ, reindexₗ]
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- Applying a non-unital ⋆-algebra homomorphism to every entry of a matrix is itself a
 ⋆-algebra homomorphism on matrices. -/
 @[simps]
@@ -454,7 +448,7 @@ def mapₙₐ [Fintype n] [Semiring R] [NonUnitalNonAssocSemiring A] [Module R A
   map_mul' M N := by
     ext
     -- Un-squeezing this `simp` seems to add about half a second elaboration time.
-    simp only [mapₗ_apply, map, LinearMap.coe_ofClass, ofMatrix_apply, mul_apply, map_sum, map_mul,
+    simp only [mapₗ_apply, map, LinearMap.coe_coe, ofMatrix_apply, mul_apply, map_sum, map_mul,
       ofMatrix_apply]
   map_star' M := by ext; simp [map, star_apply, map_star]
 
@@ -462,7 +456,6 @@ theorem algebraMap_apply [Fintype n] [DecidableEq n] [CommSemiring R] [Semiring 
     [Algebra R A] {r : R} {i j : n} :
     (algebraMap R (CStarMatrix n n A) r) i j = if i = j then algebraMap R A r else 0 := rfl
 
-set_option backward.isDefEq.respectTransparency.types false in
 variable (n) (R) (A) in
 /-- The ⋆-algebra equivalence between `A` and 1×1 matrices with its entry in `A`. -/
 def toOneByOne [Unique n] [Semiring R] [AddCommMonoid A] [Mul A] [Star A] [Module R A] :
@@ -481,25 +474,25 @@ def toOneByOne [Unique n] [Semiring R] [AddCommMonoid A] [Mul A] [Star A] [Modul
 
 end basic
 
-variable [Fintype m] [NonUnitalCStarAlgebra A]
+variable [Fintype m] [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Interpret a `CStarMatrix m n A` as a continuous linear map acting on `C⋆ᵐᵒᵈ (n → A)`. -/
 noncomputable def toCLM : CStarMatrix m n A →ₗ[ℂ] C⋆ᵐᵒᵈ(A, m → A) →L[ℂ] C⋆ᵐᵒᵈ(A, n → A) where
   toFun M := { toFun := (WithCStarModule.equivL ℂ).symm ∘ M.vecMul ∘ WithCStarModule.equivL ℂ
                map_add' := M.add_vecMul
-               map_smul' := M.smul_vecMul }
+               map_smul' := M.smul_vecMul
+               cont := Continuous.comp (by fun_prop) (by fun_prop) }
   map_add' M₁ M₂ := by
     ext
     simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply,
       WithCStarModule.equivL_apply, WithCStarModule.equivL_symm_apply,
-      WithCStarModule.equiv_symm_pi_apply, _root_.add_apply, WithCStarModule.add_apply]
+      WithCStarModule.equiv_symm_pi_apply, ContinuousLinearMap.add_apply, WithCStarModule.add_apply]
     rw [Matrix.vecMul_add, Pi.add_apply]
   map_smul' c M := by
     ext x i
     simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply,
       WithCStarModule.equivL_apply, WithCStarModule.equivL_symm_apply,
-      WithCStarModule.equiv_symm_pi_apply, _root_.smul_apply,
+      WithCStarModule.equiv_symm_pi_apply, ContinuousLinearMap.smul_apply,
       WithCStarModule.smul_apply, RingHom.id_apply]
     rw [Matrix.vecMul_smul, Pi.smul_apply]
 
@@ -513,7 +506,6 @@ lemma toCLM_apply_eq_sum {M : CStarMatrix m n A} {v : C⋆ᵐᵒᵈ(A, m → A)}
 
 
 
-set_option backward.isDefEq.respectTransparency false in
 /-- Interpret a `CStarMatrix m n A` as a continuous linear map acting on `C⋆ᵐᵒᵈ (n → A)`. This
 version is specialized to the case `m = n` and is bundled as a non-unital algebra homomorphism. -/
 noncomputable def toCLMNonUnitalAlgHom [Fintype n] :
@@ -523,7 +515,7 @@ noncomputable def toCLMNonUnitalAlgHom [Fintype n] :
     map_mul' := by
       intros
       simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.coe_comp,
-        LinearEquiv.coe_toLinearMap, MulOpposite.coe_opLinearEquiv, Function.comp_apply,
+        LinearEquiv.coe_coe, MulOpposite.coe_opLinearEquiv, Function.comp_apply,
         ← MulOpposite.op_mul, MulOpposite.op_inj]
       ext
       simp [toCLM] }
@@ -531,7 +523,6 @@ noncomputable def toCLMNonUnitalAlgHom [Fintype n] :
 lemma toCLMNonUnitalAlgHom_eq_toCLM [Fintype n] {M : CStarMatrix n n A} :
     toCLMNonUnitalAlgHom (A := A) M = MulOpposite.op (toCLM M) := rfl
 
-set_option backward.isDefEq.respectTransparency false in
 open WithCStarModule in
 @[simp high]
 lemma toCLM_apply_single [DecidableEq m] {M : CStarMatrix m n A} {i : m} (a : A) :
@@ -543,17 +534,6 @@ open WithCStarModule in
 lemma toCLM_apply_single_apply [DecidableEq m] {M : CStarMatrix m n A} {i : m} {j : n} (a : A) :
     (toCLM M) (equiv _ _ |>.symm <| Pi.single i a) j = a * M i j := by simp
 
-lemma toCLM_injective : Function.Injective (toCLM (A := A) (m := m) (n := n)) := by
-  classical
-  rw [injective_iff_map_eq_zero]
-  intro M h
-  ext i j
-  rw [zero_apply, ← norm_eq_zero, ← sq_eq_zero_iff, sq, ← CStarRing.norm_star_mul_self,
-    ← toCLM_apply_single_apply]
-  simp [h]
-
-variable [PartialOrder A] [StarOrderedRing A]
-
 open WithCStarModule in
 lemma mul_entry_mul_eq_inner_toCLM [Fintype n] [DecidableEq m] [DecidableEq n]
     {M : CStarMatrix m n A} {i : m} {j : n} (a b : A) :
@@ -561,9 +541,17 @@ lemma mul_entry_mul_eq_inner_toCLM [Fintype n] [DecidableEq m] [DecidableEq n]
       = ⟪equiv _ _ |>.symm (Pi.single j b), toCLM M (equiv _ _ |>.symm <| Pi.single i a)⟫_A := by
   simp [mul_assoc, inner_def]
 
+lemma toCLM_injective : Function.Injective (toCLM (A := A) (m := m) (n := n)) := by
+  classical
+  rw [injective_iff_map_eq_zero]
+  intro M h
+  ext i j
+  rw [Matrix.zero_apply, ← norm_eq_zero, ← sq_eq_zero_iff, sq, ← CStarRing.norm_star_mul_self,
+    ← toCLM_apply_single_apply]
+  simp [h]
+
 variable [Fintype n]
 
-set_option backward.isDefEq.respectTransparency.types false in
 open WithCStarModule in
 lemma inner_toCLM_conjTranspose_left {M : CStarMatrix m n A} {v : C⋆ᵐᵒᵈ(A, n → A)}
     {w : C⋆ᵐᵒᵈ(A, m → A)} : ⟪toCLM Mᴴ v, w⟫_A = ⟪v, toCLM M w⟫_A := by
@@ -572,7 +560,6 @@ lemma inner_toCLM_conjTranspose_left {M : CStarMatrix m n A} {v : C⋆ᵐᵒᵈ(
   rw [Finset.sum_comm]
   simp_rw [mul_assoc]
 
-set_option backward.isDefEq.respectTransparency.types false in
 lemma inner_toCLM_conjTranspose_right {M : CStarMatrix m n A} {v : C⋆ᵐᵒᵈ(A, m → A)}
     {w : C⋆ᵐᵒᵈ(A, n → A)} : ⟪v, toCLM Mᴴ w⟫_A = ⟪toCLM M v, w⟫_A := by
   apply Eq.symm
@@ -589,9 +576,9 @@ lemma norm_def' {M : CStarMatrix n n A} : ‖M‖ = ‖toCLMNonUnitalAlgHom (A :
 lemma normedSpaceCore : NormedSpace.Core ℂ (CStarMatrix m n A) where
   norm_nonneg M := (toCLM M).opNorm_nonneg
   norm_smul c M := by rw [norm_def, norm_def, map_smul, norm_smul _ (toCLM M)]
-  norm_triangle M₁ M₂ := by simpa [← map_add] using! norm_add_le (toCLM M₁) (toCLM M₂)
+  norm_triangle M₁ M₂ := by simpa [← map_add] using norm_add_le (toCLM M₁) (toCLM M₂)
   norm_eq_zero_iff := by
-    simpa only [norm_def, norm_eq_zero, ← injective_iff_map_eq_zero'] using! toCLM_injective
+    simpa only [norm_def, norm_eq_zero, ← injective_iff_map_eq_zero'] using toCLM_injective
 
 open WithCStarModule in
 lemma norm_entry_le_norm {M : CStarMatrix m n A} {i : m} {j : n} :
@@ -640,11 +627,12 @@ namespace CStarMatrix
 variable {m n A : Type*} [Fintype m] [Fintype n]
   [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
-private noncomputable local instance normedAddCommGroupAux :
-    NormedAddCommGroup (CStarMatrix m n A) :=
+set_option backward.privateInPublic true in
+private noncomputable def normedAddCommGroupAux : NormedAddCommGroup (CStarMatrix m n A) :=
   .ofCore CStarMatrix.normedSpaceCore
 
-@[instance_reducible]
+attribute [local instance] normedAddCommGroupAux
+
 private noncomputable def normedSpaceAux : NormedSpace ℂ (CStarMatrix m n A) :=
   .ofCore CStarMatrix.normedSpaceCore
 
@@ -653,15 +641,15 @@ which induces a topology that is not defeq with the matrix one, and the elementw
 matrices, in order to show that the two topologies are in fact equal -/
 open scoped Matrix.Norms.Elementwise
 
-private lemma nnNorm_le_of_forall_inner_le {M : CStarMatrix m n A} {C : ℝ≥0}
+private lemma nnnorm_le_of_forall_inner_le {M : CStarMatrix m n A} {C : ℝ≥0}
     (h : ∀ v w, ‖⟪w, CStarMatrix.toCLM M v⟫_A‖₊ ≤ C * ‖v‖₊ * ‖w‖₊) : ‖M‖₊ ≤ C :=
   CStarMatrix.norm_le_of_forall_inner_le fun v w => h v w
 
 open Finset in
 private lemma lipschitzWith_toMatrixAux :
     LipschitzWith 1 (ofMatrixₗ.symm (R := ℂ) : CStarMatrix m n A → Matrix m n A) := by
-  refine AddMonoidHomClass.lipschitz_of_bound_nnNorm _ _ fun M => ?_
-  rw [one_mul, ← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, Matrix.norm_le_iff (norm_nonneg _)]
+  refine AddMonoidHomClass.lipschitz_of_bound_nnnorm _ _ fun M => ?_
+  rw [one_mul, ← NNReal.coe_le_coe, coe_nnnorm, coe_nnnorm, Matrix.norm_le_iff (norm_nonneg _)]
   exact fun _ _ ↦ CStarMatrix.norm_entry_le_norm
 
 open CStarMatrix WithCStarModule in
@@ -684,7 +672,7 @@ private lemma antilipschitzWith_toMatrixAux :
       exact norm_apply_le_norm v j
     _ ≤ ∑ _ : n, ∑ _ : m, ‖ofMatrixₗ.symm (R := ℂ) M‖ := by
       gcongr with j _ i _
-      exact ofMatrixₗ.symm (R := ℂ) M |>.norm_apply_le_norm
+      exact ofMatrixₗ.symm (R := ℂ) M |>.norm_entry_le_entrywise_sup_norm
     _ = _ := by simp [mul_assoc]
 
 private lemma uniformInducing_toMatrixAux :
@@ -692,7 +680,7 @@ private lemma uniformInducing_toMatrixAux :
   AntilipschitzWith.isUniformInducing antilipschitzWith_toMatrixAux
     lipschitzWith_toMatrixAux.uniformContinuous
 
-set_option backward.isDefEq.respectTransparency false in
+set_option backward.privateInPublic true in
 private lemma uniformity_eq_aux :
     𝓤 (CStarMatrix m n A) = (𝓤[Pi.uniformSpace _] :
       Filter (CStarMatrix m n A × CStarMatrix m n A)) := by
@@ -704,6 +692,7 @@ private lemma uniformity_eq_aux :
   rfl
 
 open Bornology in
+set_option backward.privateInPublic true in
 private lemma cobounded_eq_aux :
     cobounded (CStarMatrix m n A) = @cobounded _ Pi.instBornology := by
   have : cobounded (CStarMatrix m n A) = Filter.comap ofMatrix.symm (cobounded _) := by
@@ -724,46 +713,37 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
-instance instTopologicalSpace : TopologicalSpace (CStarMatrix m n A) :=
-  inferInstanceAs <| TopologicalSpace (Matrix m n A)
-
-instance instUniformSpace : UniformSpace (CStarMatrix m n A) :=
-  inferInstanceAs <| UniformSpace (Matrix m n A)
-
--- TODO: we are missing `Bornology (Matrix m n A)`
-instance instBornology : Bornology (CStarMatrix m n A) :=
-  inferInstanceAs <| Bornology (m → n → A)
-
-instance instCompleteSpace : CompleteSpace (CStarMatrix m n A) :=
-  inferInstanceAs <| CompleteSpace (Matrix m n A)
-
-instance instT2Space : T2Space (CStarMatrix m n A) := inferInstanceAs <| T2Space (Matrix m n A)
-instance instT3Space : T3Space (CStarMatrix m n A) := inferInstanceAs <| T3Space (Matrix m n A)
-
+instance instTopologicalSpace : TopologicalSpace (CStarMatrix m n A) := Pi.topologicalSpace
+instance instUniformSpace : UniformSpace (CStarMatrix m n A) := Pi.uniformSpace _
+instance instBornology : Bornology (CStarMatrix m n A) := Pi.instBornology
+instance instCompleteSpace : CompleteSpace (CStarMatrix m n A) := Pi.complete _
+instance instT2Space : T2Space (CStarMatrix m n A) := Pi.t2Space
+instance instT3Space : T3Space (CStarMatrix m n A) := _root_.instT3Space
 
 instance instIsTopologicalAddGroup : IsTopologicalAddGroup (CStarMatrix m n A) :=
-  inferInstanceAs <| IsTopologicalAddGroup (Matrix m n A)
+  Pi.topologicalAddGroup
 
 instance instIsUniformAddGroup : IsUniformAddGroup (CStarMatrix m n A) :=
-  inferInstanceAs <| IsUniformAddGroup (Matrix m n A)
+  Pi.instIsUniformAddGroup
 
 instance instContinuousSMul {R : Type*} [SMul R A] [TopologicalSpace R] [ContinuousSMul R A] :
-    ContinuousSMul R (CStarMatrix m n A) :=
-  inferInstanceAs <| ContinuousSMul R (Matrix m n A)
+    ContinuousSMul R (CStarMatrix m n A) := instContinuousSMulForall
 
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
 noncomputable instance instNormedAddCommGroup :
     NormedAddCommGroup (CStarMatrix m n A) :=
-  fast_instance% .ofCoreReplaceAll CStarMatrix.normedSpaceCore ?_ (fun _ ↦ ?_)
-where finally
-  exacts [CStarMatrix.uniformity_eq_aux.symm, Filter.ext_iff.1 CStarMatrix.cobounded_eq_aux.symm _]
+  .ofCoreReplaceAll CStarMatrix.normedSpaceCore
+    CStarMatrix.uniformity_eq_aux.symm
+      fun _ => Filter.ext_iff.1 CStarMatrix.cobounded_eq_aux.symm _
 
 noncomputable instance instNormedSpace : NormedSpace ℂ (CStarMatrix m n A) :=
   .ofCore CStarMatrix.normedSpaceCore
 
 noncomputable instance instNonUnitalNormedRing :
     NonUnitalNormedRing (CStarMatrix n n A) where
-  __ : NonUnitalRing (CStarMatrix n n A) := inferInstance
   __ : NormedAddCommGroup (CStarMatrix n n A) := inferInstance
+  __ : NonUnitalRing (CStarMatrix n n A) := inferInstance
   norm_mul_le _ _ := by simpa only [norm_def', map_mul] using norm_mul_le _ _
 
 open ContinuousLinearMap CStarModule in

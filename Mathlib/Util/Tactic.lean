@@ -5,20 +5,20 @@ Authors: Arthur Paulino, Jannis Limperg
 -/
 module
 
-public meta import Lean.MetavarContext
 public import Mathlib.Init
+public meta import Lean.MetavarContext
 
 /-!
 # Miscellaneous helper functions for tactics.
 
-TODO: Ideally we would find good homes for everything in this file, eventually removing it.
+[TODO] Ideally we would find good homes for everything in this file, eventually removing it.
 -/
 
 public meta section
 
 namespace Mathlib.Tactic
 
-open Lean
+open Lean Meta Tactic
 
 variable {m : Type → Type}
 

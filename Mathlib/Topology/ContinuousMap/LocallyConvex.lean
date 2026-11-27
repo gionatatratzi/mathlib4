@@ -5,11 +5,8 @@ Authors: Yury Kudryashov
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.LocallyConvex
 public import Mathlib.Topology.ContinuousMap.Algebra
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Topology.Algebra.Module.LocallyConvex
 
 /-!
 # The space of continuous maps is a locally convex space
@@ -18,7 +15,7 @@ In this file we prove that the space of continuous maps from a topological space
 to a locally convex topological vector space is a locally convex topological vector space.
 -/
 
-public section
+@[expose] public section
 
 open scoped Topology
 

@@ -8,14 +8,11 @@ module
 public import Mathlib.Algebra.Central.Defs
 public import Mathlib.Data.Matrix.Basis
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The matrix algebra is a central algebra
 -/
 
-public section
+@[expose] public section
 
 namespace Matrix
 variable {n R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Fintype n] [DecidableEq n]

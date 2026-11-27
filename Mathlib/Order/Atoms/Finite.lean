@@ -5,11 +5,10 @@ Authors: Aaron Anderson
 -/
 module
 
+public import Mathlib.Data.Set.Finite.Lattice
 public import Mathlib.Order.Atoms
 public import Mathlib.Order.Interval.Finset.Defs
-
-import Mathlib.Data.Set.Finite.Lattice
-import Mathlib.Order.Preorder.Finite
+public import Mathlib.Order.Preorder.Finite
 
 /-!
 # Atoms, Coatoms, Simple Lattices, and Finiteness
@@ -17,15 +16,15 @@ import Mathlib.Order.Preorder.Finite
 This module contains some results on atoms and simple lattices in the finite context.
 
 ## Main results
-
 * `Finite.to_isAtomic`, `Finite.to_isCoatomic`: Finite partial orders with bottom resp. top
   are atomic resp. coatomic.
+
 -/
 
-public section
+@[expose] public section
 
 
-variable {α : Type*}
+variable {α β : Type*}
 
 namespace IsSimpleOrder
 
@@ -77,6 +76,8 @@ end Bool
 
 section Fintype
 
+open Finset
+
 -- see Note [lower instance priority]
 instance (priority := 100) Finite.to_isCoatomic [PartialOrder α] [OrderTop α] [Finite α] :
     IsCoatomic α :=
@@ -114,7 +115,7 @@ theorem exists_covby_infinite_Ici_of_infinite_Ici [IsStronglyAtomic α]
     ∃ b, a ⋖ b ∧ (Set.Ici b).Infinite := by
   by_contra! h
   refine ((hfin.biUnion (t := Set.Ici) (by simpa using h)).subset (fun b hb ↦ ?_)).not_infinite
-    (ha.sdiff (Set.finite_singleton a))
+    (ha.diff (Set.finite_singleton a))
   obtain ⟨x, hax, hxb⟩ := ((show a ≤ b from hb.1).lt_of_ne (Ne.symm hb.2)).exists_covby_le
   exact Set.mem_biUnion hax hxb
 

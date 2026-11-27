@@ -6,11 +6,7 @@ Authors: Robert Y. Lewis, Sébastien Gouëzel
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
-
-import Mathlib.Topology.MetricSpace.Cauchy
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Topology.MetricSpace.Cauchy
 
 /-!
 # Completeness in terms of `Cauchy` filters vs `isCauSeq` sequences
@@ -20,13 +16,11 @@ is complete in terms of `Cauchy` filter if and only if it is complete in terms
 of `CauSeq` Cauchy sequences.
 -/
 
-public section
+@[expose] public section
 
 universe u v
 
-open Set Filter
-
-open scoped Topology
+open Set Filter Topology
 
 variable {β : Type v}
 
@@ -97,9 +91,9 @@ instance (priority := 100) completeSpace_of_cauSeq_isComplete [CauSeq.IsComplete
   apply complete_of_cauchySeq_tendsto
   intro u hu
   have C : IsCauSeq norm u := isCauSeq_iff_cauchySeq.2 hu
-  exists (CauSeq.mk u C).lim
+  exists CauSeq.lim ⟨u, C⟩
   rw [Metric.tendsto_atTop]
   intro ε εpos
-  obtain ⟨N, hN⟩ := (CauSeq.mk u C).equiv_lim _ εpos
+  obtain ⟨N, hN⟩ := (CauSeq.equiv_lim ⟨u, C⟩) _ εpos
   exists N
-  simpa [dist_eq_norm]
+  simpa [dist_eq_norm] using hN

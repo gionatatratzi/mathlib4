@@ -5,15 +5,13 @@ Authors: Joël Riou
 -/
 module
 
+public import Mathlib.Order.CompleteLattice.Lemmas
+public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.Limits.Shapes.Multiequalizer
-public import Mathlib.Order.Hom.CompleteLattice
-public import Mathlib.Order.Hom.Lattice
-
-import Mathlib.Data.Finset.Attr
-import Mathlib.Tactic.SetLike
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.CommSq
+public import Mathlib.Data.Finset.Attr
+public import Mathlib.Tactic.Attr.Core
+public import Mathlib.Tactic.SetLike
 
 /-!
 # Multicoequalizer diagrams in complete lattices
@@ -31,11 +29,12 @@ we introduce a property `MulticoequalizerDiagram x u v` which says that `x` is
 the supremum of `u`, and that for all `i` and `j`, `v i j` is the minimum of `u i` and `u j`.
 Again, when `T := Set X`, we shall show (TODO) that we obtain a multicoequalizer diagram
 in the category of types.
+
 -/
 
 @[expose] public section
 
-universe u v
+universe u
 
 open CategoryTheory Limits
 
@@ -58,6 +57,9 @@ attribute [grind cases] BicartSq
 
 namespace BicartSq
 
+@[deprecated (since := "2025-11-26")] alias max_eq := sup_eq
+@[deprecated (since := "2025-11-26")] alias min_eq := inf_eq
+
 variable {x₁ x₂ x₃ x₄} (sq : BicartSq x₁ x₂ x₃ x₄)
 
 include sq
@@ -70,11 +72,6 @@ lemma le₃₄ : x₃ ≤ x₄ := by grind
 /-- The commutative square associated to a bi-Cartesian square in a lattice. -/
 lemma commSq : CommSq (homOfLE sq.le₁₂) (homOfLE sq.le₁₃)
     (homOfLE sq.le₂₄) (homOfLE sq.le₃₄) := ⟨rfl⟩
-
-lemma map {S : Type v} [Lattice S] (f : LatticeHom T S) :
-    BicartSq (f x₁) (f x₂) (f x₃) (f x₄) where
-  sup_eq := by rw [← map_sup, sq.sup_eq]
-  inf_eq := by rw [← map_inf, sq.inf_eq]
 
 end BicartSq
 
@@ -92,6 +89,8 @@ structure MulticoequalizerDiagram : Prop where
   eq_inf (i j : ι) : v i j = u i ⊓ u j
 
 namespace MulticoequalizerDiagram
+
+@[deprecated (since := "2025-11-26")] alias min_eq := eq_inf
 
 attribute [local grind] MulticoequalizerDiagram
 attribute [local grind =] MultispanShape.prod_fst MultispanShape.prod_snd
@@ -116,12 +115,6 @@ of the obvious functor `Set X ⥤ Type _`.) -/
 def multicofork : Multicofork d.multispanIndex :=
   Multicofork.ofπ _ x (fun i ↦ homOfLE (by grind [multispanIndex_right, le_iSup_iff]))
     (fun _ ↦ rfl)
-
-include d in
-lemma map {S : Type v} [CompleteLattice S] (f : CompleteLatticeHom T S) :
-    MulticoequalizerDiagram (f x) (fun i ↦ f (u i)) (fun i j ↦ f (v i j)) where
-  iSup_eq := by rw [← d.iSup_eq,map_iSup]
-  eq_inf i j := by rw [d.eq_inf,map_inf]
 
 end MulticoequalizerDiagram
 

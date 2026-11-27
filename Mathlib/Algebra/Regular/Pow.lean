@@ -6,11 +6,7 @@ Authors: Damiano Testa
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-
-import Mathlib.Algebra.Regular.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Regular.Basic
 
 /-!
 # Product of regular elements
@@ -23,7 +19,7 @@ Move to `Mathlib/Algebra/BigOperators/Group/Finset/Basic.lean`?
 public section
 
 
-variable {R : Type*} {a : R}
+variable {R : Type*} {a b : R}
 
 section CommMonoid
 

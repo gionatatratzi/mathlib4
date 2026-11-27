@@ -5,14 +5,9 @@ Authors: Justus Springer
 -/
 module
 
+public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
-public import Mathlib.Algebra.Category.Ring.Colimits
-
-import Mathlib.Algebra.Category.Ring.Basic
-import Mathlib.Algebra.Ring.ULift
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Ring.ULift
 
 /-!
 # The forgetful functor from (commutative) (semi-) rings preserves filtered colimits.
@@ -26,6 +21,7 @@ carries the structure of a semiring, thereby showing that the forgetful functor
 `forget₂ SemiRingCat MonCat` preserves filtered colimits.
 In particular, this implies that `forget SemiRingCat` preserves filtered colimits.
 Similarly for `CommSemiRingCat`, `RingCat` and `CommRingCat`.
+
 -/
 
 @[expose] public section
@@ -55,7 +51,7 @@ variable {J : Type v} [SmallCategory J] (F : J ⥤ SemiRingCat.{max v u})
 -- semiring axioms.
 instance semiringObj (j : J) :
     Semiring (((F ⋙ forget₂ SemiRingCat.{max v u} MonCat) ⋙ forget MonCat).obj j) :=
-  inferInstanceAs <| Semiring (F.obj j)
+  show Semiring (F.obj j) by infer_instance
 
 variable [IsFiltered J]
 
@@ -114,7 +110,7 @@ instance colimitSemiring : Semiring.{max v u} <| R.{v, u} F :=
 
 /-- The bundled semiring giving the filtered colimit of a diagram. -/
 def colimit : SemiRingCat.{max v u} :=
-  ↧(R.{v, u} F)
+  SemiRingCat.of <| R.{v, u} F
 
 /-- The cocone over the proposed colimit semiring. -/
 def colimitCocone : Cocone F where
@@ -125,36 +121,36 @@ def colimitCocone : Cocone F where
             (F ⋙ forget₂ SemiRingCat.{max v u} MonCat)).ι.app j).hom,
             ((AddCommMonCat.FilteredColimits.colimitCocone
               (F ⋙ forget₂ SemiRingCat.{max v u} AddCommMonCat)).ι.app j).hom with }
-      naturality _ _ f := by
-        ext
-        simpa using! (Types.TypeMax.colimitCocone (F ⋙ forget SemiRingCat)).ι.naturality_apply f _ }
+      naturality := fun {_ _} f => hom_ext <|
+        RingHom.coe_inj ((Types.TypeMax.colimitCocone (F ⋙ forget SemiRingCat)).ι.naturality f) }
 
 namespace colimitCoconeIsColimit
 
 variable {F} (t : Cocone F)
 
 /-- Auxiliary definition for `colimitCoconeIsColimit`. -/
-def descAddMonoidHom : R F →+ t.pt :=
+def descAddMonoidHom : R F →+ t.1 :=
   ((AddCommMonCat.FilteredColimits.colimitCoconeIsColimit.{v, u}
     (F ⋙ forget₂ SemiRingCat AddCommMonCat)).desc
       ((forget₂ SemiRingCat AddCommMonCat).mapCocone t)).hom
 
 lemma descAddMonoidHom_quotMk {j : J} (x : F.obj j) :
     descAddMonoidHom t (Quot.mk _ ⟨j, x⟩) = t.ι.app j x :=
-  congr($((forget AddCommMonCat).congr_map
+  congr_fun ((forget AddCommMonCat).congr_map
     ((AddCommMonCat.FilteredColimits.colimitCoconeIsColimit.{v, u}
       (F ⋙ forget₂ SemiRingCat AddCommMonCat)).fac
-        ((forget₂ SemiRingCat AddCommMonCat).mapCocone t) j)) x)
+        ((forget₂ SemiRingCat AddCommMonCat).mapCocone t) j)) x
 
 /-- Auxiliary definition for `colimitCoconeIsColimit`. -/
-def descMonoidHom : R F →* t.pt :=
+def descMonoidHom : R F →* t.1 :=
   ((MonCat.FilteredColimits.colimitCoconeIsColimit.{v, u}
     (F ⋙ forget₂ _ _)).desc ((forget₂ _ _).mapCocone t)).hom
 
 lemma descMonoidHom_quotMk {j : J} (x : F.obj j) :
     descMonoidHom t (Quot.mk _ ⟨j, x⟩) = t.ι.app j x :=
-  congr($((forget MonCat).congr_map ((MonCat.FilteredColimits.colimitCoconeIsColimit.{v, u}
-      (F ⋙ forget₂ _ _)).fac ((forget₂ _ _).mapCocone t) j)) x)
+  congr_fun ((forget MonCat).congr_map
+    ((MonCat.FilteredColimits.colimitCoconeIsColimit.{v, u}
+      (F ⋙ forget₂ _ _)).fac ((forget₂ _ _).mapCocone t) j)) x
 
 lemma descMonoidHom_apply_eq (x : R F) :
     descMonoidHom t x = descAddMonoidHom t x := by
@@ -176,7 +172,7 @@ def colimitCoconeIsColimit : IsColimit <| colimitCocone.{v, u} F where
   fac t j := by ext x; exact descAddMonoidHom_quotMk t x
   uniq t m hm := by
     ext ⟨j, x⟩
-    exact congr($((forget SemiRingCat).congr_map (hm j)) x).trans
+    exact (congr_fun ((forget SemiRingCat).congr_map (hm j)) x).trans
       (descAddMonoidHom_quotMk t x).symm
 
 instance forget₂Mon_preservesFilteredColimits :
@@ -215,18 +211,18 @@ instance colimitCommSemiring : CommSemiring.{max v u} <| R.{v, u} F :=
 
 /-- The bundled commutative semiring giving the filtered colimit of a diagram. -/
 def colimit : CommSemiRingCat.{max v u} :=
-  ↧(R.{v, u} F)
+  CommSemiRingCat.of <| R.{v, u} F
 
 /-- The cocone over the proposed colimit commutative semiring. -/
 def colimitCocone : Cocone F where
   pt := colimit.{v, u} F
   ι :=
-    { app := fun X ↦ ofHom ((SemiRingCat.FilteredColimits.colimitCocone
+    { app := fun X ↦ ofHom <| ((SemiRingCat.FilteredColimits.colimitCocone
           (F ⋙ forget₂ CommSemiRingCat SemiRingCat.{max v u})).ι.app X).hom
-      naturality _ _ f := by
-        ext
-        simpa using! (Types.TypeMax.colimitCocone
-          (F ⋙ forget CommSemiRingCat)).ι.naturality_apply f _ }
+      naturality := fun _ _ f ↦ hom_ext <|
+        RingHom.coe_inj ((Types.TypeMax.colimitCocone
+          (F ⋙ forget CommSemiRingCat)).ι.naturality f) }
+
 
 /-- The proposed colimit cocone is a colimit in `CommSemiRingCat`. -/
 def colimitCoconeIsColimit : IsColimit <| colimitCocone.{v, u} F :=
@@ -273,17 +269,16 @@ instance colimitRing : Ring.{max v u} <| R.{v, u} F :=
 
 /-- The bundled ring giving the filtered colimit of a diagram. -/
 def colimit : RingCat.{max v u} :=
-  ↧(R.{v, u} F)
+  RingCat.of <| R.{v, u} F
 
 /-- The cocone over the proposed colimit ring. -/
 def colimitCocone : Cocone F where
   pt := colimit.{v, u} F
   ι :=
-    { app := fun X ↦ ofHom ((SemiRingCat.FilteredColimits.colimitCocone
+    { app := fun X ↦ ofHom <| ((SemiRingCat.FilteredColimits.colimitCocone
           (F ⋙ forget₂ RingCat SemiRingCat.{max v u})).ι.app X).hom
-      naturality _ _ f := by
-        ext
-        simpa using! (Types.TypeMax.colimitCocone (F ⋙ forget RingCat)).ι.naturality_apply f _ }
+      naturality := fun _ _ f ↦ hom_ext <|
+        RingHom.coe_inj ((Types.TypeMax.colimitCocone (F ⋙ forget RingCat)).ι.naturality f) }
 
 /-- The proposed colimit cocone is a colimit in `Ring`. -/
 def colimitCoconeIsColimit : IsColimit <| colimitCocone.{v, u} F :=
@@ -336,17 +331,16 @@ instance colimitCommRing : CommRing.{max v u} <| R.{v, u} F :=
 
 /-- The bundled commutative ring giving the filtered colimit of a diagram. -/
 def colimit : CommRingCat.{max v u} :=
-  ↧(R.{v, u} F)
+  CommRingCat.of <| R.{v, u} F
 
 /-- The cocone over the proposed colimit commutative ring. -/
 def colimitCocone : Cocone F where
   pt := colimit.{v, u} F
   ι :=
-    { app := fun X ↦ ofHom ((RingCat.FilteredColimits.colimitCocone
+    { app := fun X ↦ ofHom <| ((RingCat.FilteredColimits.colimitCocone
           (F ⋙ forget₂ CommRingCat RingCat.{max v u})).ι.app X).hom
-      naturality _ _ f := by
-        ext
-        simpa using! (Types.TypeMax.colimitCocone (F ⋙ forget CommRingCat)).ι.naturality_apply f _ }
+      naturality := fun _ _ f ↦ hom_ext <|
+        RingHom.coe_inj ((Types.TypeMax.colimitCocone (F ⋙ forget CommRingCat)).ι.naturality f) }
 
 /-- The proposed colimit cocone is a colimit in `CommRingCat`. -/
 def colimitCoconeIsColimit : IsColimit <| colimitCocone.{v, u} F :=
@@ -365,14 +359,12 @@ instance forget₂Ring_preservesFilteredColimits :
 instance forget_preservesFilteredColimits : PreservesFilteredColimits (forget CommRingCat.{u}) :=
   Limits.comp_preservesFilteredColimits (forget₂ CommRingCat RingCat) (forget RingCat.{u})
 
-instance forget_reflectsFilteredColimits : ReflectsFilteredColimits (forget CommRingCat.{u}) :=
-  ⟨fun _ ↦ reflectsColimitsOfShape_of_reflectsIsomorphisms⟩
-
 omit [IsFiltered J] in
 protected lemma nontrivial {F : J ⥤ CommRingCat.{v}} [IsFilteredOrEmpty J]
     [∀ i, Nontrivial (F.obj i)] {c : Cocone F} (hc : IsColimit c) : Nontrivial c.pt := by
+  classical
   cases isEmpty_or_nonempty J
-  · exact ((isColimitEquivIsInitialOfIsEmpty _ _ hc).to ↧(ULift ℤ)).hom.domain_nontrivial
+  · exact ((isColimitEquivIsInitialOfIsEmpty _ _ hc).to (.of (ULift ℤ))).hom.domain_nontrivial
   have i := ‹Nonempty J›.some
   refine ⟨c.ι.app i 0, c.ι.app i 1, fun h ↦ ?_⟩
   have : IsFiltered J := ⟨⟩
@@ -380,11 +372,10 @@ protected lemma nontrivial {F : J ⥤ CommRingCat.{v}} [IsFilteredOrEmpty J]
     (Types.FilteredColimit.isColimit_eq_iff' (isColimitOfPreserves (forget _) hc) _ _).mp h
   exact zero_ne_one (((F.map f).hom.map_zero.symm.trans e).trans (F.map f).hom.map_one)
 
-set_option linter.overlappingInstances false in
 omit [IsFiltered J] in
 instance {F : J ⥤ CommRingCat.{v}} [IsFilteredOrEmpty J]
     [HasColimit F] [∀ i, Nontrivial (F.obj i)] : Nontrivial ↑(Limits.colimit F) :=
-  FilteredColimits.nontrivial (getColimitCocone F).isColimit
+  FilteredColimits.nontrivial (getColimitCocone F).2
 
 end
 

@@ -5,12 +5,8 @@ Authors: Chris Hughes
 -/
 module
 
+public import Mathlib.Data.List.Pairwise
 public import Mathlib.Data.Multiset.Defs
-
-import Mathlib.Data.List.Pairwise
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Pairwise relations on a multiset
@@ -25,9 +21,9 @@ namespace Multiset
 
 variable {α : Type*} {r : α → α → Prop} {s : Multiset α}
 
-theorem Pairwise.forall [Std.Symm r] (hs : Pairwise r s) :
+theorem Pairwise.forall (H : Symmetric r) (hs : Pairwise r s) :
     ∀ ⦃a⦄, a ∈ s → ∀ ⦃b⦄, b ∈ s → a ≠ b → r a b :=
   let ⟨_, hl₁, hl₂⟩ := hs
-  hl₁.symm ▸ hl₂.forall
+  hl₁.symm ▸ hl₂.forall H
 
 end Multiset

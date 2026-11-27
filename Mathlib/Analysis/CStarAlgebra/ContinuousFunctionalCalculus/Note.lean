@@ -5,9 +5,8 @@ Authors: Jireh Loreaux
 -/
 module
 
-public import Batteries.Util.LibraryNote
-
-import Mathlib.Init
+public import Mathlib.Init
+public import Mathlib.Tactic.Basic
 
 /-!
 # Documentation concerning the continuous functional calculus
@@ -16,7 +15,7 @@ A library note giving advice on developing and using the continuous functional c
 as the organizational structure within Mathlib.
 -/
 
-public section
+@[expose] public section
 
 
 library_note «continuous functional calculus» /--

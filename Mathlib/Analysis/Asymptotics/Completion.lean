@@ -5,11 +5,9 @@ Authors: Yury Kudryashov
 -/
 module
 
-public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Normed.Group.Completion
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
 
 /-!
 # Asymptotics in the completion of a normed space

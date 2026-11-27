@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
 public import Mathlib.Algebra.Order.SuccPred
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Order.SuccPred.WithBot
 
 /-!
 # Algebraic properties of the successor function on `WithBot`
@@ -23,11 +21,10 @@ variable {α : Type*} [Preorder α] [OrderBot α] [AddMonoidWithOne α] [SuccAdd
 lemma succ_natCast (n : ℕ) : succ (n : WithBot α) = n + 1 := by
   rw [← WithBot.coe_natCast, succ_coe, Order.succ_eq_add_one]
 
-@[simp] lemma succ_zero : succ (0 : WithBot α) = 1 := by simpa using succ_natCast (α := α) 0
+@[simp] lemma succ_zero : succ (0 : WithBot α) = 1 := by simpa using succ_natCast 0
 
 @[simp]
-lemma succ_one : succ (1 : WithBot α) = 2 := by
-  simpa [one_add_one_eq_two] using succ_natCast (α := α) 1
+lemma succ_one : succ (1 : WithBot α) = 2 := by simpa [one_add_one_eq_two] using succ_natCast 1
 
 @[simp]
 lemma succ_ofNat (n : ℕ) [n.AtLeastTwo] :

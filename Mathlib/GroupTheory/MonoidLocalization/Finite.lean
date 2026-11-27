@@ -8,9 +8,6 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Localization of a finitely generated submonoid
 
@@ -19,7 +16,7 @@ set_option doc.verso.suggestions false
 If `Mathlib/GroupTheory/Finiteness.lean` wasn't so heavy, this could move earlier.
 -/
 
-public section
+@[expose] public section
 
 open Localization
 

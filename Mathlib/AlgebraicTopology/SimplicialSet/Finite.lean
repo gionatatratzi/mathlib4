@@ -7,26 +7,21 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Dimension
 public import Mathlib.AlgebraicTopology.SimplicialSet.NonDegenerateSimplices
-
-import Mathlib.Basic.Finite.Sigma
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Data.Finite.Sigma
 
 /-!
 # Finite simplicial sets
 
 A simplicial set is finite (`SSet.Finite`) if it has finitely
 many nondegenerate simplices.
+
 -/
 
-public section
+@[expose] public section
 
 universe u
 
-open CategoryTheory
-
-open scoped Simplicial
+open Simplicial CategoryTheory
 
 namespace SSet
 
@@ -47,15 +42,14 @@ lemma finite_of_hasDimensionLT (d : ℕ) [X.HasDimensionLT d]
     (h : ∀ (i : ℕ) (_ : i < d), Finite (X.nonDegenerate i)) :
     X.Finite where
   finite := by
-    have (i : Fin d) : Finite (X.nonDegenerate i) := h i.val i.isLt
+    have (i : Fin d) : Finite (X.nonDegenerate i) := h i.1 i.2
     refine Finite.of_surjective (α := Σ (i : Fin d), X.nonDegenerate i)
       (f := fun ⟨i, x⟩ ↦ N.mk _ x.property) (fun x ↦ ?_)
     by_cases hj : x.dim < d
     · exact ⟨⟨⟨_, hj⟩, ⟨_, x.nonDegenerate⟩⟩, rfl⟩
     · have := x.nonDegenerate
-      simp [X.nonDegenerate_eq_empty_of_hasDimensionLT d x.dim (by simpa using hj)] at this
+      simp [X.nonDegenerate_eq_bot_of_hasDimensionLT d x.dim (by simpa using hj)] at this
 
-set_option backward.defeqAttrib.useBackward true in
 lemma hasDimensionLT_of_finite [X.Finite] :
     ∃ (d : ℕ), X.HasDimensionLT d := by
   have : Fintype X.N := Fintype.ofFinite _
@@ -79,8 +73,8 @@ lemma hasDimensionLT_of_finite [X.Finite] :
 instance [X.Finite] (n : SimplexCategoryᵒᵖ) : Finite (X.obj n) := by
   obtain ⟨n⟩ := n
   induction n using SimplexCategory.rec with | _ n
-  let φ : (Σ (m : Fin (n + 1)) (f : ⦋n⦌ ⟶ ⦋m.val⦌),
-    X.nonDegenerate m.val) → X _⦋n⦌ := fun ⟨m, f, x⟩ ↦ X.map f.op x.val
+  let φ : (Σ (m : Fin (n + 1)) (f : ⦋n⦌ ⟶ ⦋m.1⦌),
+    X.nonDegenerate m.1) → X _⦋n⦌ := fun ⟨m, f, x⟩ ↦ X.map f.op x.1
   have hφ : Function.Surjective φ := fun x ↦ by
     obtain ⟨m, f, hf, y, rfl⟩ := X.exists_nonDegenerate x
     have := SimplexCategory.le_of_epi f
@@ -90,7 +84,7 @@ instance [X.Finite] (n : SimplexCategoryᵒᵖ) : Finite (X.obj n) := by
 instance [X.Finite] (A : X.Subcomplex) : SSet.Finite A := by
   obtain ⟨d, _⟩ := X.hasDimensionLT_of_finite
   refine finite_of_hasDimensionLT _ d (fun i hi ↦ ?_)
-  apply Finite.of_injective (f := fun a ↦ a.val.val)
+  apply Finite.of_injective (f := fun a ↦ a.1.1)
   rintro ⟨⟨x, _⟩, _⟩ ⟨⟨y, _⟩, _⟩ rfl
   rfl
 

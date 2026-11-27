@@ -6,17 +6,16 @@ Authors: Anand Rao, Rémi Bottinelli
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Ends.Defs
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.CofilteredSystem
 
 /-!
 # Properties of the ends of graphs
 
 This file is meant to contain results about the ends of (locally finite connected) graphs.
+
 -/
 
-public section
+@[expose] public section
 
 
 variable {V : Type} (G : SimpleGraph V)
@@ -47,6 +46,7 @@ instance componentComplFunctor_finite [LocallyFinite G] [Fact G.Preconnected]
 /-- A locally finite preconnected infinite graph has at least one end. -/
 lemma nonempty_ends_of_infinite [LocallyFinite G] [Fact G.Preconnected] [Infinite V] :
     G.end.Nonempty := by
+  classical
   apply nonempty_sections_of_finite_inverse_system G.componentComplFunctor
 
 end SimpleGraph

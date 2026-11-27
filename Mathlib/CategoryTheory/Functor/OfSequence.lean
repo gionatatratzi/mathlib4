@@ -6,9 +6,7 @@ Authors: Joël Riou
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.CategoryTheory.EqToHom
 
 /-!
 # Functors from the category of the ordered set `ℕ`
@@ -23,6 +21,7 @@ the naturality condition only for morphisms `n ⟶ n + 1`.
 
 The duals of the above for functors `ℕᵒᵖ ⥤ C` are given by `Functor.ofOpSequence` and
 `NatTrans.ofOpSequence`.
+
 -/
 
 @[expose] public section
@@ -102,7 +101,7 @@ end OfSequence
 
 /-- The functor `ℕ ⥤ C` constructed from a sequence of
 morphisms `f : X n ⟶ X (n + 1)` for all `n : ℕ`. -/
-@[simps obj, implicit_reducible]
+@[simps obj]
 def ofSequence : ℕ ⥤ C where
   obj := X
   map {i j} φ := OfSequence.map f i j (leOfHom φ)

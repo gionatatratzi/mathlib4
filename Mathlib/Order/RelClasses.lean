@@ -5,10 +5,9 @@ Authors: Jeremy Avigad, Mario Carneiro, Yury Kudryashov
 -/
 module
 
-public import Mathlib.Basic.IsEmpty.Basic
+public import Mathlib.Logic.IsEmpty.Basic
 public import Mathlib.Order.OrderDual
-
-import Mathlib.Tactic.CrossRefAttribute
+public import Mathlib.Tactic.MkIffOfInductiveProp
 
 /-!
 # Unbundled relation classes
@@ -26,6 +25,42 @@ universe u v
 variable {α : Type u} {β : Type v} {r : α → α → Prop} {s : β → β → Prop}
 
 open Function
+
+theorem Std.Refl.swap (r : α → α → Prop) [Std.Refl r] : Std.Refl (swap r) :=
+  ⟨refl_of r⟩
+
+@[deprecated (since := "2026-01-09")] alias IsRefl.swap := Std.Refl.swap
+
+theorem Std.Irrefl.swap (r : α → α → Prop) [Std.Irrefl r] : Std.Irrefl (swap r) :=
+  ⟨irrefl_of r⟩
+
+theorem IsTrans.swap (r) [IsTrans α r] : IsTrans α (swap r) :=
+  ⟨fun _ _ _ h₁ h₂ => trans_of r h₂ h₁⟩
+
+theorem Std.Antisymm.swap (r : α → α → Prop) [Std.Antisymm r] : Std.Antisymm (swap r) :=
+  ⟨fun _ _ h₁ h₂ => _root_.antisymm h₂ h₁⟩
+
+theorem Std.Asymm.swap (r : α → α → Prop) [Std.Asymm r] : Std.Asymm (swap r) :=
+  ⟨fun _ _ h₁ h₂ => asymm_of r h₂ h₁⟩
+
+@[deprecated (since := "2026-01-05")] alias IsAsymm.swap := Std.Asymm.swap
+
+theorem Std.Total.swap (r : α → α → Prop) [Std.Total r] : Std.Total (swap r) :=
+  ⟨fun a b => (total_of r a b).symm⟩
+
+theorem Std.Trichotomous.swap (r : α → α → Prop) [Std.Trichotomous r] : Std.Trichotomous (swap r) :=
+  ⟨fun a b hab hba ↦ trichotomous a b hba hab⟩
+
+@[deprecated (since := "2026-01-24")] alias IsTrichotomous.swap := Std.Trichotomous.swap
+
+theorem IsPreorder.swap (r) [IsPreorder α r] : IsPreorder α (swap r) :=
+  { Std.Refl.swap r, IsTrans.swap r with }
+
+theorem IsStrictOrder.swap (r) [IsStrictOrder α r] : IsStrictOrder α (swap r) :=
+  { Std.Irrefl.swap r, IsTrans.swap r with }
+
+theorem IsPartialOrder.swap (r) [IsPartialOrder α r] : IsPartialOrder α (swap r) :=
+  { IsPreorder.swap r, Std.Antisymm.swap r with }
 
 theorem eq_empty_relation (r : α → α → Prop) [Std.Irrefl r] [Subsingleton α] : r = emptyRelation :=
   funext₂ <| by simpa using not_rel_of_subsingleton r
@@ -68,6 +103,9 @@ abbrev linearOrderOfSTO (r) [IsStrictTotalOrder α r] [DecidableRel r] : LinearO
     toMax := maxOfLe,
     toDecidableLE := hD }
 
+theorem IsStrictTotalOrder.swap (r) [IsStrictTotalOrder α r] : IsStrictTotalOrder α (swap r) :=
+  { Std.Trichotomous.swap r, IsStrictOrder.swap r with }
+
 /-! ### Order connection -/
 
 /-- A connected order is one satisfying the condition `a < c → a < b ∨ b < c`.
@@ -97,73 +135,26 @@ instance (priority := 100) isStrictOrderConnected_of_isStrictTotalOrder [IsStric
 
 /-! ### Inverse Image -/
 
-namespace InvImage
-
-variable {α β : Sort*} {r : α → α → Prop} (f : β → α)
-
-instance refl [Std.Refl r] : Std.Refl (InvImage r f) :=
-  inferInstanceAs <| Std.Refl (r on f)
-
-instance symm [Std.Symm r] : Std.Symm (InvImage r f) :=
-  inferInstanceAs <| Std.Symm (r on f)
-
-instance asymm [Std.Asymm r] : Std.Asymm (InvImage r f) :=
-  inferInstanceAs <| Std.Asymm (r on f)
-
-instance total [Std.Total r] : Std.Total (InvImage r f) :=
-  inferInstanceAs <| Std.Total (r on f)
-
-instance isPreorder [IsPreorder α r] : IsPreorder β (InvImage r f) :=
-  inferInstanceAs <| IsPreorder β (r on f)
-
-instance isEquiv [IsEquiv α r] : IsEquiv β (InvImage r f) :=
-  inferInstanceAs <| IsEquiv β (r on f)
-
-instance isStrictOrder [IsStrictOrder α r] : IsStrictOrder β (InvImage r f) :=
-  inferInstanceAs <| IsStrictOrder β (r on f)
-
-instance isStrictWeakOrder [IsStrictWeakOrder α r] : IsStrictWeakOrder β (InvImage r f) :=
-  inferInstanceAs <| IsStrictWeakOrder β (r on f)
-
-variable {f}
-
-theorem antisymm [Std.Antisymm r] (hf : Function.Injective f) : Std.Antisymm (InvImage r f) :=
-  hf.antisymm_onFun r
-
-theorem trichotomous [Std.Trichotomous r] (hf : Function.Injective f) :
+theorem InvImage.trichotomous [Std.Trichotomous r] {f : β → α} (h : Function.Injective f) :
     Std.Trichotomous (InvImage r f) :=
-  hf.trichotomous_onFun r
+  ⟨fun {a b} hab hba ↦ h <| Std.Trichotomous.trichotomous (f a) (f b) hab hba⟩
 
-theorem isPartialOrder [IsPartialOrder α r] (hf : Function.Injective f) :
-    IsPartialOrder β (InvImage r f) :=
-  hf.isPartialOrder_onFun r
+@[deprecated (since := "2026-01-24")] alias InvImage.isTrichotomous := InvImage.trichotomous
 
-theorem isLinearOrder [IsLinearOrder α r] (hf : Function.Injective f) :
-    IsLinearOrder β (InvImage r f) :=
-  hf.isLinearOrder_onFun r
-
-theorem isStrictTotalOrder [IsStrictTotalOrder α r] (hf : Function.Injective f) :
-    IsStrictTotalOrder β (InvImage r f) :=
-  hf.isStrictTotalOrder_onFun r
-
-end InvImage
+instance InvImage.asymm [Std.Asymm r] (f : β → α) : Std.Asymm (InvImage r f) where
+  asymm a b h h2 := Std.Asymm.asymm (f a) (f b) h h2
 
 /-! ### Well-order -/
 
--- TODO: upstream this attribute to core?
-attribute [class] WellFounded
 
 /-- A well-founded relation. Not to be confused with `IsWellOrder`. -/
-@[deprecated WellFounded +typeChanged (since := "2026-09-07"), mk_iff]
-class IsWellFounded (α : Type u) (r : α → α → Prop) : Prop where
+@[mk_iff] class IsWellFounded (α : Type u) (r : α → α → Prop) : Prop where
   /-- The relation is `WellFounded`, as a proposition. -/
   wf : WellFounded r
 
-attribute [deprecated "simply use `WellFounded`" (since := "2026-09-07")] isWellFounded_iff
-
 instance WellFoundedRelation.isWellFounded [h : WellFoundedRelation α] :
-    @WellFounded α WellFoundedRelation.rel :=
-  h.wf
+    IsWellFounded α WellFoundedRelation.rel :=
+  { h with }
 
 theorem WellFoundedRelation.asymmetric {α : Sort*} [WellFoundedRelation α] {a b : α} :
     WellFoundedRelation.rel a b → ¬ WellFoundedRelation.rel b a :=
@@ -200,63 +191,58 @@ theorem WellFounded.psigma_skipLeft (α : Type u) {β : Type v} {s : β → β �
 
 end PSigma
 
-namespace WellFounded
+namespace IsWellFounded
 
--- The declarations in this section are variations on existing declarations,
--- but using `WellFounded` as a type class parameter
-
-variable (r : α → α → Prop) [i : WellFounded r]
+variable (r) [IsWellFounded α r]
 
 /-- Induction on a well-founded relation. -/
-theorem induction' {motive : α → Prop} (a : α) (ind : ∀ x, (∀ y, r y x → motive y) → motive x) :
+theorem induction {motive : α → Prop} (a : α) (ind : ∀ x, (∀ y, r y x → motive y) → motive x) :
     motive a :=
-  i.induction _ ind
+  wf.induction _ ind
 
 /-- All values are accessible under the well-founded relation. -/
-theorem apply' : ∀ a, Acc r a :=
-  i.apply
+theorem apply : ∀ a, Acc r a :=
+  wf.apply
 
 /-- Creates data, given a way to generate a value from all that compare as less under a well-founded
-relation. See also `WellFounded.fix_eq`. -/
-def fix' {motive : α → Sort*} : (ind : ∀ x : α, (∀ y : α, r y x → motive y) → motive x) →
+relation. See also `IsWellFounded.fix_eq`. -/
+def fix {motive : α → Sort*} : (ind : ∀ x : α, (∀ y : α, r y x → motive y) → motive x) →
     ∀ x : α, motive x :=
-  i.fix
+  wf.fix
 
-/-- The value from `WellFounded.fix'` is built from the previous ones as specified. -/
-theorem fix'_eq {motive : α → Sort*} (ind : ∀ x : α, (∀ y : α, r y x → motive y) → motive x) :
-    ∀ x, fix' r ind x = ind x fun y _ => fix' r ind y :=
-  i.fix_eq ind
+/-- The value from `IsWellFounded.fix` is built from the previous ones as specified. -/
+theorem fix_eq {motive : α → Sort*} (ind : ∀ x : α, (∀ y : α, r y x → motive y) → motive x) :
+    ∀ x, fix r ind x = ind x fun y _ => fix r ind y :=
+  wf.fix_eq ind
 
 /-- Derive a `WellFoundedRelation` instance from an `isWellFounded` instance. -/
-@[instance_reducible]
 def toWellFoundedRelation : WellFoundedRelation α :=
-  ⟨r, i⟩
+  ⟨r, IsWellFounded.wf⟩
 
-end WellFounded
+end IsWellFounded
 
-theorem WellFounded.asymmetric {α : Sort*} {r : α → α → Prop} [h : WellFounded r] (a b) :
+theorem WellFounded.asymmetric {α : Sort*} {r : α → α → Prop} (h : WellFounded r) (a b) :
     r a b → ¬r b a :=
   @WellFoundedRelation.asymmetric _ ⟨_, h⟩ _ _
 
-theorem WellFounded.asymmetric₃ {α : Sort*} {r : α → α → Prop} [h : WellFounded r] (a b c) :
+theorem WellFounded.asymmetric₃ {α : Sort*} {r : α → α → Prop} (h : WellFounded r) (a b c) :
     r a b → r b c → ¬r c a :=
   @WellFoundedRelation.asymmetric₃ _ ⟨_, h⟩ _ _ _
 
 -- see Note [lower instance priority]
-instance (priority := 100) (r : α → α → Prop) [WellFounded r] : Std.Asymm r :=
-  ⟨WellFounded.asymmetric⟩
+instance (priority := 100) (r : α → α → Prop) [IsWellFounded α r] : Std.Asymm r :=
+  ⟨IsWellFounded.wf.asymmetric⟩
 
-instance (r : α → α → Prop) [i : WellFounded r] : WellFounded (Relation.TransGen r) :=
-  WellFounded.transGen i
+instance (r : α → α → Prop) [i : IsWellFounded α r] : IsWellFounded α (Relation.TransGen r) :=
+  ⟨i.wf.transGen⟩
 
 /-- A class for a well-founded relation `<`. -/
 @[to_dual /-- A class for a well-founded relation `>`. -/]
 abbrev WellFoundedLT (α : Type*) [LT α] : Prop :=
-  @WellFounded α (· < ·)
+  IsWellFounded α (· < ·)
 
--- TODO: deprecate
 @[to_dual wellFounded_gt]
-lemma wellFounded_lt [LT α] [i : WellFoundedLT α] : @WellFounded α (· < ·) := i
+lemma wellFounded_lt [LT α] [WellFoundedLT α] : @WellFounded α (· < ·) := IsWellFounded.wf
 
 -- See note [lower instance priority]
 @[to_dual]
@@ -265,22 +251,11 @@ instance (priority := 100) (α : Type*) [LT α] [h : WellFoundedLT α] : WellFou
 
 @[to_dual]
 theorem wellFoundedGT_dual_iff (α : Type*) [LT α] : WellFoundedGT αᵒᵈ ↔ WellFoundedLT α :=
-  .rfl
+  ⟨fun h => ⟨h.wf⟩, fun h => ⟨h.wf⟩⟩
 
 /-- A well order is a well-founded linear order. -/
-@[wikidata Q659746]
 class IsWellOrder (α : Type u) (r : α → α → Prop) : Prop
-    extends Std.Trichotomous r where
-  [wf : WellFounded r]
-
-attribute [instance] IsWellOrder.wf
-
-instance (r) [IsWellOrder α r] : IsTrans α r where
-  trans a b c hab hbc := by
-    rcases trichotomous_of r a c with (hac | rfl | hca)
-    · exact hac
-    · exact asymm_of r hab hbc |>.elim
-    · exact IsWellOrder.wf.asymmetric₃ a b c hab hbc hca |>.elim
+    extends Std.Trichotomous r, IsTrans α r, IsWellFounded α r
 
 -- see Note [lower instance priority]
 instance (priority := 100) {α} (r : α → α → Prop) [IsWellOrder α r] :
@@ -294,12 +269,12 @@ variable [LT α] [WellFoundedLT α]
 @[to_dual /-- Inducts on a well-founded `>` relation. -/]
 theorem induction {motive : α → Prop} (a : α)
     (ind : ∀ x, (∀ y, y < x → motive y) → motive x) : motive a :=
-  WellFounded.induction' _ _ ind
+  IsWellFounded.induction _ _ ind
 
 /-- All values are accessible under the well-founded `<`. -/
 @[to_dual /-- All values are accessible under the well-founded `>`. -/]
 theorem apply : ∀ a : α, Acc (· < ·) a :=
-  WellFounded.apply' _
+  IsWellFounded.apply _
 
 /-- Creates data, given a way to generate a value from all that compare as lesser. See also
 `WellFoundedLT.fix_eq`. -/
@@ -307,51 +282,50 @@ theorem apply : ∀ a : α, Acc (· < ·) a :=
 See also `WellFoundedGT.fix_eq`. -/]
 def fix {motive : α → Sort*} : (ind : ∀ x : α, (∀ y : α, y < x → motive y) → motive x) →
     ∀ x : α, motive x :=
-  WellFounded.fix' (· < ·)
+  IsWellFounded.fix (· < ·)
 
 /-- The value from `WellFoundedLT.fix` is built from the previous ones as specified. -/
 @[to_dual /-- The value from `WellFoundedGT.fix` is built from the successive ones as specified. -/]
 theorem fix_eq {motive : α → Sort*} (ind : ∀ x : α, (∀ y : α, y < x → motive y) → motive x) :
     ∀ x, fix ind x = ind x fun y _ => fix ind y :=
-  WellFounded.fix'_eq _ ind
+  IsWellFounded.fix_eq _ ind
 
--- TODO: rename to `WellFoundedRelation.ofWellFoundedLT`
 /-- Derive a `WellFoundedRelation` instance from a `WellFoundedLT` instance. -/
-@[to_dual (attr := instance_reducible)
-  /-- Derive a `WellFoundedRelation` instance from a `WellFoundedGT` instance. -/]
+@[to_dual /-- Derive a `WellFoundedRelation` instance from a `WellFoundedGT` instance. -/]
 def toWellFoundedRelation : WellFoundedRelation α :=
-  WellFounded.toWellFoundedRelation (· < ·)
+  IsWellFounded.toWellFoundedRelation (· < ·)
 
 end WellFoundedLT
 
-open scoped Classical in
+open Classical in
 /-- Construct a decidable linear order from a well-founded linear order. -/
-@[instance_reducible]
 noncomputable def IsWellOrder.linearOrder (r : α → α → Prop) [IsWellOrder α r] : LinearOrder α :=
   linearOrderOfSTO r
 
 /-- Derive a `WellFoundedRelation` instance from an `IsWellOrder` instance. -/
-@[instance_reducible]
 def IsWellOrder.toHasWellFounded [LT α] [hwo : IsWellOrder α (· < ·)] : WellFoundedRelation α where
   rel := (· < ·)
   wf := hwo.wf
 
 -- This isn't made into an instance as it loops with `Std.Irrefl r`.
-theorem Subsingleton.isWellOrder [Subsingleton α] (r : α → α → Prop) [Std.Irrefl r] :
-    IsWellOrder α r where
-  wf := .intro fun a ↦ ⟨_, fun y h ↦ not_rel_of_subsingleton r y a h |>.elim⟩
-  trichotomous a b _ _ := Subsingleton.elim a b
+theorem Subsingleton.isWellOrder [Subsingleton α] (r : α → α → Prop) [hr : Std.Irrefl r] :
+    IsWellOrder α r :=
+  { hr with
+    trichotomous := fun a b _ _ ↦ Subsingleton.elim a b,
+    trans := fun a b _ h => (not_rel_of_subsingleton r a b h).elim,
+    wf := ⟨fun a => ⟨_, fun y h => (not_rel_of_subsingleton r y a h).elim⟩⟩ }
 
 instance [Subsingleton α] : IsWellOrder α emptyRelation :=
   Subsingleton.isWellOrder _
 
 instance (priority := 100) [IsEmpty α] (r : α → α → Prop) : IsWellOrder α r where
-  wf := wellFounded_of_isEmpty r
   trichotomous := isEmptyElim
+  trans := isEmptyElim
+  wf := wellFounded_of_isEmpty r
 
-instance Prod.Lex.instWellFounded [i₁ : WellFounded r] [i₂ : WellFounded s] :
-    WellFounded (Prod.Lex r s) :=
-  i₁.prod_lex i₂
+instance Prod.Lex.instIsWellFounded [IsWellFounded α r] [IsWellFounded β s] :
+    IsWellFounded (α × β) (Prod.Lex r s) :=
+  ⟨IsWellFounded.wf.prod_lex IsWellFounded.wf⟩
 
 instance [IsWellOrder α r] [IsWellOrder β s] : IsWellOrder (α × β) (Prod.Lex r s) where
   trichotomous := fun ⟨a₁, a₂⟩ ⟨b₁, b₂⟩ hab hba ↦ by
@@ -360,28 +334,36 @@ instance [IsWellOrder α r] [IsWellOrder β s] : IsWellOrder (α × β) (Prod.Le
     obtain rfl := Std.Trichotomous.trichotomous a₂ b₂
       (mt (Prod.Lex.right a₁) hab) (mt (Prod.Lex.right a₁) hba)
     rfl
+  trans a b c h₁ h₂ := by
+    rcases h₁ with ⟨a₂, b₂, ab⟩ | ⟨a₁, ab⟩ <;> rcases h₂ with ⟨c₁, c₂, bc⟩ | ⟨c₂, bc⟩
+    exacts [.left _ _ (_root_.trans ab bc), .left _ _ ab, .left _ _ bc,
+      .right _ (_root_.trans ab bc)]
 
-instance (r : α → α → Prop) [i : WellFounded r] (f : β → α) : WellFounded (InvImage r f) :=
-  InvImage.wf f i
+instance (r : α → α → Prop) [IsWellFounded α r] (f : β → α) : IsWellFounded _ (InvImage r f) :=
+  ⟨InvImage.wf f IsWellFounded.wf⟩
 
-instance (f : α → ℕ) : WellFounded (InvImage (· < ·) f) :=
-  (measure f).wf
+instance (f : α → ℕ) : IsWellFounded _ (InvImage (· < ·) f) :=
+  ⟨(measure f).wf⟩
 
-theorem Subrelation.isWellFounded (r : α → α → Prop) [i : WellFounded r] {s : α → α → Prop}
-    (h : Subrelation s r) : WellFounded s :=
-  h.wf i
+theorem Subrelation.isWellFounded (r : α → α → Prop) [IsWellFounded α r] {s : α → α → Prop}
+    (h : Subrelation s r) : IsWellFounded α s :=
+  ⟨h.wf IsWellFounded.wf⟩
 
 @[to_dual]
 instance Prod.wellFoundedLT [Preorder α] [WellFoundedLT α] [Preorder β] [WellFoundedLT β] :
-    WellFoundedLT (α × β) := by
-  suffices h : ∀ a, ∀ a' ≤ a, ∀ b, Acc (· < ·) (a', b) from ⟨fun x => h x.1 x.1 le_rfl x.2⟩
-  intro a a' ha b
-  induction a using WellFoundedLT.induction generalizing a' b with | ind a iha
-  induction b using WellFoundedLT.induction generalizing a' with | ind b ihb
-  refine Acc.intro (a', b) fun x hx => ?_
-  obtain ⟨ha', hb⟩ | ⟨ha', hb⟩ := Prod.lt_iff.1 hx
-  · exact iha x.1 (ha'.trans_le ha) x.1 le_rfl x.2
-  · exact ihb x.2 hb x.1 (ha'.trans ha)
+    WellFoundedLT (α × β) where
+  wf := by
+    suffices h : ∀ a, ∀ a' ≤ a, ∀ b, Acc (· < ·) (a', b) from ⟨fun x => h x.1 x.1 le_rfl x.2⟩
+    intro a a' ha b
+    induction a using WellFoundedLT.induction generalizing a' b with | ind a iha
+    induction b using WellFoundedLT.induction generalizing a' with | ind b ihb
+    refine Acc.intro (a', b) fun x hx => ?_
+    obtain ⟨ha', hb⟩ | ⟨ha', hb⟩ := Prod.lt_iff.1 hx
+    · exact iha x.1 (ha'.trans_le ha) x.1 le_rfl x.2
+    · exact ihb x.2 hb x.1 (ha'.trans ha)
+
+@[deprecated (since := "2026-01-12")] alias Prod.wellFoundedLT' := Prod.wellFoundedLT
+@[deprecated (since := "2026-01-12")] alias Prod.wellFoundedGT' := Prod.wellFoundedGT
 
 namespace Set
 
@@ -437,23 +419,9 @@ instance instTotal [Std.Total r] {f : β → α} : Std.Total (f ⁻¹'o r) :=
   ⟨fun _ _ => total_of r _ _⟩
 
 theorem antisymm [Std.Antisymm r] {f : β → α} (hf : f.Injective) : Std.Antisymm (f ⁻¹'o r) :=
-  hf.antisymm_onFun r
+  ⟨fun _ _ h₁ h₂ ↦ hf <| antisymm_of r h₁ h₂⟩
 
-theorem trichotomous [Std.Trichotomous r] {f : β → α} (hf : f.Injective) :
-    Std.Trichotomous (f ⁻¹'o r) :=
-  hf.trichotomous_onFun r
-
-theorem isPartialOrder [IsPartialOrder α r] {f : β → α} (hf : f.Injective) :
-    IsPartialOrder β (f ⁻¹'o r) :=
-  hf.isPartialOrder_onFun r
-
-theorem isLinearOrder [IsLinearOrder α r] {f : β → α} (hf : f.Injective) :
-    IsLinearOrder β (f ⁻¹'o r) :=
-  hf.isLinearOrder_onFun r
-
-theorem isStrictTotalOrder [IsStrictTotalOrder α r] {f : β → α} (hf : f.Injective) :
-    IsStrictTotalOrder β (f ⁻¹'o r) :=
-  hf.isStrictTotalOrder_onFun r
+@[deprecated (since := "2026-01-06")] alias isAntisymm := antisymm
 
 end Order.Preimage
 
@@ -483,94 +451,185 @@ instance {s : α → α → Prop} [IsNonstrictStrictOrder α r s] : Std.Irrefl s
 /-! #### `⊆` and `⊂` -/
 
 section Subset
+variable [HasSubset α] {a b c : α}
 
-attribute [to_set_notation]
-  le_of_eq_of_le le_of_le_of_eq le_refl le_rfl le_of_eq ge_of_eq ne_of_not_le ne_of_not_ge
-  le_trans le_antisymm ge_antisymm Eq.trans_le Eq.le Eq.ge le_antisymm_iff ge_antisymm_iff
+lemma subset_of_eq_of_subset (hab : a = b) (hbc : b ⊆ c) : a ⊆ c := by rwa [hab]
 
-@[deprecated (since := "2026-05-24")] alias HasSubset.subset.trans_eq := LE.le.trans_eq
+lemma subset_of_subset_of_eq (hab : a ⊆ b) (hbc : b = c) : a ⊆ c := by rwa [← hbc]
 
-@[deprecated LE.le.trans +typeChanged (since := "2026-05-24")]
+@[refl, simp]
+lemma subset_refl [@Std.Refl α (· ⊆ ·)] (a : α) : a ⊆ a := refl _
+
+lemma subset_rfl [@Std.Refl α (· ⊆ ·)] : a ⊆ a := refl _
+
+lemma subset_of_eq [@Std.Refl α (· ⊆ ·)] : a = b → a ⊆ b := fun h => h ▸ subset_rfl
+
+lemma superset_of_eq [@Std.Refl α (· ⊆ ·)] : a = b → b ⊆ a := fun h => h ▸ subset_rfl
+
+lemma ne_of_not_subset [@Std.Refl α (· ⊆ ·)] : ¬a ⊆ b → a ≠ b := mt subset_of_eq
+
+lemma ne_of_not_superset [@Std.Refl α (· ⊆ ·)] : ¬a ⊆ b → b ≠ a := mt superset_of_eq
+
+@[trans]
+lemma subset_trans [IsTrans α (· ⊆ ·)] {a b c : α} : a ⊆ b → b ⊆ c → a ⊆ c := _root_.trans
+
+lemma subset_antisymm [@Std.Antisymm α (· ⊆ ·)] : a ⊆ b → b ⊆ a → a = b := antisymm
+
+lemma superset_antisymm [@Std.Antisymm α (· ⊆ ·)] : a ⊆ b → b ⊆ a → b = a := antisymm'
+
+alias Eq.trans_subset := subset_of_eq_of_subset
+
+alias HasSubset.subset.trans_eq := subset_of_subset_of_eq
+
+alias Eq.subset := subset_of_eq
+
+@[deprecated (since := "2026-01-24")] alias Eq.subset' := Eq.subset
+
+alias Eq.superset := superset_of_eq
+
 alias HasSubset.Subset.trans := subset_trans
 
-@[deprecated LE.le.antisymm +typeChanged (since := "2026-05-24")]
 alias HasSubset.Subset.antisymm := subset_antisymm
 
-@[deprecated LE.le.antisymm' +typeChanged (since := "2026-05-24")]
 alias HasSubset.Subset.antisymm' := superset_antisymm
+
+theorem subset_antisymm_iff [@Std.Refl α (· ⊆ ·)] [@Std.Antisymm α (· ⊆ ·)] :
+    a = b ↔ a ⊆ b ∧ b ⊆ a :=
+  ⟨fun h => ⟨h.subset, h.superset⟩, fun h => h.1.antisymm h.2⟩
+
+theorem superset_antisymm_iff [@Std.Refl α (· ⊆ ·)] [@Std.Antisymm α (· ⊆ ·)] :
+    a = b ↔ b ⊆ a ∧ a ⊆ b :=
+  ⟨fun h => ⟨h.superset, h.subset⟩, fun h => h.1.antisymm' h.2⟩
 
 end Subset
 
-section SSubset
+section Ssubset
+variable [HasSSubset α] {a b c : α}
 
-attribute [to_set_notation]
-  lt_of_eq_of_lt lt_of_lt_of_eq lt_irrefl ne_of_lt ne_of_gt lt_trans lt_asymm Eq.trans_lt
+lemma ssubset_of_eq_of_ssubset (hab : a = b) (hbc : b ⊂ c) : a ⊂ c := by rwa [hab]
 
-@[deprecated (since := "2026-06-11")] alias ssubset_irrfl := ssubset_irrefl
+lemma ssubset_of_ssubset_of_eq (hab : a ⊂ b) (hbc : b = c) : a ⊂ c := by rwa [← hbc]
 
-@[deprecated (since := "2026-05-24")] alias HasSSubset.SSubset.trans_eq := LT.lt.trans_eq
+lemma ssubset_irrefl [@Std.Irrefl α (· ⊂ ·)] (a : α) : ¬a ⊂ a := irrefl _
 
-@[deprecated (since := "2026-05-24")] alias HasSSubset.SSubset.false := LT.lt.false
+lemma ssubset_irrfl [@Std.Irrefl α (· ⊂ ·)] {a : α} : ¬a ⊂ a := irrefl _
 
-@[deprecated (since := "2026-05-24")] alias HasSSubset.SSubset.ne := LT.lt.ne
+lemma ne_of_ssubset [@Std.Irrefl α (· ⊂ ·)] {a b : α} : a ⊂ b → a ≠ b := ne_of_irrefl
 
-@[deprecated (since := "2026-05-24")] alias HasSSubset.SSubset.ne' := LT.lt.ne'
+lemma ne_of_ssuperset [@Std.Irrefl α (· ⊂ ·)] {a b : α} : a ⊂ b → b ≠ a := ne_of_irrefl'
 
-@[deprecated (since := "2026-05-24")] alias HasSSubset.SSubset.trans := LT.lt.trans
+@[trans]
+lemma ssubset_trans [IsTrans α (· ⊂ ·)] {a b c : α} : a ⊂ b → b ⊂ c → a ⊂ c := _root_.trans
 
-@[deprecated (since := "2026-05-24")] alias HasSSubset.SSubset.asymm := LT.lt.asymm
+lemma ssubset_asymm [Std.Asymm (α := α) (· ⊂ ·)] {a b : α} : a ⊂ b → ¬b ⊂ a := asymm
 
-end SSubset
+alias Eq.trans_ssubset := ssubset_of_eq_of_ssubset
 
-section SubsetSSubset
+alias HasSSubset.SSubset.trans_eq := ssubset_of_ssubset_of_eq
 
-attribute [to_set_notation] lt_iff_le_not_ge le_of_lt
-  not_le_of_gt not_lt_of_ge lt_of_le_not_ge
-  LT.lt.le LT.lt.not_ge LE.le.not_gt LE.le.lt_of_not_ge
-  lt_of_le_of_lt lt_of_lt_of_le lt_of_le_of_ne lt_of_ne_of_le eq_or_lt_of_le lt_or_eq_of_le
-  eq_of_le_of_not_lt eq_of_le_of_not_lt'
-  LE.le.trans_lt LT.lt.trans_le LE.le.lt_of_ne Ne.lt_of_le
-  LE.le.eq_or_lt LE.le.lt_or_eq
-  LE.le.eq_of_not_lt LE.le.eq_of_not_lt'
-  lt_iff_le_and_ne le_iff_lt_or_eq
+alias HasSSubset.SSubset.false := ssubset_irrfl
 
--- TODO: deprecate these aliases
-alias ssubset_iff_subset_not_subset := ssubset_iff_subset_not_superset
-alias not_subset_of_ssubset := not_subset_of_ssuperset
-alias not_ssubset_of_subset := not_ssubset_of_superset
-alias ssubset_of_subset_not_subset := ssubset_of_subset_not_superset
-alias LT.lt.not_subset := LT.lt.not_superset
-alias LE.le.not_ssubset := LE.le.not_ssuperset
-alias LE.le.ssubset_of_not_subset := LE.le.ssubset_of_not_superset
+alias HasSSubset.SSubset.ne := ne_of_ssubset
 
-@[deprecated (since := "2026-05-24")] alias HasSSubset.SSubset.subset := LT.lt.subset
-@[deprecated (since := "2026-05-24")] alias HasSSubset.SSubset.not_subset := LT.lt.not_superset
-@[deprecated (since := "2026-05-24")] alias HasSubset.Subset.not_ssubset := LE.le.not_ssuperset
-@[deprecated (since := "2026-05-24")]
-alias HasSubset.Subset.ssubset_of_not_subset := LE.le.ssubset_of_not_superset
+alias HasSSubset.SSubset.ne' := ne_of_ssuperset
 
-alias eq_of_superset_of_not_ssuperset := eq_of_subset_of_not_ssubset'
-alias LE.le.eq_of_not_ssuperset := LE.le.eq_of_not_ssubset'
+alias HasSSubset.SSubset.trans := ssubset_trans
 
-@[deprecated (since := "2026-05-24")]
-alias HasSubset.Subset.trans_ssubset := LE.le.trans_ssubset
-@[deprecated (since := "2026-05-24")]
-alias HasSSubset.SSubset.trans_subset := LT.lt.trans_subset
-@[deprecated (since := "2026-05-24")]
-alias HasSubset.Subset.ssubset_of_ne := LE.le.ssubset_of_ne
-@[deprecated (since := "2026-05-24")]
-alias HasSubset.Subset.eq_or_ssubset := LE.le.eq_or_ssubset
-@[deprecated (since := "2026-05-24")]
-alias HasSubset.Subset.ssubset_or_eq := LE.le.ssubset_or_eq
-@[deprecated (since := "2026-05-24")]
-alias HasSubset.Subset.eq_of_not_ssubset := LE.le.eq_of_not_ssubset
-@[deprecated (since := "2026-05-24")]
-alias HasSubset.Subset.eq_of_not_ssuperset := LE.le.eq_of_not_ssuperset
+alias HasSSubset.SSubset.asymm := ssubset_asymm
 
--- TODO: deprecate
-alias ssubset_iff_subset_ne := ssubset_iff_subset_and_ne
+end Ssubset
 
-end SubsetSSubset
+section SubsetSsubset
+
+variable [HasSubset α] [HasSSubset α] [IsNonstrictStrictOrder α (· ⊆ ·) (· ⊂ ·)] {a b c : α}
+
+theorem ssubset_iff_subset_not_subset : a ⊂ b ↔ a ⊆ b ∧ ¬b ⊆ a :=
+  right_iff_left_not_left
+
+theorem subset_of_ssubset (h : a ⊂ b) : a ⊆ b :=
+  (ssubset_iff_subset_not_subset.1 h).1
+
+theorem not_subset_of_ssubset (h : a ⊂ b) : ¬b ⊆ a :=
+  (ssubset_iff_subset_not_subset.1 h).2
+
+theorem not_ssubset_of_subset (h : a ⊆ b) : ¬b ⊂ a := fun h' => not_subset_of_ssubset h' h
+
+theorem ssubset_of_subset_not_subset (h₁ : a ⊆ b) (h₂ : ¬b ⊆ a) : a ⊂ b :=
+  ssubset_iff_subset_not_subset.2 ⟨h₁, h₂⟩
+
+alias HasSSubset.SSubset.subset := subset_of_ssubset
+
+alias HasSSubset.SSubset.not_subset := not_subset_of_ssubset
+
+alias HasSubset.Subset.not_ssubset := not_ssubset_of_subset
+
+alias HasSubset.Subset.ssubset_of_not_subset := ssubset_of_subset_not_subset
+
+theorem ssubset_of_subset_of_ssubset [IsTrans α (· ⊆ ·)] (h₁ : a ⊆ b) (h₂ : b ⊂ c) : a ⊂ c :=
+  (h₁.trans h₂.subset).ssubset_of_not_subset fun h => h₂.not_subset <| h.trans h₁
+
+theorem ssubset_of_ssubset_of_subset [IsTrans α (· ⊆ ·)] (h₁ : a ⊂ b) (h₂ : b ⊆ c) : a ⊂ c :=
+  (h₁.subset.trans h₂).ssubset_of_not_subset fun h => h₁.not_subset <| h₂.trans h
+
+theorem ssubset_of_subset_of_ne [@Std.Antisymm α (· ⊆ ·)] (h₁ : a ⊆ b) (h₂ : a ≠ b) : a ⊂ b :=
+  h₁.ssubset_of_not_subset <| mt h₁.antisymm h₂
+
+theorem ssubset_of_ne_of_subset [@Std.Antisymm α (· ⊆ ·)] (h₁ : a ≠ b) (h₂ : a ⊆ b) : a ⊂ b :=
+  ssubset_of_subset_of_ne h₂ h₁
+
+theorem eq_or_ssubset_of_subset [@Std.Antisymm α (· ⊆ ·)] (h : a ⊆ b) : a = b ∨ a ⊂ b :=
+  (em (b ⊆ a)).imp h.antisymm h.ssubset_of_not_subset
+
+theorem ssubset_or_eq_of_subset [@Std.Antisymm α (· ⊆ ·)] (h : a ⊆ b) : a ⊂ b ∨ a = b :=
+  (eq_or_ssubset_of_subset h).symm
+
+lemma eq_of_subset_of_not_ssubset [@Std.Antisymm α (· ⊆ ·)] (hab : a ⊆ b) (hba : ¬ a ⊂ b) : a = b :=
+  (eq_or_ssubset_of_subset hab).resolve_right hba
+
+lemma eq_of_superset_of_not_ssuperset [@Std.Antisymm α (· ⊆ ·)] (hab : a ⊆ b) (hba : ¬ a ⊂ b) :
+    b = a := ((eq_or_ssubset_of_subset hab).resolve_right hba).symm
+
+alias HasSubset.Subset.trans_ssubset := ssubset_of_subset_of_ssubset
+
+alias HasSSubset.SSubset.trans_subset := ssubset_of_ssubset_of_subset
+
+alias HasSubset.Subset.ssubset_of_ne := ssubset_of_subset_of_ne
+
+alias Ne.ssubset_of_subset := ssubset_of_ne_of_subset
+
+alias HasSubset.Subset.eq_or_ssubset := eq_or_ssubset_of_subset
+
+alias HasSubset.Subset.ssubset_or_eq := ssubset_or_eq_of_subset
+
+alias HasSubset.Subset.eq_of_not_ssubset := eq_of_subset_of_not_ssubset
+alias HasSubset.Subset.eq_of_not_ssuperset := eq_of_superset_of_not_ssuperset
+
+theorem ssubset_iff_subset_ne [@Std.Antisymm α (· ⊆ ·)] : a ⊂ b ↔ a ⊆ b ∧ a ≠ b :=
+  ⟨fun h => ⟨h.subset, h.ne⟩, fun h => h.1.ssubset_of_ne h.2⟩
+
+theorem subset_iff_ssubset_or_eq [@Std.Refl α (· ⊆ ·)] [@Std.Antisymm α (· ⊆ ·)] :
+    a ⊆ b ↔ a ⊂ b ∨ a = b :=
+  ⟨fun h => h.ssubset_or_eq, fun h => h.elim subset_of_ssubset subset_of_eq⟩
+
+namespace GCongr
+
+variable [IsTrans α (· ⊆ ·)] {a b c d : α}
+
+@[gcongr]
+theorem ssubset_imp_ssubset (h₁ : c ⊆ a) (h₂ : b ⊆ d) : a ⊂ b → c ⊂ d :=
+  fun h => (h₁.trans_ssubset h).trans_subset h₂
+
+@[gcongr]
+theorem ssuperset_imp_ssuperset (h₁ : a ⊆ c) (h₂ : d ⊆ b) : a ⊃ b → c ⊃ d :=
+  ssubset_imp_ssubset h₂ h₁
+
+/-- See if the term is `a ⊂ b` and the goal is `a ⊆ b`. -/
+@[gcongr_forward] meta def exactSubsetOfSSubset : Mathlib.Tactic.GCongr.ForwardExt where
+  eval h goal := do goal.assignIfDefEq (← Lean.Meta.mkAppM ``subset_of_ssubset #[h])
+
+end GCongr
+
+end SubsetSsubset
 
 /-! ### Conversion of bundled order typeclasses to unbundled relation typeclasses -/
 
@@ -579,60 +638,75 @@ end SubsetSSubset
 instance instReflLe [Preorder α] : @Std.Refl α (· ≤ ·) :=
   ⟨le_refl⟩
 
-/-- A version of `Std.le_refl` that works with `Std.Refl (· ≥ ·)`.
-This is needed for `to_dual` translations because `Std.le_refl` requires `Std.Refl (· ≤ ·)`,
-but after translation `instReflLe` becomes `instReflGe : Std.Refl (· ≥ ·)`. -/
-@[to_dual existing le_refl]
-theorem Std.ge_refl {α : Type*} [LE α] [inst : @Std.Refl α (· ≥ ·)] (a : α) : a ≤ a :=
-  @Std.Refl.refl α (· ≥ ·) inst a
+@[to_dual instIsTransGe]
+instance [Preorder α] : IsTrans α (· ≤ ·) :=
+  ⟨@le_trans _ _⟩
 
-@[to_dual none]
+@[to_dual instIsPreorderGe]
 instance [Preorder α] : IsPreorder α (· ≤ ·) where
 
--- This instance can already be synthesized but this helps `to_dual`
-@[to_dual none]
-instance [Preorder α] : Std.Asymm (α := α) (· < ·) where
-  asymm _ _ := lt_asymm
+@[to_dual instIrreflGt]
+instance instIrreflLt [Preorder α] : @Std.Irrefl α (· < ·) :=
+  ⟨lt_irrefl⟩
 
-@[to_dual none]
+@[to_dual instIsTransGt]
+instance [Preorder α] : IsTrans α (· < ·) :=
+  ⟨@lt_trans _ _⟩
+
+@[to_dual instAsymmGt]
+instance instAsymmLt [Preorder α] : Std.Asymm (α := α) (· < ·) :=
+  ⟨@lt_asymm _ _⟩
+
+@[to_dual instAntisymmGt]
+instance instAntisymmLt [Preorder α] : @Std.Antisymm α (· < ·) :=
+  Std.Asymm.antisymm _
+
+@[to_dual instIsStrictOrderGt]
 instance [Preorder α] : IsStrictOrder α (· < ·) where
 
-@[to_dual none]
-instance [Preorder α] : IsNonstrictStrictOrder α (· ≤ ·) (· < ·) where
-  right_iff_left_not_left _ _ := lt_iff_le_not_ge
+@[to_dual instIsNonstrictStrictOrderGeGt]
+instance [Preorder α] : IsNonstrictStrictOrder α (· ≤ ·) (· < ·) :=
+  ⟨@lt_iff_le_not_ge _ _⟩
 
--- This instance can be inlined into the `IsPartialOrder` instance below,
--- but separating it helps `to_dual`.
-@[to_dual none]
-instance [PartialOrder α] : Std.Antisymm (α := α) (· ≤ ·) where
-  antisymm _ _ := le_antisymm
+@[to_dual instAntisymmGe]
+instance instAntisymmLe [PartialOrder α] : @Std.Antisymm α (· ≤ ·) :=
+  ⟨@le_antisymm _ _⟩
 
-@[to_dual none]
+@[to_dual instIsPartialOrderGe]
 instance [PartialOrder α] : IsPartialOrder α (· ≤ ·) where
 
--- This instance can already be synthesized, and it can also be inlined into the `IsLinearOrder`
--- instance below, but separating it helps `to_dual`.
-@[to_dual none]
-instance [LinearOrder α] : Std.Total (α := α) (· ≤ ·) where
-  total := le_total
+@[to_dual total']
+instance LE.total [LinearOrder α] : @Std.Total α (· ≤ ·) :=
+  ⟨le_total⟩
 
-@[to_dual none]
+@[to_dual instIsLinearOrderGe]
 instance [LinearOrder α] : IsLinearOrder α (· ≤ ·) where
 
--- This instance can already be synthesized, and it can also be inlined into the
--- `IsStrictTotalOrder` instance below, but separating it helps `to_dual`.
-@[to_dual none]
-instance [LinearOrder α] : Std.Trichotomous (α := α) (· < ·) where
-  trichotomous := by grind
+@[to_dual instTrichotomousGt]
+instance instTrichotomousLt [LinearOrder α] : @Std.Trichotomous α (· < ·) :=
+  ⟨by grind⟩
 
-@[to_dual none]
+@[to_dual instTrichotomousGe]
+instance instTrichotomousLe [LinearOrder α] : @Std.Trichotomous α (· ≤ ·) :=
+  inferInstance
+
+@[to_dual instIsStrictTotalOrderGt]
 instance [LinearOrder α] : IsStrictTotalOrder α (· < ·) where
+
+@[to_dual transitive_ge]
+theorem transitive_le [Preorder α] : Transitive (@LE.le α _) :=
+  transitive_of_trans _
+
+@[to_dual transitive_gt]
+theorem transitive_lt [Preorder α] : Transitive (@LT.lt α _) :=
+  transitive_of_trans _
 
 @[to_dual total_ge]
 instance OrderDual.total_le [LE α] [h : @Std.Total α (· ≤ ·)] : @Std.Total αᵒᵈ (· ≤ ·) :=
-  inferInstanceAs <| @Std.Total α <| swap (· ≤ ·)
+  @Std.Total.swap α _ h
 
-instance : WellFoundedLT ℕ := Nat.lt_wfRel.wf
+instance : WellFoundedLT ℕ :=
+  ⟨Nat.lt_wfRel.wf⟩
 
 @[to_dual isWellOrder_gt]
 instance (priority := 100) isWellOrder_lt [LinearOrder α] [WellFoundedLT α] :

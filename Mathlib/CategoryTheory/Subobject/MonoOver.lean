@@ -5,12 +5,14 @@ Authors: Bhavik Mehta, Kim Morrison
 -/
 module
 
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.Adjunction.Restrict
-public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.FullSubcategory
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.CategoryTheory.Limits.Shapes.Images
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 public import Mathlib.CategoryTheory.WithTerminal.Cone
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 
 /-!
 # Monomorphisms over a fixed object
@@ -34,6 +36,7 @@ and prove their basic properties and relationships.
 
 This development originally appeared in Bhavik Mehta's "Topos theory for Lean" repository,
 and was ported to mathlib by Kim Morrison.
+
 -/
 
 @[expose] public section
@@ -63,7 +66,7 @@ abbrev MonoOver (X : C) := (Over.isMono X).FullSubcategory
 
 namespace MonoOver
 
-instance mono_obj_hom (S : MonoOver X) : Mono S.obj.hom := S.property
+instance mono_obj_hom (S : MonoOver X) : Mono S.obj.hom := S.2
 
 /-- Construct a `MonoOver X`. -/
 @[simps]
@@ -71,12 +74,15 @@ def mk {X A : C} (f : A ⟶ X) [hf : Mono f] : MonoOver X where
   obj := Over.mk f
   property := hf
 
+@[deprecated (since := "2025-12-18")] alias mk' := mk
+
 /-- The inclusion from monomorphisms over X to morphisms over X. -/
 abbrev forget (X : C) : MonoOver X ⥤ Over X :=
   ObjectProperty.ι _
 
 instance : CoeOut (MonoOver X) C where coe Y := Y.obj.left
 
+@[simp]
 theorem forget_obj_left {f} : ((forget X).obj f).left = (f : C) :=
   rfl
 
@@ -84,12 +90,16 @@ theorem forget_obj_left {f} : ((forget X).obj f).left = (f : C) :=
 theorem mk_coe {X A : C} (f : A ⟶ X) [Mono f] : (mk f : C) = A :=
   rfl
 
+@[deprecated (since := "2025-12-18")] alias mk'_coe' := mk_coe
+
 /-- Convenience notation for the underlying arrow of a monomorphism over X. -/
 abbrev arrow (f : MonoOver X) : (f : C) ⟶ X := f.obj.hom
 
 @[simp]
 theorem mk_arrow {X A : C} (f : A ⟶ X) [Mono f] : (mk f).arrow = f :=
   rfl
+
+@[deprecated (since := "2025-12-18")] alias mk'_arrow := mk_arrow
 
 theorem forget_obj_hom {f} : ((forget X).obj f).hom = f.arrow := rfl
 
@@ -109,7 +119,9 @@ instance isThin {X : C} : Quiver.IsThin (MonoOver X) := fun f g =>
     intro h₁ h₂
     apply InducedCategory.hom_ext
     apply Over.OverMorphism.ext
-    rw [← cancel_mono g.arrow, Over.w h₁.hom, Over.w h₂.hom]⟩
+    rw [← cancel_mono g.arrow]
+    erw [Over.w h₁.hom]
+    erw [Over.w h₂.hom]⟩
 
 @[reassoc]
 theorem w {f g : MonoOver X} (k : f ⟶ g) : k.hom.left ≫ g.arrow = f.arrow :=
@@ -133,12 +145,16 @@ package it as an isomorphism. -/
 def mkArrowIso {X : C} (f : MonoOver X) : mk f.arrow ≅ f :=
   isoMk (Iso.refl _)
 
+@[deprecated (since := "2025-12-18")] alias mk'ArrowIso := mkArrowIso
+
 instance {A B : MonoOver X} (f : A ⟶ B) [IsIso f] : IsIso f.hom.left :=
   inferInstanceAs (IsIso ((MonoOver.forget _ ⋙ Over.forget _).map f))
 
 lemma isIso_iff_isIso_hom_left {A B : MonoOver X} (f : A ⟶ B) :
     IsIso f ↔ IsIso f.hom.left :=
   (isIso_iff_of_reflects_iso _ (MonoOver.forget X ⋙ Over.forget _)).symm
+
+@[deprecated (since := "2025-12-18")] alias isIso_iff_isIso_left := isIso_iff_isIso_hom_left
 
 /-- Lift a functor between over categories to a functor between `MonoOver` categories,
 given suitable evidence that morphisms are taken to monomorphisms.
@@ -160,7 +176,7 @@ def liftComp {X Z : C} {Y : D} (F : Over X ⥤ Over Y) (G : Over Y ⥤ Over Z) (
   Functor.fullyFaithfulCancelRight (MonoOver.forget _) (Iso.refl _)
 
 /-- `MonoOver.lift` preserves the identity functor. -/
-def liftId : (lift (𝟭 (Over X)) fun f => f.property) ≅ 𝟭 _ :=
+def liftId : (lift (𝟭 (Over X)) fun f => f.2) ≅ 𝟭 _ :=
   Functor.fullyFaithfulCancelRight (MonoOver.forget _) (Iso.refl _)
 
 @[simp]
@@ -197,7 +213,6 @@ section Limits
 
 variable {J : Type u₃} [Category.{v₃} J] (X : C)
 
-set_option backward.isDefEq.respectTransparency false in
 instance : (Over.isMono X).IsClosedUnderLimitsOfShape J where
   limitsOfShape_le := fun F ⟨p, hp⟩ ↦ ⟨fun g h e ↦ by
     refine (WithTerminal.isLimitEquiv.invFun p.isLimit).hom_ext (fun j ↦ ?_)
@@ -270,7 +285,7 @@ variable [HasPullbacks C]
 by pulling back a monomorphism along `f`. -/
 def pullback (f : X ⟶ Y) : MonoOver Y ⥤ MonoOver X :=
   MonoOver.lift (Over.pullback f) (fun g => by
-    have : Mono ((forget Y).obj g).hom := (inferInstance : Mono g.arrow)
+    haveI : Mono ((forget Y).obj g).hom := (inferInstance : Mono g.arrow)
     apply pullback.snd_of_mono)
 
 /-- pullback commutes with composition (up to a natural isomorphism) -/
@@ -343,12 +358,11 @@ theorem map_obj_left (f : X ⟶ Y) [Mono f] (g : MonoOver X) : ((map f).obj g : 
 theorem map_obj_arrow (f : X ⟶ Y) [Mono f] (g : MonoOver X) : ((map f).obj g).arrow = g.arrow ≫ f :=
   rfl
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance full_map (f : X ⟶ Y) [Mono f] : Functor.Full (map f) where
   map_surjective {g h} e := by
     refine ⟨homMk e.hom.left ?_, rfl⟩
-    rw [← cancel_mono f, assoc]
-    apply w e
+    · rw [← cancel_mono f, assoc]
+      apply w e
 
 instance faithful_map (f : X ⟶ Y) [Mono f] : Functor.Faithful (map f) where
 
@@ -365,7 +379,6 @@ section
 
 variable (X)
 
-set_option backward.defeqAttrib.useBackward true in
 /-- An equivalence of categories `e` between `C` and `D` induces an equivalence between
 `MonoOver X` and `MonoOver (e.functor.obj X)` whenever `X` is an object of `C`. -/
 @[simps]
@@ -435,7 +448,6 @@ def image : Over X ⥤ MonoOver X where
             e := k.left ≫ factorThruImage g.hom }
     · apply image.lift_fac
 
-set_option backward.isDefEq.respectTransparency false in
 /-- `MonoOver.image : Over X ⥤ MonoOver X` is left adjoint to
 `MonoOver.forget : MonoOver X ⥤ Over X`
 -/
@@ -444,6 +456,7 @@ def imageForgetAdj : image ⊣ forget X :=
     { homEquiv := fun f g =>
         { toFun := fun k => by
             apply Over.homMk (factorThruImage f.hom ≫ k.hom.left) _
+            change (factorThruImage f.hom ≫ k.hom.left) ≫ _ = f.hom
             rw [assoc, Over.w k.hom]
             apply image.fac
           invFun k :=
@@ -483,7 +496,6 @@ def «exists» (f : X ⟶ Y) : MonoOver X ⥤ MonoOver Y :=
 
 instance faithful_exists (f : X ⟶ Y) : Functor.Faithful («exists» f) where
 
-set_option backward.isDefEq.respectTransparency false in
 /-- When `f : X ⟶ Y` is a monomorphism, `exists f` agrees with `map f`.
 -/
 def existsIsoMap (f : X ⟶ Y) [Mono f] : «exists» f ≅ map f :=
@@ -495,55 +507,12 @@ def existsIsoMap (f : X ⟶ Y) [Mono f] : «exists» f ≅ map f :=
     · apply imageMonoIsoSource (Z.arrow ≫ f)
     · apply imageMonoIsoSource_hom_self)
 
-instance full_exists (f : X ⟶ Y) [Mono f] : Functor.Full («exists» f) :=
-  Functor.Full.of_iso (existsIsoMap f).symm
-
-/-- `exists` is left adjoint to `pullback` when images exist -/
+/-- `exists` is adjoint to `pullback` when images exist -/
 def existsPullbackAdj (f : X ⟶ Y) [HasPullbacks C] : «exists» f ⊣ pullback f :=
   ((Over.mapPullbackAdj f).comp imageForgetAdj).restrictFullyFaithful
     (fullyFaithfulForget X) (Functor.FullyFaithful.id _) (Iso.refl _) (Iso.refl _)
 
-set_option backward.isDefEq.respectTransparency false in
-@[reassoc (attr := simp)]
-lemma factorThruImage_comp_existsPullbackAdj_counit_app_hom_left
-    (f : X ⟶ Y) [HasPullbacks C] (B : MonoOver Y) :
-    factorThruImage (pullback.snd B.arrow f ≫ f) ≫
-        ((existsPullbackAdj f).counit.app B).hom.left = pullback.fst B.arrow f := by
-  have hw : ((existsPullbackAdj f).counit.app B).hom.left ≫ B.arrow =
-      image.ι (pullback.snd B.arrow f ≫ f) :=
-    MonoOver.w ((existsPullbackAdj f).counit.app B)
-  rw [← cancel_mono B.arrow, Category.assoc, hw, image.fac, pullback.condition]
-
-/-- `MonoOver.exists` commutes with composition (up to isomorphism). -/
-def existsComp (f : X ⟶ Y) (g : Y ⟶ Z) [HasPullbacks C] :
-    «exists» (f ≫ g) ≅ «exists» f ⋙ «exists» g :=
-  ((conjugateIsoEquiv (existsPullbackAdj (f ≫ g))
-    ((existsPullbackAdj f).comp (existsPullbackAdj g))).symm (pullbackComp f g)).symm
-
 end Exists
-
-section HasStrongEpiMonoFactorisations
-
-variable [HasStrongEpiMonoFactorisations C]
-
-/-- Given a strong epi-mono factorization of `f : Over X` as `e ≫ m`, the image of `f` is
-isomorphic to `MonoOver.mk m`. -/
-@[simps!]
-def imageObjIso (f : Over X)
-    {Z : C} (e : f.left ⟶ Z) [StrongEpi e] (m : Z ⟶ X) [Mono m] (fac : e ≫ m = f.hom) :
-    image.obj f ≅ MonoOver.mk m :=
-  MonoOver.isoMk (image.isoStrongEpiMono e m fac).symm
-    (image.isoStrongEpiMono_inv_comp_mono e m fac)
-
-/-- Given `p : X ⟶ Y`, `f : MonoOver X`, and a strong-epi-mono factorization of
-`f.arrow ≫ p` as `e ≫ m`, `(exists p).obj f` is isomorphic to `MonoOver.mk m`. -/
-@[simps!]
-def existsObjIso (p : X ⟶ Y) (f : MonoOver X)
-    {Z : C} (e : f.obj.left ⟶ Z) [StrongEpi e] (m : Z ⟶ Y) [Mono m] (fac : e ≫ m = f.arrow ≫ p) :
-    («exists» p).obj f ≅ MonoOver.mk m :=
-  imageObjIso (Over.mk (f.arrow ≫ p)) e m fac
-
-end HasStrongEpiMonoFactorisations
 
 end MonoOver
 

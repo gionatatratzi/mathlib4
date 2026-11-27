@@ -5,8 +5,11 @@ Authors: Jovan Gerbscheid, Chu Zheng
 -/
 module
 
-public import Mathlib.Geometry.Euclidean.Triangle
 public import Mathlib.Topology.MetricSpace.Congruence
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.Normed.Group.AddTorsor
+public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+public import Mathlib.Geometry.Euclidean.Triangle
 
 /-!
 # Triangle congruence
@@ -26,6 +29,7 @@ then reduces to ASA.
 ## References
 
 * https://en.wikipedia.org/wiki/Congruence_(geometry)
+
 -/
 
 public section

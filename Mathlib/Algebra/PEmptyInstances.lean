@@ -5,10 +5,7 @@ Authors: Julian Kuelshammer
 -/
 module
 
-public import Mathlib.Algebra.Group.Semigroup
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
+public import Mathlib.Algebra.Group.Defs
 
 /-!
 # Instances on pempty
@@ -17,6 +14,12 @@ This file collects facts about algebraic structures on the (universe-polymorphic
 that it is a semigroup.
 -/
 
-public section
+@[expose] public section
 
-deprecated_module (since := "2026-10-26")
+
+universe u
+
+@[to_additive]
+instance SemigroupPEmpty : Semigroup PEmpty.{u + 1} where
+  mul x _ := by cases x
+  mul_assoc x y z := by cases x

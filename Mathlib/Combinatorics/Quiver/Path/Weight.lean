@@ -5,12 +5,9 @@ Authors: Matteo Cipollina
 -/
 module
 
-public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Combinatorics.Quiver.Path
+public import Mathlib.Algebra.Order.Ring.Defs
 
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Path weights in a Quiver

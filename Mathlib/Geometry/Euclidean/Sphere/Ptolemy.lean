@@ -6,8 +6,7 @@ Authors: Manuel Candales, Benjamin Davidson
 module
 
 public import Mathlib.Geometry.Euclidean.Sphere.Power
-
-import Mathlib.Geometry.Euclidean.Triangle
+public import Mathlib.Geometry.Euclidean.Triangle
 
 /-!
 # Ptolemy's theorem
@@ -37,7 +36,6 @@ An API needs to be built around that concept, which would include:
 - a point P where the diagonals of a cyclic polygon cross exists (and is unique) with weak/strict
   betweenness depending on weak/strict cyclicity,
 - four points on a sphere with such a point P are cyclic in the appropriate order,
-
 and so on.
 -/
 

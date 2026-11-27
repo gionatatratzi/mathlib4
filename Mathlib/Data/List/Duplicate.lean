@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Data.List.Nodup
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # List duplicates
 
@@ -17,12 +14,13 @@ set_option doc.verso.suggestions false
 
 * `List.Duplicate x l : Prop` is an inductive property that holds when `x` is a duplicate in `l`
 
-## Implementation notes
+## Implementation details
 
 In this file, `x ∈+ l` notation is shorthand for `List.Duplicate x l`.
+
 -/
 
-public section
+@[expose] public section
 
 
 variable {α : Type*}
@@ -96,7 +94,7 @@ theorem Duplicate.mono_sublist {l' : List α} (hx : x ∈+ l) (h : l <+ l') : x 
   induction h with
   | slnil => exact hx
   | cons y _ IH => exact (IH hx).duplicate_cons _
-  | cons_cons y h IH =>
+  | cons₂ y h IH =>
     rw [duplicate_cons_iff] at hx ⊢
     rcases hx with (⟨rfl, hx⟩ | hx)
     · simp [h.subset hx]

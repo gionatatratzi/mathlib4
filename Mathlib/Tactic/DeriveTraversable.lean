@@ -5,11 +5,11 @@ Authors: Simon Hudon
 -/
 module
 
-public meta import Lean.Elab.Deriving.Basic
 public meta import Lean.Elab.Match
+public meta import Lean.Elab.Deriving.Basic
 public meta import Lean.Elab.PreDefinition.Main
-public meta import Mathlib.Tactic.ToAdditive
 public import Mathlib.Control.Traversable.Lemmas
+public meta import Mathlib.Tactic.ToAdditive
 
 /-!
 # Deriving handler for `Traversable` instances
@@ -250,9 +250,6 @@ def mkOneInstance (n cls : Name) (tac : MVarId → TermElabM Unit)
             { isUnsafe
               attrs :=
                 #[{ kind := .global
-                    name := `instance_reducible
-                    stx := ← `(attr| instance_reducible) },
-                  { kind := .global
                     name := `instance
                     stx := ← `(attr| instance) }] }
           declName := instN

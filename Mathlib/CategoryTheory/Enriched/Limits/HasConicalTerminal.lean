@@ -7,14 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Enriched.Limits.HasConicalProducts
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Existence of conical terminal objects
 -/
 
-public section
+@[expose] public section
 
 universe w v' v u u'
 

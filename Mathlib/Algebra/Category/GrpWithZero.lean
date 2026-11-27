@@ -9,9 +9,6 @@ public import Mathlib.Algebra.Category.MonCat.Basic
 public import Mathlib.Algebra.GroupWithZero.WithZero
 public import Mathlib.CategoryTheory.Category.Bipointed
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The category of groups with zero
 
@@ -69,7 +66,7 @@ lemma coe_id {X : GrpWithZero} : (𝟙 X : X → X) = id := rfl
 
 lemma coe_comp {X Y Z : GrpWithZero} {f : X ⟶ Y} {g : Y ⟶ Z} : (f ≫ g : X → Z) = g ∘ f := rfl
 
-lemma forget_map {X Y : GrpWithZero} (f : X ⟶ Y) :
+@[simp] lemma forget_map {X Y : GrpWithZero} (f : X ⟶ Y) :
     (forget GrpWithZero).map f = (f : _ → _) :=
   rfl
 
@@ -80,7 +77,7 @@ instance hasForgetToBipointed : HasForget₂ GrpWithZero Bipointed where
 
 instance hasForgetToMon : HasForget₂ GrpWithZero MonCat where
   forget₂ :=
-      { obj := fun X => ↧X
+      { obj := fun X => MonCat.of X
         map := fun f => MonCat.ofHom f.toMonoidHom }
 
 /-- Constructs an isomorphism of groups with zero from a group isomorphism between them. -/
@@ -96,13 +93,3 @@ def Iso.mk {α β : GrpWithZero.{u}} (e : α ≃* β) : α ≅ β where
     exact e.apply_symm_apply _
 
 end GrpWithZero
-
-section Notation
-
-open Lean.PrettyPrinter.Delaborator
-
-/-- This prints `GrpWithZero.of X` as `↧X`. -/
-@[app_delab GrpWithZero.of]
-meta def GrpWithZero.delabOf : Delab := CategoryTheory.delabOf
-
-end Notation

@@ -8,9 +8,6 @@ module
 public import Mathlib.CategoryTheory.Filtered.Basic
 public import Mathlib.CategoryTheory.Limits.Types.ColimitType
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Filtered colimits of types
 
@@ -22,6 +19,7 @@ Given `c : CoconeTypes F`, we deduce a lemma
 a concrete condition under which the map
 `F.descColimitType c : F.ColimitType → c.pt` is injective, which is an
 important step when proving `c.IsColimit`.
+
 -/
 
 public section
@@ -57,8 +55,8 @@ lemma eqvGen_colimitTypeRel_iff_of_isFiltered
       obtain ⟨k', f', g', h'⟩ := h'
       obtain ⟨l, a, b, h''⟩ := span g f'
       refine ⟨l, f ≫ a, g' ≫ b, ?_⟩
-      simp only [map_comp, comp_apply, h, ← h']
-      simp [← comp_apply, ← map_comp, h'']
+      rw [FunctorToTypes.map_comp_apply, FunctorToTypes.map_comp_apply _ g', h, ← h',
+        ← FunctorToTypes.map_comp_apply, ← FunctorToTypes.map_comp_apply, h'']
   · rintro ⟨k, f, f', h⟩
     apply Relation.EqvGen.trans (y := ⟨k, F.map f' y.2⟩)
     · exact .rel _ _ ⟨f, by rw [← h]⟩
@@ -113,13 +111,13 @@ lemma descColimitType_injective_iff_of_isFiltered' :
   · intro h j x x' eq
     obtain ⟨k, f, f', eq⟩ := h _ _ _ _ eq
     refine ⟨coeq f f', f ≫ coeqHom f f', ?_⟩
-    rw [map_comp, comp_apply, eq]
-    simp only [← comp_apply, ← map_comp]
-    rw [coeq_condition]
+    rw [FunctorToTypes.map_comp_apply, eq, ← FunctorToTypes.map_comp_apply,
+      coeq_condition]
   · intro h j j' x x' eq
     obtain ⟨k, g, eq⟩ := h (max j j') (F.map (leftToMax _ _) x)
       (F.map (rightToMax _ _) x') (by simpa only [c.ι_naturality_apply])
-    exact ⟨k, leftToMax _ _ ≫ g, rightToMax _ _ ≫ g, by simp [eq]⟩
+    exact ⟨k, leftToMax _ _ ≫ g, rightToMax _ _ ≫ g,
+      by simp only [FunctorToTypes.map_comp_apply, eq]⟩
 
 end CoconeTypes
 

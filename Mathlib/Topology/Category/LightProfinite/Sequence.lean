@@ -5,13 +5,10 @@ Authors: Dagur Asgeirsson
 -/
 module
 
-public import Mathlib.Topology.Category.LightProfinite.Basic
 public import Mathlib.Topology.Compactification.OnePoint.Basic
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
+public import Mathlib.Topology.Category.LightProfinite.Basic
 /-!
+
 # The light profinite set classifying convergent sequences
 
 This file defines the light profinite set `ℕ∪{∞}`, defined as the one point compactification of
@@ -58,13 +55,9 @@ abbrev NatUnionInfty : LightProfinite := of (OnePoint ℕ)
 @[inherit_doc]
 scoped notation "ℕ∪{∞}" => NatUnionInfty
 
-instance : Countable ℕ∪{∞} := (inferInstance : Countable <| Option _)
-
 instance : Coe ℕ ℕ∪{∞} := optionCoe
 
-open Filter
-
-open scoped Topology
+open Filter Topology
 
 lemma continuous_iff_convergent {Y : Type*} [TopologicalSpace Y] (f : ℕ∪{∞} → Y) :
     Continuous f ↔ Tendsto (fun x : ℕ ↦ f x) atTop (𝓝 (f ∞)) :=

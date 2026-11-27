@@ -5,13 +5,12 @@ Authors: Jeremy Avigad, Leonardo de Moura, Mario Carneiro, Johannes Hölzl
 -/
 module
 
+public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.Algebra.Order.Monoid.WithTop
 public import Mathlib.Algebra.Regular.Basic
 
-import Mathlib.Tactic.Basify.Attr
-
-set_option doc.verso true
-set_option doc.verso.suggestions false
 
 /-!
 # Linearly ordered commutative additive groups and monoids with a top element adjoined
@@ -21,14 +20,14 @@ that show up as the target of so-called “valuations” in algebraic number the
 
 Usually, in the informal literature, these objects are constructed
 by taking a linearly ordered commutative additive group Γ and formally adjoining a
-top element: `Γ ∪ {⊤}`.
+top element: Γ ∪ {⊤}.
 
 The disadvantage is that a type such as `ENNReal` is not of that form,
 whereas it is a very common target for valuations.
 The solutions is to use a typeclass, and that is exactly what we do in this file.
 -/
 
-public section
+@[expose] public section
 
 variable {G α : Type*}
 
@@ -55,11 +54,11 @@ class LinearOrderedAddCommGroupWithTop (α : Type*)
 section LinearOrderedAddCommMonoidWithTop
 variable [LinearOrderedAddCommMonoidWithTop α] {a b c : α}
 
-@[simp, basify_simp]
+@[simp]
 theorem top_add (a : α) : ⊤ + a = ⊤ :=
   LinearOrderedAddCommMonoidWithTop.top_add' a
 
-@[simp, basify_simp]
+@[simp]
 theorem add_top (a : α) : a + ⊤ = ⊤ :=
   Trans.trans (add_comm _ _) (top_add _)
 
@@ -67,10 +66,10 @@ theorem add_top (a : α) : a + ⊤ = ⊤ :=
   simpa using LinearOrderedAddCommMonoidWithTop.isAddLeftRegular_of_ne_top ha
 
 lemma add_left_injective_of_ne_top (b : α) (h : b ≠ ⊤) : Function.Injective (fun x ↦ x + b) :=
-  (IsAddRegular.of_ne_top h).right
+  (IsAddRegular.of_ne_top h).2
 
 lemma add_right_injective_of_ne_top (b : α) (h : b ≠ ⊤) : Function.Injective (fun x ↦ b + x) :=
-  (IsAddRegular.of_ne_top h).left
+  (IsAddRegular.of_ne_top h).1
 
 @[simp]
 lemma add_left_inj_of_ne_top (h : a ≠ ⊤) : b + a = c + a ↔ b = c :=
@@ -110,6 +109,8 @@ variable [LinearOrderedAddCommGroupWithTop α] {a b c : α}
 
 attribute [simp] neg_top
 
+@[deprecated (since := "2025-12-14")] protected alias add_neg_cancel := add_neg_cancel_of_ne_top
+
 /-! Note: The following lemmas are special cases of the corresponding `IsAddUnit` lemmas. -/
 
 lemma neg_add_cancel_of_ne_top (ha : a ≠ ⊤) : -a + a = 0 := by
@@ -143,7 +144,7 @@ lemma neg_add_cancel_right_of_ne_top (hb : b ≠ ⊤) (a : α) : a + -b + b = a 
 
 instance : LinearOrderedAddCommMonoidWithTop α where
   top_add' := LinearOrderedAddCommGroupWithTop.top_add'
-  isAddLeftRegular_of_ne_top _a ha := (isAddUnit_iff.2 ha).isAddRegular.left
+  isAddLeftRegular_of_ne_top _a ha := (isAddUnit_iff.2 ha).isAddRegular.1
 
 lemma add_ne_top : a + b ≠ ⊤ ↔ a ≠ ⊤ ∧ b ≠ ⊤ := by simp [← isAddUnit_iff]
 
@@ -174,11 +175,17 @@ instance (priority := 100) toSubtractionMonoid : SubtractionMonoid α where
     have ha : a ≠ ⊤ := by rintro rfl; simp at h
     exact left_neg_eq_right_neg (a := a) (by simp [neg_add_cancel_of_ne_top, *]) h
 
+@[deprecated (since := "2025-12-27")]
+alias injective_add_left_of_ne_top := add_left_injective_of_ne_top
+
+@[deprecated (since := "2025-12-27")]
+alias injective_add_right_of_ne_top := add_right_injective_of_ne_top
+
 lemma sub_left_injective_of_ne_top (h : b ≠ ⊤) : Function.Injective fun x ↦ x - b := by
   simpa [sub_eq_add_neg] using add_left_injective_of_ne_top (-b) (by simpa)
 
 lemma sub_right_injective_of_ne_top (h : b ≠ ⊤) : Function.Injective fun x ↦ b - x := by
-  simpa [sub_eq_add_neg] using! (add_right_injective_of_ne_top b h).comp neg_injective
+  simpa [sub_eq_add_neg] using (add_right_injective_of_ne_top b h).comp neg_injective
 
 @[simp]
 lemma sub_left_inj_of_ne_top (h : a ≠ ⊤) : b - a = c - a ↔ b = c :=
@@ -187,6 +194,12 @@ lemma sub_left_inj_of_ne_top (h : a ≠ ⊤) : b - a = c - a ↔ b = c :=
 @[simp]
 lemma sub_right_inj_of_ne_top (h : a ≠ ⊤) : a - b = a - c ↔ b = c :=
   (sub_right_injective_of_ne_top h).eq_iff
+
+@[deprecated (since := "2025-12-27")]
+alias strictMono_add_left_of_ne_top := add_left_strictMono_of_ne_top
+
+@[deprecated (since := "2025-12-27")]
+alias strictMono_add_right_of_ne_top := add_right_strictMono_of_ne_top
 
 lemma sub_left_strictMono_of_ne_top (h : b ≠ ⊤) : StrictMono fun x ↦ x - b := by
   simpa [sub_eq_add_neg] using add_left_strictMono_of_ne_top (b := -b) (by simpa)

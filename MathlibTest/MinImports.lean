@@ -1,9 +1,5 @@
-module
-
-public import Mathlib.Tactic.FunProp.Attr
-public import Mathlib.Tactic.NormNum.Basic
-
-@[expose] public section
+import Mathlib.Tactic.NormNum.Basic
+import Mathlib.Tactic.FunProp.Attr
 
 open Lean.Elab.Command Mathlib.Command.MinImports in
 run_cmd liftTermElabM do
@@ -16,36 +12,35 @@ run_cmd
   if `TestingAttributes != nm.eraseMacroScopes then
     Lean.logWarning "Possible misparsing of declaration modifiers!"
 
-/-- info: public import Mathlib.Tactic.FunProp.Attr -/
+/-- info: import Mathlib.Tactic.FunProp.Attr -/
 #guard_msgs in
 #min_imports in (← `(declModifiers|@[fun_prop]))
 
 -- check that `scoped` attributes do not cause elaboration problems
-/-- info: public import Lean.Parser.Command -/
+/-- info: import Lean.Parser.Command -/
 #guard_msgs in
 #min_imports in
 @[scoped simp] theorem XX.YY : 0 = 0 := rfl
 
 namespace X
-/-- info: public import Mathlib.Algebra.Ring.Nat -/
+/-- info: import Mathlib.Algebra.Ring.Nat -/
 #guard_msgs in
 #min_imports in
-set_option warn.classDefReducibility false in
 protected def xxx : Semiring Nat := inferInstance
 end X
 
-/-- info: public import Mathlib.Algebra.Ring.Nat -/
+/-- info: import Mathlib.Algebra.Ring.Nat -/
 #guard_msgs in
 #min_imports in
 -- If `#min_imports` were parsing just the syntax, the imports would be `Mathlib/Algebra/Ring/Defs.lean`.
 instance : Semiring Nat := inferInstance
 
-/-- info: public import Mathlib.Algebra.Ring.Nat -/
+/-- info: import Mathlib.Algebra.Ring.Nat -/
 #guard_msgs in
 #min_imports in
 instance withName : Semiring Nat := inferInstance
 
-/-- info: public import Mathlib.Algebra.Ring.Nat -/
+/-- info: import Mathlib.Algebra.Ring.Nat -/
 #guard_msgs in
 #min_imports in
 noncomputable instance : Semiring Nat := inferInstance
@@ -53,34 +48,36 @@ noncomputable instance : Semiring Nat := inferInstance
 /--
 info: ℤ : Type
 ---
-info: public import Mathlib.Data.Int.Notation
+info: import Mathlib.Data.Int.Notation
 -/
 #guard_msgs in
 #min_imports in #check ℤ
 
-/-- info: public import Mathlib.Data.Int.Notation -/
+/-- info: import Mathlib.Data.Int.Notation -/
 #guard_msgs in
 #min_imports in ℤ
 
 /--
-info: public import Batteries.Tactic.Init
-public import Batteries.Tactic.PermuteGoals
-public import Mathlib.Tactic.ExtractGoal
+info:
+import Batteries.Tactic.Init
+import Batteries.Tactic.PermuteGoals
+import Mathlib.Tactic.ExtractGoal
 -/
 #guard_msgs in
 #min_imports in (← `(tactic| extract_goal; on_goal 1 => _))
 
-/-- info: public import Mathlib.Tactic.NormNum.Basic -/
+/-- info: import Mathlib.Tactic.NormNum.Basic -/
 #guard_msgs in
 #min_imports in
 lemma uses_norm_num : (0 + 1 : ℕ) = 1 := by norm_num
 
-/-- info: public import Mathlib.Tactic.NormNum.Basic -/
+/-- info: import Mathlib.Tactic.NormNum.Basic -/
 #guard_msgs in
 #min_imports in uses_norm_num
 
 /--
-info: public import Mathlib.Data.Nat.Notation
+info: import Mathlib.Tactic.Lemma
+import Mathlib.Data.Nat.Notation
 ---
 info: theorem hi.extracted_1_1 (n : ℕ) : n = n := sorry
 -/
@@ -90,8 +87,7 @@ lemma hi (n : ℕ) : n = n := by extract_goal; rfl
 
 section Variables
 
-set_option linter.defProp false in
-/-- info: public import Mathlib.Data.Nat.Notation -/
+/-- info: import Mathlib.Data.Nat.Notation -/
 #guard_msgs in
 #min_imports in
 def confusableName : (1 : ℕ) = 1 := rfl
@@ -103,12 +99,11 @@ variable {K : Type*} [Field K]
 
 namespace Namespace
 
-set_option linter.defProp false in
 -- The dependency on `Semiring` is only found in the `variable` declaration.
 -- We find it by looking up the declaration by name and checking the term,
 -- which used to get confused if running in a namespace.
 
-/-- info: public import Mathlib.Algebra.Ring.Defs -/
+/-- info: import Mathlib.Algebra.Ring.Defs -/
 #guard_msgs in
 #min_imports in
 protected def confusableName : (1 : R) = 1 := rfl
@@ -193,7 +188,7 @@ section Linter.UpstreamableDecl
 set_option linter.upstreamableDecl true
 
 /--
-warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation (1:0).
+warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation.
 
 Note: This linter can be disabled with `set_option linter.upstreamableDecl false`
 -/
@@ -205,7 +200,7 @@ def dont_propose_to_move_this_def : ℕ := 0
 
 set_option linter.upstreamableDecl.defs true in
 /--
-warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation (1:0).
+warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation.
 
 Note: This linter can be disabled with `set_option linter.upstreamableDecl false`
 -/
@@ -222,7 +217,7 @@ private theorem private_theorem : (0 : ℕ) = 0 := rfl
 -- But we can enable the option.
 set_option linter.upstreamableDecl.private true in
 /--
-warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation (1:0).
+warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation.
 
 Note: This linter can be disabled with `set_option linter.upstreamableDecl false`
 -/
@@ -237,7 +232,7 @@ private def private_def : ℕ := 0
 set_option linter.upstreamableDecl.defs true in
 set_option linter.upstreamableDecl.private true in
 /--
-warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation (1:0).
+warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation.
 
 Note: This linter can be disabled with `set_option linter.upstreamableDecl false`
 -/
@@ -257,7 +252,8 @@ inductive DontProposeToMoveThisInductive where
 set_option linter.upstreamableDecl.defs true
 
 /--
-warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation (1:0).
+
+warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation.
 
 Note: This linter can be disabled with `set_option linter.upstreamableDecl false`
 -/
@@ -266,7 +262,7 @@ structure ProposeToMoveThisStructure where
   foo : ℕ
 
 /--
-warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation (1:0).
+warning: Consider moving this declaration to the module Mathlib.Data.Nat.Notation.
 
 Note: This linter can be disabled with `set_option linter.upstreamableDecl false`
 -/
